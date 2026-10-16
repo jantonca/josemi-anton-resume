@@ -99,6 +99,15 @@ pnpm test
 pnpm deploy
 ```
 
+### Dependency Maintenance
+
+Review dependencies quarterly:
+
+```bash
+pnpm outdated
+pnpm audit --prod
+```
+
 ## Build & Optimization
 
 The project includes several optimizations:

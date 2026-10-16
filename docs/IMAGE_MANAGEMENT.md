@@ -169,7 +169,7 @@ pnpm run dev:images:pull
 
 ## 📊 Storage Status
 
-Check R2 storage usage:
+Check R2 storage usage (run monthly to keep usage well below the ~8 GB budget):
 
 ```bash
 pnpm run assets:status
@@ -187,6 +187,7 @@ Output:
 ## 🔐 Security Notes
 
 - **Never commit `.env` file** - Contains R2 credentials
+- **Rotate R2 credentials quarterly** - Regenerate R2 API tokens (`R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`) in Cloudflare and update local `.env`
 - **Images are public** - Don't store sensitive images
 - **Use environment variables** - All credentials in `.env`
 
