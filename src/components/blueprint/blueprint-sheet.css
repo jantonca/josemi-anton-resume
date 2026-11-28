@@ -2,7 +2,9 @@
    Brand colours only: nonphoto, vivid and honolulu on the federal navy ground
    in dark mode; marian and honolulu on light cyan. */
 
-.bp {
+/* Theme for the hero and every sheet after it. */
+.bp,
+.sheet {
   --bp-inset: clamp(0.5rem, 1.1vw, 1rem);
   --bp-grid-minor: 16px;
   --bp-grid-major: 80px;
@@ -13,14 +15,17 @@
   /* The grain of the avatar's afterimages, and how strongly they show. */
   --bp-grain: 202 240 248;
   --bp-grain-strength: 0.35;
+}
 
+.bp {
   position: relative;
   overflow: hidden;
   color: hsl(var(--foreground));
   background-color: hsl(var(--background));
 }
 
-html:not(.dark) .bp {
+html:not(.dark) .bp,
+html:not(.dark) .sheet {
   --bp-ink: 2 62 138;
   --bp-accent: 0 119 182;
   --bp-link: 2 62 138;
@@ -48,6 +53,12 @@ html.bp-motion:not(.bp-ready) .bp {
   z-index: 1;
   overflow: hidden;
   background-color: hsl(var(--background));
+}
+
+/* Script drifts the layers down once the hero is passed; see hero-handoff.ts. */
+.bp > .bp-layer,
+.bp > .bp-chrome {
+  translate: 0 var(--bp-drift, 0px);
 }
 
 html.bp-motion .bp-layer--drawing {

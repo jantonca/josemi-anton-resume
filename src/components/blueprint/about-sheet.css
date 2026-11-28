@@ -1,0 +1,357 @@
+/* The About sheet. By default its panels stack. On desktop with motion
+   (html.bp-pinned) the sheet fills the viewport and the panels sit in one
+   row, bottoms aligned, which script scrolls sideways. */
+
+@property --lamp-open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.sheet--about .sheet__inner {
+  padding-inline: 0;
+}
+
+.sheet--about .sheet__head,
+.about__track {
+  padding-inline: var(--site-gutter);
+}
+
+.about__track {
+  display: grid;
+  gap: clamp(5rem, 14svh, 8rem);
+}
+
+.about-panel {
+  position: relative;
+  margin: 0;
+}
+
+.about-panel__text {
+  max-width: 26rem;
+  margin: 0;
+  font-size: clamp(1rem, 1.05vw, 1.125rem);
+  font-weight: 300;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: hsl(var(--foreground) / 0.8);
+}
+
+/* ---------- Now: the portrait and what I do ---------- */
+
+.about-panel--now {
+  display: grid;
+  gap: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .about-panel--now {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 36rem);
+    align-items: end;
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+}
+
+.about-lead {
+  max-width: 36rem;
+  margin: 0;
+  font-size: clamp(1.375rem, 2vw, 2.125rem);
+  font-weight: 300;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+.about-print {
+  --lamp-r: 150%;
+  --lamp-x: 50%;
+  --lamp-y: 50%;
+  width: min(100%, 30rem);
+  margin: 0;
+  transition: --lamp-open 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-print__surface {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+}
+
+.about-print__cyan,
+.about-print__photo,
+.about-print__paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.about-print__cyan,
+.about-print__photo {
+  object-fit: cover;
+  object-position: 50% 35%;
+}
+
+.about-print__cyan {
+  filter: url(#about-cyanotype);
+}
+
+/* The colour photograph shows only inside the lens, once the print is done. */
+.about-print__photo {
+  clip-path: circle(calc(var(--lamp-r) * var(--lamp-open)) at var(--lamp-x) var(--lamp-y));
+}
+
+.about-print.is-developed.is-pointing,
+html:not(.bp-motion) .about-print:hover {
+  --lamp-open: 1;
+}
+
+.about-print__paper {
+  pointer-events: none;
+}
+
+.about-print__lamp {
+  position: absolute;
+  top: var(--lamp-y);
+  left: var(--lamp-x);
+  width: calc(var(--lamp-r) * 2);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid rgb(var(--bp-accent) / 0.85);
+  border-radius: 50%;
+  box-shadow: 0 0 28px rgb(var(--bp-accent) / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.about-print__lamp::after {
+  content: 'expose';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 0.45rem;
+  translate: -50% 0;
+  font: 400 9px/1 var(--bp-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-accent));
+}
+
+.about-print.is-developed .about-print__lamp::after {
+  content: 'original';
+}
+
+.about-print.is-pointing .about-print__lamp {
+  opacity: 1;
+}
+
+.about-print__caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  font: 400 11px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.75);
+}
+
+.about-print__tag {
+  color: rgb(var(--bp-accent));
+}
+
+.about-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ---------- What I do, in large type ---------- */
+
+.about-does {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(1.875rem, 8vw, 4.5rem);
+  list-style: none;
+}
+
+.about-does__item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding-block: 0.06em;
+}
+
+.about-does__no {
+  flex: none;
+  width: 1.6rem;
+  font: 400 11px/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  color: rgb(var(--bp-accent));
+}
+
+.about-does__name {
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+/* ---------- The tools, as a parts list ---------- */
+
+.about-panel--stack {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.about-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(1.25rem, 2.5vw, 3rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-parts__item {
+  --rule: 1;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  padding: 0.9rem 0 1.1rem;
+}
+
+.about-parts__item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgb(var(--bp-ink) / 0.36);
+  transform: scaleX(var(--rule));
+  transform-origin: 0 50%;
+}
+
+.about-parts__no {
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  color: rgb(var(--bp-accent));
+}
+
+.about-parts__name {
+  display: inline-block;
+  font-size: clamp(1.25rem, 2.2vw, 2.25rem);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Where I came from ---------- */
+
+.about-panel--history {
+  display: grid;
+  gap: 2rem;
+}
+
+.about-origin {
+  max-width: 40rem;
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* ---------- Desktop: one row, scrolled sideways ---------- */
+
+html.bp-pinned .sheet--about {
+  /* The title row, the row's height, the band under the row for captions,
+     and the field above that band that the panels fill. */
+  --head: clamp(4.5rem, 11svh, 7rem);
+  --track-h: calc(100svh - var(--site-header-h) - var(--head) - clamp(1.5rem, 4svh, 3rem));
+  --foot: 2.5rem;
+  --field: calc(var(--track-h) - var(--foot));
+  height: 100svh;
+  padding: var(--site-header-h) 0 0;
+  overflow: hidden;
+}
+
+html.bp-pinned .sheet--about .sheet__head {
+  height: var(--head);
+  margin: 0;
+}
+
+html.bp-pinned .about {
+  height: var(--track-h);
+}
+
+html.bp-pinned .about__track {
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  height: 100%;
+  gap: clamp(7rem, 11vw, 13rem);
+  padding-bottom: var(--foot);
+  padding-right: calc(var(--site-gutter) + 8vw);
+  will-change: transform;
+}
+
+html.bp-pinned .about-panel {
+  flex: none;
+}
+
+html.bp-pinned .about-panel--now {
+  grid-template-columns: auto min(34rem, 36vw);
+  align-items: end;
+  gap: clamp(2.5rem, 4.5vw, 5rem);
+}
+
+html.bp-pinned .about-print {
+  width: calc(var(--field) * 0.8);
+}
+
+/* The caption hangs below the row's shared bottom line. */
+html.bp-pinned .about-print__caption {
+  position: absolute;
+  top: calc(100% + 0.85rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+}
+
+html.bp-pinned .about-print {
+  position: relative;
+}
+
+html.bp-pinned .about-lead {
+  font-size: min(2vw, calc(var(--field) * 0.05));
+}
+
+html.bp-pinned .about-does {
+  font-size: calc(var(--field) * 0.135);
+}
+
+html.bp-pinned .about-does__name {
+  white-space: nowrap;
+}
+
+html.bp-pinned .about-panel--stack {
+  width: min(50vw, 56rem);
+}
+
+html.bp-pinned .about-parts__item:nth-last-child(-n + 2) {
+  padding-bottom: 0;
+}
+
+html.bp-pinned .about-panel--history {
+  width: min(48vw, 46rem);
+}
+
+html.bp-pinned .about-origin {
+  font-size: min(4.4vw, calc(var(--field) * 0.1));
+}

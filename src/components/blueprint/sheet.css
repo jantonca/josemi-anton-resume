@@ -1,0 +1,74 @@
+/* The sheets after the hero. Theme custom properties come from
+   blueprint-sheet.css; the frame and corners reuse the hero's chrome from
+   blueprint-chrome.css. */
+
+.sheet {
+  --sheet-shadow: rgb(0 0 0 / 0.4);
+
+  /* Above the hero, which drifts under it. */
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 12svh, 8rem) 0 clamp(4.5rem, 12svh, 8rem);
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+  box-shadow: 0 -2.5rem 3rem -2.5rem var(--sheet-shadow);
+  scroll-margin-top: var(--site-header-h);
+}
+
+html:not(.dark) .sheet {
+  --sheet-shadow: rgb(3 4 94 / 0.22);
+}
+
+.sheet__frame {
+  position: absolute;
+  inset: var(--bp-inset);
+  pointer-events: none;
+}
+
+.sheet__inner {
+  padding-inline: var(--site-gutter);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2vw, 1.75rem);
+  margin-bottom: clamp(2.5rem, 8svh, 5rem);
+}
+
+.sheet__title {
+  flex: none;
+  margin: 0;
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.sheet__number {
+  margin-right: 0.6em;
+  font: 400 0.42em/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  vertical-align: 0.5em;
+  color: rgb(var(--bp-accent));
+}
+
+.sheet__rule {
+  flex: 1;
+  height: 1px;
+  background: rgb(var(--bp-ink) / 0.36);
+  transform-origin: 0 50%;
+}
+
+/* Script wraps each [data-render] block's contents in these: wireframe bars
+   behind the line boxes, and the ink that replaces them. */
+.sheet-bars {
+  background-image: linear-gradient(
+    rgb(var(--bp-ink) / 0.2),
+    rgb(var(--bp-ink) / 0.2)
+  );
+  background-repeat: no-repeat;
+  background-position: 0 62%;
+  background-size: 0% 36%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

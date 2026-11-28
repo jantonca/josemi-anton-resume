@@ -47,6 +47,8 @@ export interface InteractiveBackgroundProps {
 export interface AboutContent {
   skills: string[]
   description: string[]
+  /** What the description says I do, in the order it says them. */
+  capabilities: string[]
   profileImage: {
     alt: string
   }

@@ -1,0 +1,63 @@
+---
+// A section drawn as one sheet of the blueprint set: a frame with corner marks
+// and a numbered title. With motion, the frame is ruled as the sheet arrives
+// and each [data-render] block renders as it passes the render line.
+import './blueprint-sheet.css'
+import './blueprint-chrome.css'
+import './sheet.css'
+
+interface Props {
+  id: string
+  number: string
+  title: string
+  class?: string
+}
+
+const { id, number, title, class: className } = Astro.props
+---
+
+<section
+  id={id}
+  class:list={['sheet', className]}
+  aria-labelledby={`${id}-heading`}
+  data-sheet
+>
+  <div
+    class='sheet__frame'
+    aria-hidden='true'
+    data-sheet-frame
+  >
+    <span class='bp-frame__edge bp-frame__edge--top'></span>
+    <span class='bp-frame__edge bp-frame__edge--right'></span>
+    <span class='bp-frame__edge bp-frame__edge--bottom'></span>
+    <span class='bp-frame__edge bp-frame__edge--left'></span>
+    <span class='bp-corner bp-corner--tl'></span>
+    <span class='bp-corner bp-corner--tr'></span>
+    <span class='bp-corner bp-corner--br'></span>
+    <span class='bp-corner bp-corner--bl'></span>
+  </div>
+
+  <div class='sheet__inner'>
+    <div class='sheet__head'>
+      <h2
+        class='sheet__title font-heading'
+        id={`${id}-heading`}
+        data-render
+      >
+        <span class='sheet__number'>{number}</span>
+        {title}
+      </h2>
+      <span
+        class='sheet__rule'
+        aria-hidden='true'
+        data-sheet-rule></span>
+    </div>
+    <slot />
+  </div>
+</section>
+
+<script>
+  import { drawSheet, whenMotion } from './sheet-motion'
+
+  whenMotion(() => document.querySelectorAll<HTMLElement>('[data-sheet]').forEach(drawSheet))
+</script>

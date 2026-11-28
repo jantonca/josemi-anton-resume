@@ -1,37 +1,152 @@
 ---
-import NumberedHeading from './NumberedHeading.astro'
-import SkillList from './SkillList.astro'
+// About, the sheet after the hero, drawn as a roll of panels: who I am and
+// what I do now, the things I do in large type, the tools, and where I came
+// from. On desktop the sheet pins and the scroll unrolls the panels sideways;
+// elsewhere they stack. The portrait is a cyanotype you develop with the
+// pointer.
+import Sheet from './blueprint/Sheet.astro'
 import R2Image from './R2Image.astro'
 import { aboutContent } from '@/content/about'
+import './blueprint/about-sheet.css'
 
-const { skills, description, profileImage, previousWork } = aboutContent
+const { skills, description, capabilities, profileImage, previousWork } = aboutContent
+const [origin, ...now] = description
+const number = (index: number) => String(index + 1).padStart(2, '0')
+
+const photo = {
+  src: 'profile.jpg',
+  width: 800,
+  height: 800,
+  sizes: '(max-width: 1024px) 90vw, 36vw',
+}
 ---
 
-<section
+<Sheet
   id='about'
-  class='scroll-mt-16 py-8 lg:py-32'
+  number='01.'
+  title='About Me'
+  class='sheet--about'
 >
-  <div class='container mx-auto px-4'>
-    <NumberedHeading
-      number='01.'
-      title='About Me'
-      >About Me</NumberedHeading
+  <div
+    class='about'
+    data-about
+  >
+    <div
+      class='about__track'
+      data-about-track
     >
+      <div class='about-panel about-panel--now'>
+        <figure
+          class='about-print'
+          data-print
+        >
+          <div
+            class='about-print__surface'
+            data-print-surface
+          >
+            <R2Image
+              {...photo}
+              alt={profileImage.alt}
+              class='about-print__cyan'
+            />
+            <R2Image
+              {...photo}
+              alt=''
+              class='about-print__photo'
+            />
+            <span
+              class='about-print__lamp'
+              aria-hidden='true'></span>
+          </div>
+          <div
+            class='about-print__caption'
+            aria-hidden='true'
+          >
+            <span>fig. 01 — cyanotype</span>
+            <span
+              class='about-print__tag'
+              data-print-tag></span>
+          </div>
+        </figure>
+        <p
+          class='about-lead'
+          data-wire
+        >
+          {now.join(' ')}
+        </p>
+      </div>
 
-    <div class='grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-12'>
-      <div class='space-y-6 text-lg font-extralight text-muted-foreground'>
-        {description.map((paragraph) => <p>{paragraph}</p>)}
-        <p>
+      <div class='about-panel about-panel--does'>
+        <ol
+          class='about-does'
+          data-plot
+        >
+          {
+            capabilities.map((capability, index) => (
+              <li
+                class='about-does__item'
+                data-plot-item
+              >
+                <span
+                  class='about-does__no'
+                  aria-hidden='true'
+                >
+                  {number(index)}
+                </span>
+                <span class='about-does__name font-heading'>{capability}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <div class='about-panel about-panel--stack'>
+        <p
+          class='about-panel__text'
+          data-wire
+        >
+          Here are a few technologies I've been working with recently:
+        </p>
+        <ul
+          class='about-parts'
+          data-parts
+        >
+          {
+            skills.map((skill, index) => (
+              <li class='about-parts__item'>
+                <span
+                  class='about-parts__no'
+                  aria-hidden='true'
+                >
+                  {number(index)}
+                </span>
+                <span class='about-parts__name'>{skill}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class='about-panel about-panel--history'>
+        <p
+          class='about-origin'
+          data-wire
+        >
+          {origin}
+        </p>
+        <p
+          class='about-panel__text'
+          data-wire
+        >
           Before Rotor, I worked at{' '}
           {
             previousWork.map((work, index) => (
               <>
                 <a
+                  class='bp-link'
                   href={work.url}
                   target='_blank'
                   rel='noopener noreferrer'
-                  class='text-(--links) font-normal hover:underline'
-                  aria-label={work.company}
                 >
                   {work.company}
                 </a>
@@ -43,25 +158,39 @@ const { skills, description, profileImage, previousWork } = aboutContent
           {' '}across publishing, e-commerce, WordPress and custom web
           applications.
         </p>
-        <p>Here are a few technologies I've been working with recently:</p>
       </div>
-      <div class='relative w-full max-w-[380px]'>
-        <div class='relative group'>
-          <div
-            class='absolute inset-0 transform translate-x-4 translate-y-4 border-2 border-pacific rounded transition-transform duration-300 group-hover:translate-x-6 group-hover:translate-y-6'
-          >
-          </div>
-          <R2Image
-            src='profile.jpg'
-            alt={profileImage.alt}
-            width={400}
-            height={400}
-            sizes='(max-width: 768px) 90vw, (max-width: 1024px) 40vw, 380px'
-            class='relative z-10 w-full h-full rounded-lg object-cover mix-blend-darken dark:mix-blend-lighten filter grayscale contrast-100 transition-all duration-300 group-hover:filter-none group-hover:-translate-x-2 group-hover:-translate-y-2'
-          />
-        </div>
-      </div>
-      <SkillList skills={skills} />
     </div>
   </div>
-</section>
+
+  <!-- Maps the photo's lightness onto the brand blues, like a cyanotype. -->
+  <svg
+    class='about-filters'
+    aria-hidden='true'
+    focusable='false'
+  >
+    <filter
+      id='about-cyanotype'
+      color-interpolation-filters='sRGB'
+    >
+      <feColorMatrix
+        type='matrix'
+        values='0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0'
+      ></feColorMatrix>
+      <feComponentTransfer>
+        <feFuncR
+          type='table'
+          tableValues='0.012 0.008 0 0.565 0.792'></feFuncR>
+        <feFuncG
+          type='table'
+          tableValues='0.016 0.243 0.467 0.878 0.941'></feFuncG>
+        <feFuncB
+          type='table'
+          tableValues='0.369 0.541 0.714 0.937 0.973'></feFuncB>
+      </feComponentTransfer>
+    </filter>
+  </svg>
+</Sheet>
+
+<script>
+  import './blueprint/about-motion'
+</script>

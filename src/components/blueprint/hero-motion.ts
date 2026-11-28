@@ -1,14 +1,13 @@
 import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
 import { createBlaze } from './blaze'
 import { createCarriage, type Carriage, type CarriageParts } from './carriage'
-import { buildFlight, type HandOffParts } from './hero-handoff'
+import { buildHandOff, type HandOffParts } from './hero-handoff'
 import { buildIntro, DRAWN, type IntroParts } from './hero-intro'
 import { drawOverlay, labelRulers, type Box, type OverlayMarks } from './hero-overlay'
 import { createReveal, type Reveal, type RevealParts } from './hero-reveal'
 import { PINNED_QUERY } from './motion-queries'
 
 interface HeroParts extends IntroParts, RevealParts, HandOffParts {
-  finished: HTMLElement
   overlay: SVGSVGElement
   frame: HTMLElement
   carriage: CarriageParts
@@ -62,7 +61,7 @@ function start(stage: HTMLElement) {
       },
     })
     render.fromTo(reveal.state, { progress: 0 }, { progress: 1, duration: 1, ease: 'none', onUpdate: reveal.apply })
-    buildFlight(p, blaze, () => render.scrollTrigger?.end ?? 0)
+    buildHandOff(p, blaze, () => render.scrollTrigger?.end ?? 0)
     reveal.apply()
 
     return () => root.classList.remove('bp-pinned', 'bp-passed')
@@ -84,7 +83,7 @@ function start(stage: HTMLElement) {
     if (intro.time() >= drawn) play()
     else intro.call(play, undefined, drawn)
 
-    buildFlight(p, blaze, () => 0)
+    buildHandOff(p, blaze, () => 0)
     reveal.apply()
 
     return () => {
@@ -215,7 +214,8 @@ function trackPointer(p: HeroParts, carriage: Carriage, reveal: Reveal) {
 
   const paint = () => {
     frameId = 0
-    const sheet = p.stage.getBoundingClientRect()
+    // The finished sheet, not the stage: the layers drift once the hero is passed.
+    const sheet = p.finished.getBoundingClientRect()
     const x = clientX - sheet.left
     const y = clientY - sheet.top
     const inside = over && carriage.contains(x, y)
