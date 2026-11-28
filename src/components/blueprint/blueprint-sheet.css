@@ -10,11 +10,6 @@
   --bp-accent: 72 202 228;
   --bp-link: 144 224 239;
   --bp-mono: ui-monospace, Consolas, 'SFMono-Regular', Menlo, monospace;
-  /* The avatar seal: light on its raised edges, shade below them, and the
-     faint tone of the watermark. */
-  --bp-seal-lit: rgb(202 240 248 / 0.3);
-  --bp-seal-shade: rgb(0 0 20 / 0.4);
-  --bp-seal-tone: rgb(144 224 239 / 0.06);
 
   position: relative;
   overflow: hidden;
@@ -26,9 +21,6 @@ html:not(.dark) .bp {
   --bp-ink: 2 62 138;
   --bp-accent: 0 119 182;
   --bp-link: 2 62 138;
-  --bp-seal-lit: rgb(255 255 255 / 0.7);
-  --bp-seal-shade: rgb(2 62 138 / 0.28);
-  --bp-seal-tone: rgb(255 255 255 / 0.22);
 }
 
 html.bp-motion:not(.bp-ready) .bp {
@@ -139,43 +131,6 @@ html.bp-force-render .bp-lens {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-/* The avatar is printed into the sheet as a seal, in the paper's own colour.
-   The inked copy over it shows only while it lifts off into the header; the
-   seal's impression stays. */
-.bp-avatar__art {
-  position: relative;
-}
-
-.bp-avatar__seal {
-  filter: url(#bp-seal);
-}
-
-.bp-avatar__ink {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-  opacity: 0;
-}
-
-.bp-filters {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
-.bp-seal__lit {
-  flood-color: var(--bp-seal-lit);
-}
-
-.bp-seal__shade {
-  flood-color: var(--bp-seal-shade);
-}
-
-.bp-seal__tone {
-  flood-color: var(--bp-seal-tone);
 }
 
 /* From tablets up the name runs across the whole sheet on one line, the

@@ -15,14 +15,6 @@ const drawing = mode === 'drawing'
 const { greeting, name, tagline, description, currentWork } = heroContent
 const words = name.split(' ')
 
-// The drawing traces the logo's outlines. The finished sheet carries it twice:
-// pressed into the paper as a seal, which stays, and inked, which lifts off it
-// into the header.
-const avatarArt = drawing
-  ? avatarSvg({ className: 'bp-avatar__svg', drawable: true })
-  : avatarSvg({ className: 'bp-avatar__svg bp-avatar__seal' }) +
-    avatarSvg({ className: 'bp-avatar__svg bp-avatar__ink' })
-
 const Title = drawing ? 'div' : 'h1'
 const Subtitle = drawing ? 'div' : 'h2'
 
@@ -115,7 +107,7 @@ const sheetStyle = [
     >
       <div
         class='bp-avatar__art'
-        set:html={avatarArt}
+        set:html={avatarSvg({ className: 'bp-avatar__svg', drawable: drawing })}
       />
     </div>
   </div>

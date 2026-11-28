@@ -12,8 +12,6 @@ interface HeroParts extends IntroParts, RevealParts {
   carriage: CarriageParts
   avatarCell: HTMLElement
   avatarArt: HTMLElement
-  /** The inked avatar that lifts off the sheet's seal and becomes the header logo. */
-  avatarInk: SVGSVGElement
   /** The first line of copy on the finished sheet. */
   greeting: HTMLElement
   drawingAvatar: SVGSVGElement
@@ -23,11 +21,16 @@ interface HeroParts extends IntroParts, RevealParts {
 const root = document.documentElement
 const hero = document.querySelector<HTMLElement>('[data-bp]')
 
-if (hero && root.classList.contains('bp-motion')) {
-  document.fonts.ready.then(() => {
-    // The boot script gives up after a few seconds; respect that decision.
-    if (root.classList.contains('bp-motion')) start(hero)
-  })
+if (hero) {
+  if (root.classList.contains('bp-motion')) {
+    document.fonts.ready.then(() => {
+      // The boot script gives up after a few seconds; respect that decision.
+      if (root.classList.contains('bp-motion')) start(hero)
+      else keepOneLogo(hero)
+    })
+  } else {
+    keepOneLogo(hero)
+  }
 }
 
 function start(stage: HTMLElement) {
@@ -155,7 +158,6 @@ function collect(stage: HTMLElement): HeroParts {
     },
     avatarCell: one('[data-bp-part="avatar"]', finished),
     avatarArt: one('.bp-avatar__art', finished),
-    avatarInk: one('.bp-avatar__ink', finished),
     greeting: one('[data-bp-part="greeting"]', finished),
     drawingAvatar,
     headerLogo: document.querySelector<SVGSVGElement>('[data-header-logo] svg'),
@@ -193,9 +195,9 @@ function hurryOnInput(intro: gsap.core.Timeline) {
 }
 
 /**
- * The move that puts the inked avatar on the header logo. It is measured from
- * the art's untransformed box (its cell plus its offset in the cell), which the
- * ink fills; `rise` is how much further the cell scrolls up before it lands.
+ * The move that puts the finished avatar on the header logo. It is measured from
+ * the art's untransformed box (its cell plus its offset in the cell); `rise` is
+ * how much further the cell scrolls up before the avatar lands.
  */
 function logoTarget(p: HeroParts, logo: SVGSVGElement, rise: number) {
   const cell = p.avatarCell.getBoundingClientRect()
@@ -207,22 +209,23 @@ function logoTarget(p: HeroParts, logo: SVGSVGElement, rise: number) {
   }
 }
 
-/** Pinned screens: lifts the inked avatar into the header, where it becomes the logo. */
+/** Pinned screens: lifts the finished avatar into the header, where it becomes the logo. */
 function buildFlight(p: HeroParts, logo: SVGSVGElement) {
   // The sheet pins at the top of the viewport, so the cell rises by the sheet's offset.
   const target = () => logoTarget(p, logo, p.stage.getBoundingClientRect().top)
 
-  gsap.set(p.avatarInk, { transformOrigin: '0% 0%' })
+  gsap.set(p.avatarArt, { transformOrigin: '0% 0%' })
 
   return gsap
     .timeline()
-    .to(p.avatarInk, { y: () => target().y, scale: () => target().scale, duration: 1, ease: 'power2.out' }, 0)
-    .to(p.avatarInk, { x: () => target().x, duration: 1, ease: 'power2.inOut' }, 0)
-    .add(inkAndLand(p, logo), 0)
+    .to(p.avatarArt, { y: () => target().y, scale: () => target().scale, duration: 1, ease: 'power2.out' }, 0)
+    .to(p.avatarArt, { x: () => target().x, duration: 1, ease: 'power2.inOut' }, 0)
+    .set(logo, { autoAlpha: 1 }, 1)
+    .set(p.avatarArt, { autoAlpha: 0 }, 1)
 }
 
 /**
- * Unpinned screens: the inked avatar flies into the header as the sheet scrolls away.
+ * Unpinned screens: the avatar flies into the header as the sheet scrolls away.
  * It lands just before the first line of copy reaches the header, which takes
  * its background at that moment, so no copy ever slides under a bare header.
  */
@@ -248,29 +251,27 @@ function dockOnScroll(p: HeroParts) {
 
   const target = () => logoTarget(p, logo, landing() - window.scrollY)
 
-  gsap.set(p.avatarInk, { transformOrigin: '0% 0%' })
+  gsap.set(p.avatarArt, { transformOrigin: '0% 0%' })
   flight
-    .to(p.avatarInk, {
+    .to(p.avatarArt, {
       x: () => target().x,
       y: () => target().y,
       scale: () => target().scale,
       duration: 1,
       ease: 'power1.inOut',
     })
-    .add(inkAndLand(p, logo), 0)
+    .set(logo, { autoAlpha: 1 }, 1)
+    .set(p.avatarArt, { autoAlpha: 0 }, 1)
 }
 
-/**
- * Both flights, over one unit of time: the ink comes up on the seal and lifts
- * off, leaving the seal's impression in the sheet, and on landing the header
- * logo takes over.
- */
-function inkAndLand(p: HeroParts, logo: SVGSVGElement) {
-  return gsap
-    .timeline()
-    .to(p.avatarInk, { autoAlpha: 1, duration: 0.15, ease: 'none' }, 0)
-    .set(logo, { autoAlpha: 1 }, 1)
-    .set(p.avatarInk, { autoAlpha: 0 }, 1)
+/** Without motion the avatar stays put; the header shows the logo once it has scrolled away. */
+function keepOneLogo(stage: HTMLElement) {
+  const avatar = stage.querySelector('[data-bp-layer="finished"] [data-bp-part="avatar"]')
+  const header = document.querySelector<HTMLElement>('[data-site-header]')
+  if (!avatar) return
+  new IntersectionObserver(([entry]) => root.classList.toggle('bp-logo-in-hero', entry.isIntersecting), {
+    rootMargin: `-${header?.offsetHeight ?? 0}px 0px 0px 0px`,
+  }).observe(avatar)
 }
 
 /** The pointer drives the carriage and, once rendered, the lens. */

@@ -119,8 +119,10 @@ const links = [
     height: 100%;
   }
 
-  /* With motion, the inked avatar lifts off the hero's seal and lands here. */
-  html.bp-motion .site-header__avatar {
+  /* The hero's avatar is the logo until it flies up into this spot, or, without
+     motion, until it scrolls out of view. The logo never shows twice. */
+  html.bp-motion .site-header__avatar,
+  html.bp-logo-in-hero .site-header__avatar {
     visibility: hidden;
     opacity: 0;
   }
