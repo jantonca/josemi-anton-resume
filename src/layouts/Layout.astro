@@ -168,12 +168,15 @@ const profileSchema = profilePage
       defaultTheme='dark'
       storageKey='theme-preference'
     />
+    <slot name='head' />
   </head>
   <body class='font-sans font-light'>
     <div class='min-h-screen bg-background text-foreground'>
-      <header class='container mx-auto px-4 py-2'>
-        <Navigation />
-      </header>
+      <slot name='header'>
+        <header class='container mx-auto px-4 py-2'>
+          <Navigation />
+        </header>
+      </slot>
       <slot />
     </div>
   </body>

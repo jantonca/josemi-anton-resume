@@ -1,0 +1,97 @@
+---
+// The hero is one drawing sheet shown in two states. On load a plotter draws
+// the sheet; scrolling moves a scan line down it and the finished page shows
+// above the line. Once rendered, a lens under the pointer shows the drawing
+// again. Without motion the finished state is all that renders.
+import HeroSheet from './HeroSheet.astro'
+import './blueprint-sheet.css'
+import './blueprint-drawing.css'
+import './blueprint-chrome.css'
+---
+
+<section
+  id='top'
+  class='bp'
+  aria-labelledby='hero-heading'
+  data-bp
+>
+  <div
+    class='bp-layer bp-layer--finished'
+    data-bp-layer='finished'
+  >
+    <HeroSheet mode='finished' />
+  </div>
+
+  <div
+    class='bp-layer bp-layer--drawing'
+    data-bp-layer='drawing'
+    aria-hidden='true'
+    inert
+  >
+    <div
+      class='bp-grid'
+      data-bp-grid
+    >
+    </div>
+    <HeroSheet mode='drawing' />
+    <svg
+      class='bp-overlay'
+      data-bp-overlay></svg>
+    <div
+      class='bp-cursor'
+      data-bp-cursor
+    >
+      <span class='bp-cursor__line bp-cursor__line--x'></span>
+      <span class='bp-cursor__line bp-cursor__line--y'></span>
+      <span class='bp-cursor__pen'></span>
+      <span class='bp-cursor__tag'></span>
+    </div>
+  </div>
+
+  <div
+    class='bp-chrome'
+    aria-hidden='true'
+  >
+    <div
+      class='bp-frame'
+      data-bp-frame
+    >
+      <span class='bp-frame__edge bp-frame__edge--top'></span>
+      <span class='bp-frame__edge bp-frame__edge--right'></span>
+      <span class='bp-frame__edge bp-frame__edge--bottom'></span>
+      <span class='bp-frame__edge bp-frame__edge--left'></span>
+      <span class='bp-corner bp-corner--tl'></span>
+      <span class='bp-corner bp-corner--tr'></span>
+      <span class='bp-corner bp-corner--br'></span>
+      <span class='bp-corner bp-corner--bl'></span>
+      <div class='bp-ruler bp-ruler--x'>
+        <span class='bp-ruler__marker'></span>
+      </div>
+      <div class='bp-ruler bp-ruler--y'>
+        <span class='bp-ruler__marker'></span>
+      </div>
+      <div class='bp-cue'>
+        <div class='bp-cue__inner'>
+          Scroll to render <span class='bp-cue__arrow'></span>
+        </div>
+      </div>
+    </div>
+    <div
+      class='bp-lens'
+      data-bp-lens
+    >
+      <span class='bp-lens__tag'>blueprint</span>
+    </div>
+  </div>
+
+  <div
+    class='bp-scan'
+    aria-hidden='true'
+  >
+    <span class='bp-scan__tag'>render 0%</span>
+  </div>
+</section>
+
+<script>
+  import './hero-motion'
+</script>

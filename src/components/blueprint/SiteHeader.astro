@@ -1,0 +1,211 @@
+---
+import { avatarSvg } from './avatar-svg'
+
+const links = [
+  { name: 'About', href: '#about' },
+  { name: 'Experience', href: '#experience' },
+  { name: 'Selected Work', href: '#selected-work' },
+  { name: 'Skills', href: '#skills' },
+  { name: 'Education', href: '#education' },
+  { name: 'Contact', href: '#contact' },
+] as const
+---
+
+<header
+  class='site-header'
+  data-site-header
+>
+  <div class='site-header__inner'>
+    <a
+      href='#top'
+      class='site-header__logo'
+      aria-label='Josemi Anton, back to top'
+      data-header-logo
+      set:html={avatarSvg({ className: 'site-header__avatar' })}
+    />
+
+    <nav
+      aria-label='Sections'
+      class='site-header__nav'
+    >
+      <ul>
+        {
+          links.map((link) => (
+            <li>
+              <a href={link.href}>{link.name}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <button
+      type='button'
+      class='site-header__theme'
+      aria-label='Toggle theme'
+      data-theme-toggle
+    >
+      <svg
+        viewBox='0 0 20 20'
+        aria-hidden='true'
+        focusable='false'
+      >
+        <circle
+          cx='10'
+          cy='10'
+          r='7.5'
+        ></circle>
+        <path d='M10 2.5a7.5 7.5 0 0 1 0 15z'></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<script>
+  document
+    .querySelector('[data-theme-toggle]')
+    ?.addEventListener('click', () => window.handleThemeChange())
+</script>
+
+<style is:global>
+  :root {
+    --site-header-h: 4rem;
+    /* Shared with the hero sheet so the logo lines up with the copy and the
+       copy always clears the sheet's frame and rulers. */
+    --site-gutter: clamp(1.5rem, 5vw, 4.5rem);
+  }
+
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 50;
+    height: var(--site-header-h);
+    border-bottom: 1px solid hsl(var(--border));
+    background-color: hsl(var(--background) / 0.84);
+    backdrop-filter: blur(12px);
+    transition:
+      background-color 0.5s ease,
+      border-color 0.5s ease,
+      backdrop-filter 0.5s ease;
+  }
+
+  /* Over the drawing sheet the header is the sheet's top band: no fill, and the
+     sheet's own frame supplies the line beneath it. */
+  html.bp-motion:not(.bp-passed) .site-header {
+    border-bottom-color: transparent;
+    background-color: transparent;
+    backdrop-filter: none;
+  }
+
+  .site-header__inner {
+    padding-inline: var(--site-gutter);
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+
+  .site-header__logo {
+    display: block;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+  }
+
+  .site-header__avatar {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* On pinned screens the hero avatar flies up and becomes this logo. */
+  html.bp-pinned .site-header__avatar {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .site-header__nav {
+    display: none;
+    margin-left: auto;
+  }
+
+  @media (min-width: 768px) {
+    .site-header__nav {
+      display: block;
+    }
+  }
+
+  .site-header__nav ul {
+    display: flex;
+    gap: clamp(1rem, 2.2vw, 2.25rem);
+  }
+
+  .site-header__nav a {
+    position: relative;
+    font-size: 0.875rem;
+    color: hsl(var(--foreground) / 0.72);
+    transition: color 0.3s ease;
+  }
+
+  .site-header__nav a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.35rem;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .site-header__nav a:hover,
+  .site-header__nav a:focus-visible {
+    color: hsl(var(--foreground));
+  }
+
+  .site-header__nav a:hover::after,
+  .site-header__nav a:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .site-header__theme {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    color: hsl(var(--foreground) / 0.8);
+    transition:
+      color 0.3s ease,
+      transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .site-header__theme:hover {
+    color: hsl(var(--foreground));
+    transform: rotate(180deg);
+  }
+
+  .site-header__theme svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .site-header__theme circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+  }
+
+  .site-header__theme path {
+    fill: currentColor;
+  }
+
+  .site-header a:focus-visible,
+  .site-header button:focus-visible {
+    outline: 1px solid hsl(var(--foreground));
+    outline-offset: 4px;
+  }
+</style>

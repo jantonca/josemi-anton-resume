@@ -1,0 +1,211 @@
+/* Blueprint hero: theme, layers and the poster layout both layers share.
+   Brand colours only: nonphoto, vivid and honolulu on the federal navy ground
+   in dark mode; marian and honolulu on light cyan. */
+
+.bp {
+  --bp-inset: clamp(0.5rem, 1.1vw, 1rem);
+  --bp-grid-minor: 16px;
+  --bp-grid-major: 80px;
+  --bp-ink: 144 224 239;
+  --bp-accent: 72 202 228;
+  --bp-link: 144 224 239;
+  --bp-mono: ui-monospace, Consolas, 'SFMono-Regular', Menlo, monospace;
+
+  position: relative;
+  overflow: hidden;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+}
+
+html:not(.dark) .bp {
+  --bp-ink: 2 62 138;
+  --bp-accent: 0 119 182;
+  --bp-link: 2 62 138;
+}
+
+html.bp-motion:not(.bp-ready) .bp {
+  visibility: hidden;
+}
+
+/* ---------- Layers ---------- */
+
+/* The finished page never moves. The drawing sits on top of it, and script
+   clips the drawing: from the scan line down while rendering, then to the
+   lens under the pointer. */
+.bp-layer--finished {
+  position: relative;
+}
+
+.bp-layer--drawing {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background-color: hsl(var(--background));
+}
+
+html.bp-motion .bp-layer--drawing {
+  display: block;
+  will-change: transform;
+}
+
+/* A keyboard user reaching the hero link sees the finished sheet at once. */
+html.bp-force-render .bp-layer--drawing,
+html.bp-force-render .bp-scan,
+html.bp-force-render .bp-lens {
+  visibility: hidden;
+}
+
+/* ---------- Poster layout ---------- */
+
+.bp-sheet {
+  display: flex;
+  min-height: max(100svh, 36rem);
+  padding: calc(var(--site-header-h) + clamp(1.5rem, 4svh, 3rem)) 0
+    calc(var(--bp-inset) + clamp(1.5rem, 5svh, 3.5rem));
+}
+
+.bp-sheet__grid {
+  container-type: inline-size;
+  display: grid;
+  width: 100%;
+  padding-inline: var(--site-gutter);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(1.5rem, 1fr) auto auto auto auto;
+}
+
+.bp-avatar {
+  grid-row: 1;
+  justify-self: end;
+  width: clamp(7rem, 34vw, 12rem);
+  aspect-ratio: 1;
+}
+
+.bp-greeting {
+  grid-row: 3;
+  margin: 0 0 clamp(0.5rem, 1.5svh, 1rem);
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  font-weight: 300;
+  color: rgb(var(--bp-link));
+}
+
+.bp-name {
+  grid-row: 4;
+  margin: 0;
+  font-size: calc(100cqi / var(--bp-fit-word));
+  font-weight: 400;
+  line-height: 0.86;
+  letter-spacing: var(--bp-tracking);
+}
+
+.bp-name__word {
+  display: block;
+}
+
+.bp-tagline {
+  grid-row: 5;
+  margin: clamp(1.5rem, 4svh, 2.5rem) 0 0;
+  font-size: clamp(1.5rem, 6.4vw, 3.25rem);
+  font-weight: 200;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: hsl(var(--foreground) / 0.82);
+}
+
+.bp-desc {
+  grid-row: 6;
+  max-width: 46ch;
+  margin: clamp(1.25rem, 3svh, 2rem) 0 0;
+  font-size: clamp(1rem, 1.05vw, 1.125rem);
+  font-weight: 300;
+  line-height: 1.65;
+  text-wrap: pretty;
+  color: hsl(var(--foreground) / 0.8);
+}
+
+.bp-avatar__art,
+.bp-avatar__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* From tablets up the name runs across the whole sheet on one line, the
+   avatar sits on it, and the role and description share the row below. */
+@media (min-width: 768px) {
+  .bp-sheet__grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    column-gap: clamp(1rem, 1.8vw, 2rem);
+  }
+
+  /* The avatar takes whatever height is left above the name, so the sheet
+     never grows past the viewport. The cell has no height of its own. */
+  .bp-avatar {
+    position: relative;
+    grid-row: 1 / 3;
+    grid-column: 8 / -1;
+    width: auto;
+    aspect-ratio: auto;
+  }
+
+  .bp-avatar__art {
+    --bp-avatar-gap: clamp(0.5rem, 1.5svh, 1rem);
+    position: absolute;
+    right: 0;
+    bottom: var(--bp-avatar-gap);
+    width: auto;
+    height: min(calc(100% - var(--bp-avatar-gap)), 44svh);
+    aspect-ratio: 1;
+  }
+
+  .bp-greeting {
+    grid-row: 2;
+    grid-column: 1 / 8;
+    align-self: end;
+  }
+
+  .bp-name {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    font-size: min(calc(100cqi / var(--bp-fit-line)), 30svh);
+    white-space: nowrap;
+  }
+
+  .bp-name__word {
+    display: inline;
+  }
+
+  .bp-tagline {
+    grid-row: 4;
+    grid-column: 1 / 7;
+    margin-top: clamp(2rem, 6svh, 4.5rem);
+    font-size: clamp(1.5rem, 2.6vw, 3.25rem);
+  }
+
+  .bp-desc {
+    grid-row: 4;
+    grid-column: 7 / -1;
+    max-width: 52ch;
+    margin-top: clamp(2rem, 6svh, 4.5rem);
+  }
+}
+
+.bp-link {
+  font-weight: 400;
+  color: rgb(var(--bp-link));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: color 0.3s ease;
+}
+
+a.bp-link:hover {
+  color: hsl(var(--foreground));
+}
+
+a.bp-link:focus-visible {
+  outline: 1px solid hsl(var(--foreground));
+  outline-offset: 3px;
+}

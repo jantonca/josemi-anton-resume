@@ -1,0 +1,305 @@
+/* Blueprint hero: chrome shown in both states. Frame, rulers, scroll cue,
+   the inspection lens and the scan line. */
+
+.bp-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.bp-frame {
+  position: absolute;
+  inset: var(--site-header-h) var(--bp-inset) var(--bp-inset);
+}
+
+.bp-frame__edge {
+  position: absolute;
+  background: rgb(var(--bp-ink) / 0.36);
+}
+
+.bp-frame__edge--top,
+.bp-frame__edge--bottom {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.bp-frame__edge--top {
+  top: 0;
+}
+
+.bp-frame__edge--bottom {
+  bottom: 0;
+}
+
+.bp-frame__edge--left,
+.bp-frame__edge--right {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.bp-frame__edge--left {
+  left: 0;
+}
+
+.bp-frame__edge--right {
+  right: 0;
+}
+
+.bp-corner {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  margin: -7px 0 0 -7px;
+}
+
+.bp-corner::before,
+.bp-corner::after {
+  content: '';
+  position: absolute;
+  background: rgb(var(--bp-ink) / 0.9);
+}
+
+.bp-corner::before {
+  top: 0;
+  left: 7px;
+  width: 1px;
+  height: 15px;
+}
+
+.bp-corner::after {
+  top: 7px;
+  left: 0;
+  width: 15px;
+  height: 1px;
+}
+
+.bp-corner--tl {
+  top: 0;
+  left: 0;
+}
+
+.bp-corner--tr {
+  top: 0;
+  left: 100%;
+}
+
+.bp-corner--br {
+  top: 100%;
+  left: 100%;
+}
+
+.bp-corner--bl {
+  top: 100%;
+  left: 0;
+}
+
+/* ---------- Rulers ---------- */
+
+.bp-ruler {
+  position: absolute;
+  color: rgb(var(--bp-ink) / 0.45);
+}
+
+.bp-ruler--x {
+  top: 1px;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background:
+    linear-gradient(90deg, currentColor 1px, transparent 1px) 0 0 /
+      var(--bp-grid-major) 10px repeat-x,
+    linear-gradient(90deg, currentColor 1px, transparent 1px) 0 0 /
+      var(--bp-grid-minor) 4px repeat-x;
+}
+
+.bp-ruler--y {
+  top: 0;
+  bottom: 0;
+  left: 1px;
+  width: 10px;
+  background:
+    linear-gradient(currentColor 1px, transparent 1px) 0 0 / 10px
+      var(--bp-grid-major) repeat-y,
+    linear-gradient(currentColor 1px, transparent 1px) 0 0 / 4px
+      var(--bp-grid-minor) repeat-y;
+}
+
+.bp-ruler__label {
+  position: absolute;
+  font: 400 9px/1 var(--bp-mono);
+  color: rgb(var(--bp-ink) / 0.62);
+}
+
+.bp-ruler--x .bp-ruler__label {
+  top: 13px;
+  margin-left: 3px;
+}
+
+.bp-ruler--y .bp-ruler__label {
+  display: none;
+  left: 13px;
+  margin-top: 3px;
+}
+
+/* The side ruler's numbers would run into the copy on narrow sheets. */
+@media (min-width: 1024px) {
+  .bp-ruler--y .bp-ruler__label {
+    display: block;
+  }
+}
+
+.bp-ruler__marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: rgb(var(--bp-accent));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  will-change: transform;
+}
+
+.bp-ruler--x .bp-ruler__marker {
+  width: 1px;
+  height: 14px;
+}
+
+.bp-ruler--y .bp-ruler__marker {
+  width: 14px;
+  height: 1px;
+}
+
+.bp.is-pointing .bp-ruler__marker,
+.bp.is-plotting .bp-ruler__marker {
+  opacity: 1;
+}
+
+/* ---------- Scroll cue ---------- */
+
+.bp-cue {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+html.bp-pinned .bp-cue {
+  display: block;
+}
+
+.bp-cue__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid rgb(var(--bp-ink) / 0.36);
+  border-left: 1px solid rgb(var(--bp-ink) / 0.36);
+  font-size: 0.8125rem;
+  color: hsl(var(--foreground) / 0.85);
+  background-color: hsl(var(--background));
+}
+
+.bp-cue__arrow {
+  position: relative;
+  width: 1px;
+  height: 1.1rem;
+  overflow: hidden;
+}
+
+.bp-cue__arrow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--bp-accent));
+  animation: bp-cue 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes bp-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  50% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+/* ---------- Lens: the drawing under the pointer, once rendered ---------- */
+
+.bp-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(9rem, 15vw, 16rem);
+  aspect-ratio: 1;
+  border: 1px solid rgb(var(--bp-accent) / 0.8);
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow: 0 0 24px rgb(var(--bp-accent) / 0.25);
+  will-change: transform, opacity;
+}
+
+.bp-lens__tag {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 0.4rem;
+  transform: translateX(-50%);
+  font: 400 9px/1 var(--bp-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-accent));
+}
+
+/* ---------- Scan line ---------- */
+
+.bp-scan {
+  position: absolute;
+  top: 0;
+  left: var(--bp-inset);
+  right: var(--bp-inset);
+  z-index: 3;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  background: rgb(var(--bp-accent));
+  box-shadow: 0 0 12px 1px rgb(var(--bp-accent) / 0.7);
+  will-change: transform;
+}
+
+.bp-scan::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: clamp(3rem, 12vh, 7rem);
+  background: linear-gradient(to top, rgb(var(--bp-accent) / 0.14), transparent);
+}
+
+.bp-scan__tag {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.5rem;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  color: rgb(var(--bp-accent));
+}
+
+/* The old fixed social rail would sit on the sheet; it returns after it. */
+@media (min-width: 768px) {
+  html.bp-motion [data-social-rail] {
+    transition:
+      opacity 0.5s ease,
+      visibility 0.5s;
+  }
+
+  html.bp-motion:not(.bp-passed) [data-social-rail] {
+    visibility: hidden;
+    opacity: 0;
+  }
+}

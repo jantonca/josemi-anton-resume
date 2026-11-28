@@ -1,0 +1,249 @@
+import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
+import { createCarriage, type Carriage, type CarriageParts } from './carriage'
+import { buildIntro, type IntroParts } from './hero-intro'
+import { drawOverlay, labelRulers, type Box, type OverlayMarks } from './hero-overlay'
+import { createReveal, type Reveal, type RevealParts } from './hero-reveal'
+import { PINNED_QUERY } from './motion-queries'
+
+interface HeroParts extends IntroParts, RevealParts {
+  finished: HTMLElement
+  overlay: SVGSVGElement
+  frame: HTMLElement
+  carriage: CarriageParts
+  avatarCell: HTMLElement
+  avatarArt: HTMLElement
+  drawingAvatar: SVGSVGElement
+  headerLogo: SVGSVGElement | null
+}
+
+const root = document.documentElement
+const hero = document.querySelector<HTMLElement>('[data-bp]')
+
+if (hero && root.classList.contains('bp-motion')) {
+  document.fonts.ready.then(() => {
+    // The boot script gives up after a few seconds; respect that decision.
+    if (root.classList.contains('bp-motion')) start(hero)
+  })
+}
+
+function start(stage: HTMLElement) {
+  const p = collect(stage)
+  startSmoothScroll()
+
+  const carriage = createCarriage(p.carriage)
+  const reveal = createReveal(p)
+  const { marks, frame } = layout(p, carriage, reveal)
+  const intro = buildIntro(p, marks, carriage, frame)
+  hurryOnInput(intro)
+
+  const mm = gsap.matchMedia()
+
+  mm.add(PINNED_QUERY, () => {
+    root.classList.add('bp-pinned')
+    const master = gsap.timeline({
+      scrollTrigger: {
+        trigger: stage,
+        start: 'top top',
+        end: () => `+=${Math.round(window.innerHeight * 1.6)}`,
+        pin: true,
+        scrub: true,
+        invalidateOnRefresh: true,
+        onLeave: () => root.classList.add('bp-passed'),
+        onEnterBack: () => root.classList.remove('bp-passed'),
+      },
+    })
+    master.fromTo(reveal.state, { progress: 0 }, { progress: 1, duration: 1, ease: 'none', onUpdate: reveal.apply }, 0)
+    if (p.headerLogo) master.add(buildFlight(p, p.headerLogo), 1.06)
+    // A short hold so the logo has landed before the sheet scrolls away.
+    master.to({}, { duration: 0.14 })
+    reveal.apply()
+
+    return () => root.classList.remove('bp-pinned', 'bp-passed')
+  })
+
+  mm.add(`not all and ${PINNED_QUERY}`, () => {
+    // No pin on touch and narrow screens: the render plays once the sheet is drawn.
+    gsap.to(reveal.state, {
+      progress: 1,
+      duration: 1.8,
+      ease: 'power2.inOut',
+      delay: Math.max(0.2, (intro.duration() - intro.time()) / intro.timeScale() - 0.3),
+      onUpdate: reveal.apply,
+    })
+    ScrollTrigger.create({
+      trigger: stage,
+      start: () => `bottom top+=${headerHeight()}`,
+      onEnter: () => root.classList.add('bp-passed'),
+      onLeaveBack: () => root.classList.remove('bp-passed'),
+    })
+    reveal.apply()
+
+    return () => root.classList.remove('bp-passed')
+  })
+
+  root.classList.add('bp-ready')
+  trackPointer(p, carriage, reveal)
+
+  // Keyboard focus on the hero link shows the finished sheet immediately.
+  p.finished.addEventListener('focusin', () => root.classList.add('bp-force-render'))
+  p.finished.addEventListener('focusout', () => root.classList.remove('bp-force-render'))
+
+  // Measurements depend on the viewport, so redraw them when the sheet resizes.
+  // Pinning changes the width by a rounding pixel; that must not end the intro.
+  let width = stage.clientWidth
+  let height = stage.clientHeight
+  let timer = 0
+  new ResizeObserver(() => {
+    if (Math.abs(stage.clientWidth - width) < 3 && Math.abs(stage.clientHeight - height) < 3) return
+    width = stage.clientWidth
+    height = stage.clientHeight
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      intro.progress(1)
+      layout(p, carriage, reveal)
+      reveal.apply()
+    }, 150)
+  }).observe(stage)
+}
+
+function collect(stage: HTMLElement): HeroParts {
+  const one = <T extends Element>(selector: string, scope: ParentNode = stage): T => {
+    const el = scope.querySelector<T>(selector)
+    if (!el) throw new Error(`Blueprint hero: missing ${selector}`)
+    return el
+  }
+  const all = <T extends Element>(selector: string, scope: ParentNode = stage) => [
+    ...scope.querySelectorAll<T>(selector),
+  ]
+
+  const finished = one<HTMLElement>('[data-bp-layer="finished"]')
+  const drawing = one<HTMLElement>('[data-bp-layer="drawing"]')
+  const drawingAvatar = one<SVGSVGElement>('.bp-avatar__svg', drawing)
+
+  return {
+    stage,
+    finished,
+    drawing,
+    overlay: one('[data-bp-overlay]'),
+    frame: one('[data-bp-frame]'),
+    edges: all('.bp-frame__edge'),
+    corners: all('.bp-corner'),
+    rulers: all('.bp-ruler'),
+    grid: one('[data-bp-grid]'),
+    columns: all('[data-bp-columns] span'),
+    texts: all('.bp-text', drawing),
+    avatarPaths: all<SVGGeometryElement>('path', drawingAvatar),
+    cue: one('.bp-cue'),
+    cueInner: one('.bp-cue__inner'),
+    scan: one('.bp-scan'),
+    scanTag: one('.bp-scan__tag'),
+    lens: one('[data-bp-lens]'),
+    carriage: {
+      lines: all('.bp-cursor__line'),
+      pen: one('.bp-cursor__pen'),
+      tag: one('.bp-cursor__tag'),
+      markers: all('.bp-ruler__marker'),
+    },
+    avatarCell: one('[data-bp-part="avatar"]', finished),
+    avatarArt: one('.bp-avatar__art', finished),
+    drawingAvatar,
+    headerLogo: document.querySelector<SVGSVGElement>('[data-header-logo] svg'),
+  }
+}
+
+function layout(p: HeroParts, carriage: Carriage, reveal: Reveal): { marks: OverlayMarks; frame: Box } {
+  const major = parseFloat(getComputedStyle(p.stage).getPropertyValue('--bp-grid-major'))
+  labelRulers(p.rulers, major * 2)
+
+  // Keep the avatar's outline about one pixel wide at any size.
+  const viewBox = p.drawingAvatar.viewBox.baseVal.width
+  const rendered = p.drawingAvatar.getBoundingClientRect().width
+  if (rendered > 0) p.drawingAvatar.style.setProperty('--bp-stroke', String((viewBox / rendered) * 1.1))
+
+  const sheet = p.stage.getBoundingClientRect()
+  const f = p.frame.getBoundingClientRect()
+  const frame = { x: f.left - sheet.left, y: f.top - sheet.top, w: f.width, h: f.height }
+  carriage.setFrame(frame)
+  reveal.measure()
+
+  return { marks: drawOverlay(p.stage, p.drawing, p.overlay, frame), frame }
+}
+
+/** Any scroll, key or tap during the intro plays the rest of it quickly. */
+function hurryOnInput(intro: gsap.core.Timeline) {
+  const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+  const stop = () => events.forEach((type) => window.removeEventListener(type, hurry))
+  const hurry = () => {
+    intro.timeScale(4)
+    stop()
+  }
+  events.forEach((type) => window.addEventListener(type, hurry, { passive: true }))
+  intro.eventCallback('onComplete', stop)
+}
+
+/** Lifts the finished avatar into the header, where it becomes the logo. */
+function buildFlight(p: HeroParts, logo: SVGSVGElement) {
+  // Measured from the art's untransformed layout box (its cell plus its offset
+  // in the cell), relative to the pinned sheet.
+  const target = () => {
+    const sheet = p.stage.getBoundingClientRect()
+    const cell = p.avatarCell.getBoundingClientRect()
+    const mark = logo.getBoundingClientRect()
+    return {
+      x: mark.left - (cell.left - sheet.left + p.avatarArt.offsetLeft),
+      y: mark.top - (cell.top - sheet.top + p.avatarArt.offsetTop),
+      scale: mark.width / p.avatarArt.offsetWidth,
+    }
+  }
+
+  gsap.set(p.avatarArt, { transformOrigin: '0% 0%' })
+
+  return gsap
+    .timeline()
+    .to(p.avatarArt, { y: () => target().y, scale: () => target().scale, duration: 1, ease: 'power2.out' }, 0)
+    .to(p.avatarArt, { x: () => target().x, duration: 1, ease: 'power2.inOut' }, 0)
+    .set(logo, { autoAlpha: 1 }, 1)
+    .set(p.avatarArt, { autoAlpha: 0 }, 1)
+}
+
+/** The pointer drives the carriage and, once rendered, the lens. */
+function trackPointer(p: HeroParts, carriage: Carriage, reveal: Reveal) {
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+
+  let clientX = 0
+  let clientY = 0
+  let over = false
+  let frameId = 0
+
+  const paint = () => {
+    frameId = 0
+    const sheet = p.stage.getBoundingClientRect()
+    const x = clientX - sheet.left
+    const y = clientY - sheet.top
+    const inside = over && carriage.contains(x, y)
+    p.stage.classList.toggle('is-pointing', inside)
+    reveal.point(x, y, inside)
+    if (inside && !p.stage.classList.contains('is-plotting')) carriage.move(x, y)
+  }
+  const schedule = () => {
+    frameId ||= window.requestAnimationFrame(paint)
+  }
+
+  p.stage.addEventListener('pointermove', (event) => {
+    clientX = event.clientX
+    clientY = event.clientY
+    over = true
+    schedule()
+  })
+  p.stage.addEventListener('pointerleave', () => {
+    over = false
+    schedule()
+  })
+  // The sheet moves under a still pointer once it scrolls away.
+  window.addEventListener('scroll', () => over && schedule(), { passive: true })
+}
+
+function headerHeight(): number {
+  const header = document.querySelector<HTMLElement>('[data-site-header]')
+  return header ? header.offsetHeight : 0
+}

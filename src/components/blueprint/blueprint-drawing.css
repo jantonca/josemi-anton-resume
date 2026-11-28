@@ -1,0 +1,228 @@
+/* Blueprint hero: the drawing state. Grid, layout columns, wireframe text,
+   plotted outlines, annotations and the plotter's carriage. */
+
+.bp-grid {
+  position: absolute;
+  inset: var(--site-header-h) var(--bp-inset) var(--bp-inset);
+  background-image:
+    linear-gradient(rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
+    linear-gradient(rgb(var(--bp-ink) / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bp-ink) / 0.035) 1px, transparent 1px);
+  background-size:
+    var(--bp-grid-major) var(--bp-grid-major),
+    var(--bp-grid-major) var(--bp-grid-major),
+    var(--bp-grid-minor) var(--bp-grid-minor),
+    var(--bp-grid-minor) var(--bp-grid-minor);
+  /* The intro grows --bp-wave so the grid spreads out from the sheet origin. */
+  -webkit-mask-image: radial-gradient(
+    circle at 0 0,
+    #000 var(--bp-wave, 400vmax),
+    transparent calc(var(--bp-wave, 400vmax) + 30vmax)
+  );
+  mask-image: radial-gradient(
+    circle at 0 0,
+    #000 var(--bp-wave, 400vmax),
+    transparent calc(var(--bp-wave, 400vmax) + 30vmax)
+  );
+}
+
+/* The poster's twelve layout columns, on the same grid as the content. */
+.bp-columns {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .bp-columns {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    pointer-events: none;
+  }
+
+  .bp-columns span {
+    background: rgb(var(--bp-accent) / 0.04);
+    box-shadow:
+      inset 1px 0 rgb(var(--bp-ink) / 0.08),
+      inset -1px 0 rgb(var(--bp-ink) / 0.08);
+  }
+}
+
+/* The plotter draws the name's real outlines; the text keeps the layout. */
+.bp-layer--drawing .bp-name {
+  color: transparent;
+}
+
+/* Wireframe text: each line becomes a bar exactly as long as the real line. */
+.bp-layer--drawing .bp-text {
+  color: transparent;
+  text-decoration: none;
+  background-image: linear-gradient(
+    rgb(var(--bp-ink) / 0.2),
+    rgb(var(--bp-ink) / 0.2)
+  );
+  background-repeat: no-repeat;
+  background-position: 0 62%;
+  background-size: 100% 36%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.bp-layer--drawing .bp-link {
+  background-image: linear-gradient(
+    rgb(var(--bp-accent) / 0.6),
+    rgb(var(--bp-accent) / 0.6)
+  );
+}
+
+.bp-probe {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+}
+
+.bp-layer--drawing .bp-avatar__svg :is(path, circle) {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.9);
+  stroke-width: var(--bp-stroke, 1.2);
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+.bp-layer--drawing .bp-avatar__svg circle {
+  stroke: rgb(var(--bp-ink) / 0.55);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------- Annotations ---------- */
+
+.bp-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.bp-glyph {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.95);
+  stroke-linejoin: round;
+}
+
+.bp-mark {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.5);
+  stroke-width: 1;
+}
+
+.bp-mark--faint {
+  stroke: rgb(var(--bp-ink) / 0.24);
+}
+
+.bp-mark--dashed {
+  stroke-dasharray: 3 5;
+}
+
+.bp-mark--centre {
+  stroke: rgb(var(--bp-ink) / 0.4);
+  stroke-dasharray: 16 4 2 4;
+}
+
+.bp-mark--accent {
+  stroke: rgb(var(--bp-accent) / 0.85);
+}
+
+.bp-mark--drawn {
+  stroke-dasharray: 1;
+}
+
+.bp-label {
+  fill: rgb(var(--bp-ink) / 0.78);
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.02em;
+}
+
+.bp-label--strong {
+  fill: rgb(var(--bp-accent));
+}
+
+.bp-label--small {
+  font-size: 9px;
+  fill: rgb(var(--bp-ink) / 0.6);
+}
+
+/* ---------- Carriage: the plotter's pen, then the pointer ---------- */
+
+.bp-cursor {
+  position: absolute;
+  inset: var(--site-header-h) var(--bp-inset) var(--bp-inset);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.bp.is-pointing .bp-cursor,
+.bp.is-plotting .bp-cursor {
+  opacity: 1;
+}
+
+.bp-cursor__line,
+.bp-cursor__pen,
+.bp-cursor__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.bp-cursor__line {
+  background: rgb(var(--bp-ink) / 0.26);
+}
+
+.bp.is-plotting .bp-cursor__line {
+  background: rgb(var(--bp-accent) / 0.45);
+}
+
+.bp-cursor__line--x {
+  width: 1px;
+  height: 100%;
+}
+
+.bp-cursor__line--y {
+  width: 100%;
+  height: 1px;
+}
+
+.bp-cursor__pen {
+  width: 13px;
+  height: 13px;
+  margin: -6px 0 0 -6px;
+  border: 1px solid rgb(var(--bp-accent));
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow: 0 0 10px rgb(var(--bp-accent) / 0.6);
+}
+
+.bp-cursor__pen::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: rgb(var(--bp-accent));
+}
+
+.bp.is-plotting .bp-cursor__pen {
+  opacity: 1;
+}
+
+.bp-cursor__tag {
+  font: 400 10px/1 var(--bp-mono);
+  color: rgb(var(--bp-accent));
+  white-space: nowrap;
+}

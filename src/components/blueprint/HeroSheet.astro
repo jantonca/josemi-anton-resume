@@ -1,0 +1,114 @@
+---
+// One layout, painted two ways. The finished sheet carries the real headings
+// and link; the drawing sheet is a decorative copy with identical geometry, so
+// the two line up exactly where the scan line meets them.
+import { heroContent } from '@/content/hero'
+import { avatarSvg } from './avatar-svg'
+import { nameGlyphs, NAME_TRACKING } from './name-glyphs'
+
+interface Props {
+  mode: 'finished' | 'drawing'
+}
+
+const { mode } = Astro.props
+const drawing = mode === 'drawing'
+const { greeting, name, tagline, description, currentWork } = heroContent
+const words = name.split(' ')
+
+const Title = drawing ? 'div' : 'h1'
+const Subtitle = drawing ? 'div' : 'h2'
+
+// The name is sized to fill the sheet: its width in em comes from the font.
+// A hair of slack keeps rounding from wrapping it.
+const sheetStyle = [
+  `--bp-fit-line: ${(nameGlyphs.fit.line * 1.006).toFixed(4)}`,
+  `--bp-fit-word: ${(nameGlyphs.fit.word * 1.006).toFixed(4)}`,
+  `--bp-tracking: ${NAME_TRACKING}em`,
+].join('; ')
+---
+
+<div
+  class='bp-sheet'
+  style={sheetStyle}
+>
+  <div class='bp-sheet__grid'>
+    {
+      drawing && (
+        <div
+          class='bp-columns'
+          data-bp-columns
+        >
+          {Array.from({ length: 12 }, () => (
+            <span />
+          ))}
+        </div>
+      )
+    }
+
+    <p
+      class='bp-greeting'
+      data-bp-part='greeting'
+    >
+      <span class='bp-text'>{greeting}</span>
+    </p>
+
+    <Title
+      class='bp-name font-heading'
+      id={drawing ? undefined : 'hero-heading'}
+      data-bp-part='name'
+      data-glyphs={drawing
+        ? JSON.stringify({ units: nameGlyphs.units, contours: nameGlyphs.contours })
+        : undefined}
+    >
+      {
+        words.map((word, index) => (
+          <>
+            <span class='bp-name__word'>
+              <span class='bp-name__text'>{word}</span>
+              {drawing && <i class='bp-probe' />}
+            </span>
+            {index < words.length - 1 && ' '}
+          </>
+        ))
+      }
+    </Title>
+
+    <Subtitle
+      class='bp-tagline font-sans'
+      data-bp-part='tagline'
+    >
+      <span class='bp-text'>{tagline}</span>
+    </Subtitle>
+
+    <p
+      class='bp-desc'
+      data-bp-part='desc'
+    >
+      <span class='bp-text'>{description} I currently work at </span>{
+        drawing ? (
+          <span class='bp-text bp-link'>{currentWork.company}</span>
+        ) : (
+          <a
+            class='bp-text bp-link'
+            href={currentWork.url}
+            target='_blank'
+            rel='noopener noreferrer'
+            aria-label={`Visit ${currentWork.company} website`}
+          >
+            {currentWork.company}
+          </a>
+        )
+      }<span class='bp-text'> {currentWork.role}</span>
+    </p>
+
+    <div
+      class='bp-avatar'
+      data-bp-part='avatar'
+    >
+      <div
+        class='bp-avatar__art'
+        set:html={avatarSvg({ className: 'bp-avatar__svg', drawable: drawing })}
+      />
+    </div>
+  </div>
+</div>
