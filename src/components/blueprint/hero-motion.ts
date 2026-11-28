@@ -1,4 +1,5 @@
 import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
+import { createBlaze, type Blaze } from './blaze'
 import { createCarriage, type Carriage, type CarriageParts } from './carriage'
 import { buildIntro, DRAWN, type IntroParts } from './hero-intro'
 import { drawOverlay, labelRulers, type Box, type OverlayMarks } from './hero-overlay'
@@ -45,6 +46,7 @@ function start(stage: HTMLElement) {
   const { marks, frame } = layout(p, carriage, reveal)
   const intro = buildIntro(p, marks, carriage, frame)
   hurryOnInput(intro)
+  const blaze = createBlaze(stage)
 
   const mm = gsap.matchMedia()
 
@@ -64,7 +66,7 @@ function start(stage: HTMLElement) {
       },
     })
     render.fromTo(reveal.state, { progress: 0 }, { progress: 1, duration: 1, ease: 'none', onUpdate: reveal.apply })
-    buildFlight(p, () => render.scrollTrigger?.end ?? 0)
+    buildFlight(p, blaze, () => render.scrollTrigger?.end ?? 0)
     reveal.apply()
 
     return () => root.classList.remove('bp-pinned', 'bp-passed')
@@ -86,7 +88,7 @@ function start(stage: HTMLElement) {
     if (intro.time() >= drawn) play()
     else intro.call(play, undefined, drawn)
 
-    buildFlight(p, () => 0)
+    buildFlight(p, blaze, () => 0)
     reveal.apply()
 
     return () => {
@@ -214,11 +216,11 @@ function logoTarget(p: HeroParts, logo: SVGSVGElement, sheetTop: number) {
 
 /**
  * The avatar flies into the header while the sheet scrolls away, starting at
- * the scroll position `start` gives. It lands just before the first line of
- * copy reaches the header, which takes its background at that moment, so no
- * copy ever slides under a bare header.
+ * the scroll position `start` gives, leaving grainy afterimages. It lands
+ * just before the first line of copy reaches the header, which takes its
+ * background at that moment, so no copy ever slides under a bare header.
  */
-function buildFlight(p: HeroParts, start: () => number) {
+function buildFlight(p: HeroParts, blaze: Blaze, start: () => number) {
   const header = document.querySelector<HTMLElement>('[data-site-header]')
   // Where the sheet's top sits when its first line of copy meets the header.
   const landedTop = () =>
@@ -248,6 +250,7 @@ function buildFlight(p: HeroParts, start: () => number) {
       scale: () => target().scale,
       duration: 1,
       ease: 'power1.inOut',
+      onUpdate: () => blaze.mark(p.avatarArt.getBoundingClientRect()),
     })
     .set(logo, { autoAlpha: 1 }, 1)
     .set(p.avatarArt, { autoAlpha: 0 }, 1)
