@@ -119,8 +119,10 @@ const links = [
     height: 100%;
   }
 
-  /* On pinned screens the hero avatar flies up and becomes this logo. */
-  html.bp-pinned .site-header__avatar {
+  /* The hero's avatar is the logo until it flies up into this spot, or, without
+     motion, until it scrolls out of view. The logo never shows twice. */
+  html.bp-motion .site-header__avatar,
+  html.bp-logo-in-hero .site-header__avatar {
     visibility: hidden;
     opacity: 0;
   }

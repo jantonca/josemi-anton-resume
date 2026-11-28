@@ -12,6 +12,8 @@ interface HeroParts extends IntroParts, RevealParts {
   carriage: CarriageParts
   avatarCell: HTMLElement
   avatarArt: HTMLElement
+  /** The first line of copy on the finished sheet. */
+  greeting: HTMLElement
   drawingAvatar: SVGSVGElement
   headerLogo: SVGSVGElement | null
 }
@@ -19,11 +21,16 @@ interface HeroParts extends IntroParts, RevealParts {
 const root = document.documentElement
 const hero = document.querySelector<HTMLElement>('[data-bp]')
 
-if (hero && root.classList.contains('bp-motion')) {
-  document.fonts.ready.then(() => {
-    // The boot script gives up after a few seconds; respect that decision.
-    if (root.classList.contains('bp-motion')) start(hero)
-  })
+if (hero) {
+  if (root.classList.contains('bp-motion')) {
+    document.fonts.ready.then(() => {
+      // The boot script gives up after a few seconds; respect that decision.
+      if (root.classList.contains('bp-motion')) start(hero)
+      else keepOneLogo(hero)
+    })
+  } else {
+    keepOneLogo(hero)
+  }
 }
 
 function start(stage: HTMLElement) {
@@ -77,14 +84,7 @@ function start(stage: HTMLElement) {
     if (intro.time() >= drawn) play()
     else intro.call(play, undefined, drawn)
 
-    // The sheet scrolls under the header straight away, so the header needs
-    // its background as soon as the page moves.
-    ScrollTrigger.create({
-      trigger: stage,
-      start: 'top top-=8',
-      onEnter: () => root.classList.add('bp-passed'),
-      onLeaveBack: () => root.classList.remove('bp-passed'),
-    })
+    dockOnScroll(p)
     reveal.apply()
 
     return () => {
@@ -158,6 +158,7 @@ function collect(stage: HTMLElement): HeroParts {
     },
     avatarCell: one('[data-bp-part="avatar"]', finished),
     avatarArt: one('.bp-avatar__art', finished),
+    greeting: one('[data-bp-part="greeting"]', finished),
     drawingAvatar,
     headerLogo: document.querySelector<SVGSVGElement>('[data-header-logo] svg'),
   }
@@ -193,20 +194,25 @@ function hurryOnInput(intro: gsap.core.Timeline) {
   intro.eventCallback('onComplete', stop)
 }
 
-/** Lifts the finished avatar into the header, where it becomes the logo. */
-function buildFlight(p: HeroParts, logo: SVGSVGElement) {
-  // Measured from the art's untransformed layout box (its cell plus its offset
-  // in the cell), relative to the pinned sheet.
-  const target = () => {
-    const sheet = p.stage.getBoundingClientRect()
-    const cell = p.avatarCell.getBoundingClientRect()
-    const mark = logo.getBoundingClientRect()
-    return {
-      x: mark.left - (cell.left - sheet.left + p.avatarArt.offsetLeft),
-      y: mark.top - (cell.top - sheet.top + p.avatarArt.offsetTop),
-      scale: mark.width / p.avatarArt.offsetWidth,
-    }
+/**
+ * The move that puts the finished avatar on the header logo. It is measured from
+ * the art's untransformed box (its cell plus its offset in the cell); `rise` is
+ * how much further the cell scrolls up before the avatar lands.
+ */
+function logoTarget(p: HeroParts, logo: SVGSVGElement, rise: number) {
+  const cell = p.avatarCell.getBoundingClientRect()
+  const mark = logo.getBoundingClientRect()
+  return {
+    x: mark.left - (cell.left + p.avatarArt.offsetLeft),
+    y: mark.top - (cell.top - rise + p.avatarArt.offsetTop),
+    scale: mark.width / p.avatarArt.offsetWidth,
   }
+}
+
+/** Pinned screens: lifts the finished avatar into the header, where it becomes the logo. */
+function buildFlight(p: HeroParts, logo: SVGSVGElement) {
+  // The sheet pins at the top of the viewport, so the cell rises by the sheet's offset.
+  const target = () => logoTarget(p, logo, p.stage.getBoundingClientRect().top)
 
   gsap.set(p.avatarArt, { transformOrigin: '0% 0%' })
 
@@ -216,6 +222,56 @@ function buildFlight(p: HeroParts, logo: SVGSVGElement) {
     .to(p.avatarArt, { x: () => target().x, duration: 1, ease: 'power2.inOut' }, 0)
     .set(logo, { autoAlpha: 1 }, 1)
     .set(p.avatarArt, { autoAlpha: 0 }, 1)
+}
+
+/**
+ * Unpinned screens: the avatar flies into the header as the sheet scrolls away.
+ * It lands just before the first line of copy reaches the header, which takes
+ * its background at that moment, so no copy ever slides under a bare header.
+ */
+function dockOnScroll(p: HeroParts) {
+  const header = document.querySelector<HTMLElement>('[data-site-header]')
+  // The scroll position where the first line of copy meets the header.
+  const landing = () =>
+    Math.max(1, p.greeting.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0))
+
+  const flight = gsap.timeline({
+    scrollTrigger: {
+      start: 0,
+      end: landing,
+      scrub: true,
+      invalidateOnRefresh: true,
+      onLeave: () => root.classList.add('bp-passed'),
+      onEnterBack: () => root.classList.remove('bp-passed'),
+    },
+  })
+
+  const logo = p.headerLogo
+  if (!logo) return
+
+  const target = () => logoTarget(p, logo, landing() - window.scrollY)
+
+  gsap.set(p.avatarArt, { transformOrigin: '0% 0%' })
+  flight
+    .to(p.avatarArt, {
+      x: () => target().x,
+      y: () => target().y,
+      scale: () => target().scale,
+      duration: 1,
+      ease: 'power1.inOut',
+    })
+    .set(logo, { autoAlpha: 1 }, 1)
+    .set(p.avatarArt, { autoAlpha: 0 }, 1)
+}
+
+/** Without motion the avatar stays put; the header shows the logo once it has scrolled away. */
+function keepOneLogo(stage: HTMLElement) {
+  const avatar = stage.querySelector('[data-bp-layer="finished"] [data-bp-part="avatar"]')
+  const header = document.querySelector<HTMLElement>('[data-site-header]')
+  if (!avatar) return
+  new IntersectionObserver(([entry]) => root.classList.toggle('bp-logo-in-hero', entry.isIntersecting), {
+    rootMargin: `-${header?.offsetHeight ?? 0}px 0px 0px 0px`,
+  }).observe(avatar)
 }
 
 /** The pointer drives the carriage and, once rendered, the lens. */
