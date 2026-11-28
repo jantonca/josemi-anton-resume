@@ -2,6 +2,7 @@
 // it, made of grain, left along its path. Each one dissolves where it was
 // left, losing its grain from the edge inwards as it fades, and is gone within
 // LIFE milliseconds.
+import { grainTiles } from './grain'
 
 /** How long an afterimage lasts, in milliseconds. */
 const LIFE = 650
@@ -137,32 +138,11 @@ export function createBlaze(stage: HTMLElement): Blaze {
   }
 }
 
-/**
- * The grain at each stage of dissolving. Every pixel has its own threshold, so
- * each stage keeps a subset of the last one's pixels and the grain thins out
- * in place. The colour is space-separated RGB channels, as the sheet's custom
- * properties hold it.
- */
+/** The grain at each stage of dissolving. The colour is space-separated RGB
+ *  channels, as the sheet's custom properties hold it. */
 function grainStages(ctx: CanvasRenderingContext2D, colour: string): CanvasPattern[] {
-  const [red, green, blue] = colour.split(/\s+/).map(Number)
-  const thresholds = Array.from({ length: TILE * TILE }, () => Math.random())
-  const alphas = thresholds.map(() => Math.round(255 * (0.35 + 0.65 * Math.random())))
-
-  return Array.from({ length: STAGES }, (_, stage) => {
-    const tile = document.createElement('canvas')
-    tile.width = TILE
-    tile.height = TILE
-    const tileCtx = tile.getContext('2d')
-    const cut = DENSITY * (1 - stage / STAGES)
-    if (tileCtx) {
-      const image = tileCtx.createImageData(TILE, TILE)
-      thresholds.forEach((threshold, i) => {
-        if (threshold < cut) image.data.set([red, green, blue, alphas[i]], i * 4)
-      })
-      tileCtx.putImageData(image, 0, 0)
-    }
-    return ctx.createPattern(tile, 'repeat') as CanvasPattern
-  })
+  const rgb = colour.split(/\s+/).map(Number)
+  return grainTiles(TILE, STAGES, DENSITY, rgb, 0.35).map((tile) => ctx.createPattern(tile, 'repeat') as CanvasPattern)
 }
 
 /** Matches the canvas to the viewport at the screen's pixel density. */
