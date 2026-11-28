@@ -12,6 +12,10 @@ interface HeroParts extends IntroParts, RevealParts {
   carriage: CarriageParts
   avatarCell: HTMLElement
   avatarArt: HTMLElement
+  /** The avatar as printed into the sheet. */
+  avatarSeal: SVGSVGElement
+  /** The inked avatar that becomes the header logo. */
+  avatarInk: SVGSVGElement
   /** The first line of copy on the finished sheet. */
   greeting: HTMLElement
   drawingAvatar: SVGSVGElement
@@ -158,6 +162,8 @@ function collect(stage: HTMLElement): HeroParts {
     },
     avatarCell: one('[data-bp-part="avatar"]', finished),
     avatarArt: one('.bp-avatar__art', finished),
+    avatarSeal: one('.bp-avatar__seal', finished),
+    avatarInk: one('.bp-avatar__ink', finished),
     greeting: one('[data-bp-part="greeting"]', finished),
     drawingAvatar,
     headerLogo: document.querySelector<SVGSVGElement>('[data-header-logo] svg'),
@@ -220,8 +226,7 @@ function buildFlight(p: HeroParts, logo: SVGSVGElement) {
     .timeline()
     .to(p.avatarArt, { y: () => target().y, scale: () => target().scale, duration: 1, ease: 'power2.out' }, 0)
     .to(p.avatarArt, { x: () => target().x, duration: 1, ease: 'power2.inOut' }, 0)
-    .set(logo, { autoAlpha: 1 }, 1)
-    .set(p.avatarArt, { autoAlpha: 0 }, 1)
+    .add(inkAndLand(p, logo), 0)
 }
 
 /**
@@ -260,6 +265,18 @@ function dockOnScroll(p: HeroParts) {
       duration: 1,
       ease: 'power1.inOut',
     })
+    .add(inkAndLand(p, logo), 0)
+}
+
+/**
+ * Both flights, over one unit of time: the ink comes up as the seal leaves the
+ * paper, and on landing the header logo takes over from the art.
+ */
+function inkAndLand(p: HeroParts, logo: SVGSVGElement) {
+  return gsap
+    .timeline()
+    .to(p.avatarInk, { autoAlpha: 1, duration: 0.3, ease: 'none' }, 0)
+    .set(p.avatarSeal, { autoAlpha: 0 }, 0.3)
     .set(logo, { autoAlpha: 1 }, 1)
     .set(p.avatarArt, { autoAlpha: 0 }, 1)
 }

@@ -15,6 +15,95 @@ import './blueprint-chrome.css'
   aria-labelledby='hero-heading'
   data-bp
 >
+  <svg
+    class='bp-filters'
+    aria-hidden='true'
+    focusable='false'
+  >
+    <!-- Prints the hero avatar into the sheet like a blind-embossed seal. The
+         artwork's lightness sets the height of the pressed paper; edges that
+         rise towards the top left catch the light, edges that rise towards the
+         bottom right fall into shade, and light parts show faintly through
+         like a shaded watermark. Colours come from .bp-seal__* in CSS. -->
+    <filter
+      id='bp-seal'
+      x='-5%'
+      y='-5%'
+      width='110%'
+      height='110%'
+      color-interpolation-filters='sRGB'
+    >
+      <feColorMatrix
+        in='SourceGraphic'
+        type='luminanceToAlpha'
+        result='lightness'
+      />
+      <!-- The whole disc is pressed a little too, so the seal has a rim. -->
+      <feComposite
+        in='lightness'
+        in2='SourceAlpha'
+        operator='arithmetic'
+        k2='1'
+        k3='0.35'
+      />
+      <feGaussianBlur
+        stdDeviation='0.6'
+        result='height'
+      />
+      <feOffset
+        in='height'
+        dx='1.5'
+        dy='1.5'
+        result='above'
+      />
+      <feOffset
+        in='height'
+        dx='-1.5'
+        dy='-1.5'
+        result='below'
+      />
+      <feComposite
+        in='height'
+        in2='above'
+        operator='arithmetic'
+        k2='3'
+        k3='-3'
+        result='litEdge'
+      />
+      <feComposite
+        in='height'
+        in2='below'
+        operator='arithmetic'
+        k2='3'
+        k3='-3'
+        result='shadeEdge'
+      />
+      <feFlood class='bp-seal__tone' />
+      <feComposite
+        in2='lightness'
+        operator='in'
+        result='tone'
+      />
+      <feFlood class='bp-seal__shade' />
+      <feComposite
+        in2='shadeEdge'
+        operator='in'
+        result='shade'
+      />
+      <feFlood class='bp-seal__lit' />
+      <feComposite
+        in2='litEdge'
+        operator='in'
+        result='lit'
+      />
+      <feMerge>
+        <feMergeNode in='tone' />
+        <feMergeNode in='shade' />
+        <feMergeNode in='lit' />
+      </feMerge>
+    </filter>
+  </svg>
+
   <div
     class='bp-layer bp-layer--finished'
     data-bp-layer='finished'
