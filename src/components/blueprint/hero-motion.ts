@@ -18,6 +18,9 @@ interface HeroParts extends IntroParts, RevealParts {
   headerLogo: SVGSVGElement | null
 }
 
+/** Scroll, in viewport heights, that the pinned sheet takes to render. */
+const RENDER_SCROLL = 0.8
+
 const root = document.documentElement
 const hero = document.querySelector<HTMLElement>('[data-bp]')
 
@@ -47,22 +50,21 @@ function start(stage: HTMLElement) {
 
   mm.add(PINNED_QUERY, () => {
     root.classList.add('bp-pinned')
-    const master = gsap.timeline({
+    // The sheet holds still only while the scroll renders it. The avatar then
+    // flies to the header as the page moves on, so the space it leaves scrolls
+    // away with the sheet instead of sitting empty.
+    const render = gsap.timeline({
       scrollTrigger: {
         trigger: stage,
         start: 'top top',
-        end: () => `+=${Math.round(window.innerHeight * 1.6)}`,
+        end: () => `+=${Math.round(window.innerHeight * RENDER_SCROLL)}`,
         pin: true,
         scrub: true,
         invalidateOnRefresh: true,
-        onLeave: () => root.classList.add('bp-passed'),
-        onEnterBack: () => root.classList.remove('bp-passed'),
       },
     })
-    master.fromTo(reveal.state, { progress: 0 }, { progress: 1, duration: 1, ease: 'none', onUpdate: reveal.apply }, 0)
-    if (p.headerLogo) master.add(buildFlight(p, p.headerLogo), 1.06)
-    // A short hold so the logo has landed before the sheet scrolls away.
-    master.to({}, { duration: 0.14 })
+    render.fromTo(reveal.state, { progress: 0 }, { progress: 1, duration: 1, ease: 'none', onUpdate: reveal.apply })
+    buildFlight(p, () => render.scrollTrigger?.end ?? 0)
     reveal.apply()
 
     return () => root.classList.remove('bp-pinned', 'bp-passed')
@@ -84,7 +86,7 @@ function start(stage: HTMLElement) {
     if (intro.time() >= drawn) play()
     else intro.call(play, undefined, drawn)
 
-    dockOnScroll(p)
+    buildFlight(p, () => 0)
     reveal.apply()
 
     return () => {
@@ -195,50 +197,37 @@ function hurryOnInput(intro: gsap.core.Timeline) {
 }
 
 /**
- * The move that puts the finished avatar on the header logo. It is measured from
- * the art's untransformed box (its cell plus its offset in the cell); `rise` is
- * how much further the cell scrolls up before the avatar lands.
+ * The move that puts the finished avatar on the header logo, measured from the
+ * art's untransformed box (its cell plus its offset in the cell). `sheetTop` is
+ * where the sheet's top will be in the viewport when the avatar lands.
  */
-function logoTarget(p: HeroParts, logo: SVGSVGElement, rise: number) {
+function logoTarget(p: HeroParts, logo: SVGSVGElement, sheetTop: number) {
+  const sheet = p.stage.getBoundingClientRect()
   const cell = p.avatarCell.getBoundingClientRect()
   const mark = logo.getBoundingClientRect()
   return {
     x: mark.left - (cell.left + p.avatarArt.offsetLeft),
-    y: mark.top - (cell.top - rise + p.avatarArt.offsetTop),
+    y: mark.top - (sheetTop + cell.top - sheet.top + p.avatarArt.offsetTop),
     scale: mark.width / p.avatarArt.offsetWidth,
   }
 }
 
-/** Pinned screens: lifts the finished avatar into the header, where it becomes the logo. */
-function buildFlight(p: HeroParts, logo: SVGSVGElement) {
-  // The sheet pins at the top of the viewport, so the cell rises by the sheet's offset.
-  const target = () => logoTarget(p, logo, p.stage.getBoundingClientRect().top)
-
-  gsap.set(p.avatarArt, { transformOrigin: '0% 0%' })
-
-  return gsap
-    .timeline()
-    .to(p.avatarArt, { y: () => target().y, scale: () => target().scale, duration: 1, ease: 'power2.out' }, 0)
-    .to(p.avatarArt, { x: () => target().x, duration: 1, ease: 'power2.inOut' }, 0)
-    .set(logo, { autoAlpha: 1 }, 1)
-    .set(p.avatarArt, { autoAlpha: 0 }, 1)
-}
-
 /**
- * Unpinned screens: the avatar flies into the header as the sheet scrolls away.
- * It lands just before the first line of copy reaches the header, which takes
- * its background at that moment, so no copy ever slides under a bare header.
+ * The avatar flies into the header while the sheet scrolls away, starting at
+ * the scroll position `start` gives. It lands just before the first line of
+ * copy reaches the header, which takes its background at that moment, so no
+ * copy ever slides under a bare header.
  */
-function dockOnScroll(p: HeroParts) {
+function buildFlight(p: HeroParts, start: () => number) {
   const header = document.querySelector<HTMLElement>('[data-site-header]')
-  // The scroll position where the first line of copy meets the header.
-  const landing = () =>
-    Math.max(1, p.greeting.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0))
+  // Where the sheet's top sits when its first line of copy meets the header.
+  const landedTop = () =>
+    (header?.offsetHeight ?? 0) - (p.greeting.getBoundingClientRect().top - p.stage.getBoundingClientRect().top)
 
   const flight = gsap.timeline({
     scrollTrigger: {
-      start: 0,
-      end: landing,
+      start,
+      end: () => start() + Math.max(1, -landedTop()),
       scrub: true,
       invalidateOnRefresh: true,
       onLeave: () => root.classList.add('bp-passed'),
@@ -249,7 +238,7 @@ function dockOnScroll(p: HeroParts) {
   const logo = p.headerLogo
   if (!logo) return
 
-  const target = () => logoTarget(p, logo, landing() - window.scrollY)
+  const target = () => logoTarget(p, logo, landedTop())
 
   gsap.set(p.avatarArt, { transformOrigin: '0% 0%' })
   flight
