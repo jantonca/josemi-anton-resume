@@ -25,6 +25,9 @@ export interface IntroParts {
   cueInner: HTMLElement
 }
 
+/** Intro label: the sheet is fully drawn. What follows only shows the scroll cue. */
+export const DRAWN = 'drawn'
+
 /** Time the pen spends drawing the whole name, whatever its size. */
 const PLOT_SECONDS = 1.4
 /** Pen-up move between two outlines. */
@@ -76,7 +79,8 @@ export function buildIntro(p: IntroParts, marks: OverlayMarks, carriage: Carriag
   tl.to(p.avatarPaths, { strokeDashoffset: 0, duration: 0.7, stagger: { amount: 0.5 }, ease: 'power2.inOut' }, drawn - 0.45)
     .to(marks.strokes, { strokeDashoffset: 0, duration: 0.8, stagger: 0.05, ease: 'power2.inOut' }, plotted)
   typeLabels(tl, marks.labels, plotted + 0.1)
-  tl.call(() => p.stage.classList.remove('is-plotting'), undefined, drawn)
+  tl.addLabel(DRAWN, drawn)
+    .call(() => p.stage.classList.remove('is-plotting'), undefined, drawn)
     .to(p.cueInner, { opacity: 1, y: 0, duration: 0.6 }, drawn + 0.2)
 
   return tl

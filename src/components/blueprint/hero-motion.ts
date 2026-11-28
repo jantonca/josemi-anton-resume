@@ -1,6 +1,6 @@
 import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
 import { createCarriage, type Carriage, type CarriageParts } from './carriage'
-import { buildIntro, type IntroParts } from './hero-intro'
+import { buildIntro, DRAWN, type IntroParts } from './hero-intro'
 import { drawOverlay, labelRulers, type Box, type OverlayMarks } from './hero-overlay'
 import { createReveal, type Reveal, type RevealParts } from './hero-reveal'
 import { PINNED_QUERY } from './motion-queries'
@@ -62,23 +62,35 @@ function start(stage: HTMLElement) {
   })
 
   mm.add(`not all and ${PINNED_QUERY}`, () => {
-    // No pin on touch and narrow screens: the render plays once the sheet is drawn.
-    gsap.to(reveal.state, {
+    // No pin on touch and narrow screens: the render plays as soon as the sheet
+    // is drawn, however much a tap or scroll sped the intro up.
+    let active = true
+    const render = gsap.to(reveal.state, {
       progress: 1,
       duration: 1.8,
       ease: 'power2.inOut',
-      delay: Math.max(0.2, (intro.duration() - intro.time()) / intro.timeScale() - 0.3),
+      paused: true,
       onUpdate: reveal.apply,
     })
+    const play = () => active && render.play()
+    const drawn = intro.labels[DRAWN] ?? intro.duration()
+    if (intro.time() >= drawn) play()
+    else intro.call(play, undefined, drawn)
+
+    // The sheet scrolls under the header straight away, so the header needs
+    // its background as soon as the page moves.
     ScrollTrigger.create({
       trigger: stage,
-      start: () => `bottom top+=${headerHeight()}`,
+      start: 'top top-=8',
       onEnter: () => root.classList.add('bp-passed'),
       onLeaveBack: () => root.classList.remove('bp-passed'),
     })
     reveal.apply()
 
-    return () => root.classList.remove('bp-passed')
+    return () => {
+      active = false
+      root.classList.remove('bp-passed')
+    }
   })
 
   root.classList.add('bp-ready')
@@ -241,9 +253,4 @@ function trackPointer(p: HeroParts, carriage: Carriage, reveal: Reveal) {
   })
   // The sheet moves under a still pointer once it scrolls away.
   window.addEventListener('scroll', () => over && schedule(), { passive: true })
-}
-
-function headerHeight(): number {
-  const header = document.querySelector<HTMLElement>('[data-site-header]')
-  return header ? header.offsetHeight : 0
 }
