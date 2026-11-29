@@ -1,93 +1,238 @@
 ---
-import NumberedHeading from './NumberedHeading.astro'
-import { contactContent } from '@/content/contact'
-import { filterSocialLinks } from '../lib/utils/utils'
+// What's next, drawn as the last sheet of the set: a blank sheet, folded
+// into a paper plane and aimed from a drafting protractor at the routes in
+// the flight plan beside it. On desktop the sheet pins: a scan renders the
+// notes and prints the sheet, then the scroll folds it and aims it
+// (contact/send-motion.ts). The email route shows the address only when a
+// visitor launches it; it is never written whole in the page. The set's
+// title block closes the page.
 import { Icon } from 'astro-icon/components'
+import Sheet from './blueprint/Sheet.astro'
+import PlaneDrawing from './blueprint/contact/PlaneDrawing.astro'
+import { contactContent } from '@/content/contact'
+import { socialLinksContent } from '@/content/socialLinksContent'
+import './blueprint/stage.css'
+import './blueprint/contact/send.css'
 
-const filteredSocialLinks = filterSocialLinks(['github', 'linkedin'])
+const { headingNumber, headingText, subheading, description, email, source } = contactContent
+/** Clockwise from north: email straight ahead, the others fanned either side of it. */
+const SOCIAL_HEADINGS = [-60, -30, 30, 60]
+const socials = socialLinksContent.socialLinks.map((link, k) => ({ ...link, heading: SOCIAL_HEADINGS[k] }))
+const routes = [{ name: 'Email', heading: 0 }, ...socials.map(({ label, heading }) => ({ name: label, heading }))]
+const heading3 = (h: number) => `${String((h + 360) % 360).padStart(3, '0')}°`
+const pad = (n: number) => String(n).padStart(2, '0')
+const year = new Date().getFullYear()
 ---
 
-<section
+<Sheet
   id='contact'
-  class='py-8 lg:py-32 scroll-mt-16'
-  aria-labelledby='contact-heading'
+  number={headingNumber}
+  title={headingText}
+  class='sheet--send sheet--pinned'
 >
-  <div class='container mx-auto px-4 lg:max-w-[600px]'>
-    <NumberedHeading
-      number={contactContent.headingNumber}
-      title={contactContent.headingText}
-    />
-    <div class='max-w-2xl mx-auto'>
-      <h3 class='font-heading text-2xl mb-6 text-primary'>
-        {contactContent.subheading}
-      </h3>
-      <p class='text-lg text-muted-foreground mb-12 font-extralight'>
-        {contactContent.description}
-      </p>
+  <div
+    class='send'
+    data-send
+  >
+    <span
+      class='stage-paper bp-paper'
+      aria-hidden='true'></span>
+    <span
+      class='stage-scan'
+      aria-hidden='true'
+      data-stage-scan
+    >
+      <span
+        class='stage-scan__tag'
+        data-stage-scan-tag></span>
+    </span>
 
-      {/* Email Button Container */}
-      <div class='flex justify-center'>
-        <button
-          type='button'
-          id='email-button'
-          class='group inline-flex items-center gap-2 px-8 py-4 border-2 border-pacific
-            text-pacific font-mono text-sm rounded-md
-            hover:bg-pacific/10 hover:scale-[1.02]
-            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pacific
-            focus-visible:ring-offset-2
-            transition-all duration-300 ease-out'
-          aria-label='Send email'
-        >
-          <Icon
-            name='mailOutline'
-            class='w-4 h-4 transition-transform duration-300 group-hover:-rotate-12'
-          />
-          <span
-            class="relative after:content-[''] after:absolute after:w-full after:scale-x-0
-                       after:h-0.5 after:bottom-0 after:left-0 after:bg-pacific
-                       after:origin-bottom-left after:transition-transform after:duration-300
-                       group-hover:after:scale-x-100"
-          >
-            Say Hello
-          </span>
-        </button>
-      </div>
-      <div
-        class='mt-12 flex flex-col items-center gap-2 text-sm text-muted-foreground'
-        role='complementary'
+    <div class='send__notes'>
+      <p
+        class='send__kicker'
+        data-send-scanned
       >
-        <p class='font-mono'>or find me on</p>
-        <div class='flex items-center gap-4'>
-          {
-            filteredSocialLinks.map(({ name, url }) => (
-              <a
-                href={url}
-                aria-label={`Visit my ${name} profile`}
-                target='_blank'
-                rel='noreferrer noopener'
-                class='text-muted-foreground p-2 rounded-full
-                       hover:text-pacific hover:bg-pacific/10
-                       focus-visible:outline-none focus-visible:ring-2 
-                       focus-visible:ring-pacific focus-visible:ring-offset-2
-                       transition-all duration-300'
+        {subheading} · <span lang='es'>Hablemos</span>
+      </p>
+      <p
+        class='send__intro'
+        data-send-scanned
+      >
+        {description}
+      </p>
+      <h3
+        class='send__plan-title'
+        data-send-scanned
+      >
+        Flight plan · <span lang='es'>Plan de vuelo</span>
+      </h3>
+      <ol
+        class='send__plan'
+        data-send-plan
+      >
+        <li
+          class='send__route send__route--mail'
+          data-send-route
+          data-name='Email'
+          data-heading='0'
+        >
+          <span
+            class='send__no'
+            aria-hidden='true'
+            data-send-scanned>01</span
+          >
+          <span
+            class='send__name'
+            data-send-scanned
+          >
+            <Icon
+              name='mailOutline'
+              class='send__icon'
+              aria-hidden='true'
+            />Email
+          </span>
+          <span
+            class='send__heading'
+            aria-hidden='true'
+            data-send-scanned>{heading3(0)}</span
+          >
+          <span
+            class='send__address'
+            data-send-address
+            aria-live='polite'
+          >
+            <span
+              class='send__wire'
+              aria-hidden='true'
+            >
+              <span style={`--n: ${email.user.length}`}></span>@<span style={`--n: ${email.domain.length}`}></span>
+            </span>
+          </span>
+          <span class='send__actions'>
+            <button
+              class='send__launch'
+              type='button'
+              data-send-launch
+              data-send-scanned
+            >
+              Launch<span class='sr-only'>: show my email address and open a new message</span><span
+                class='send__launch-arrow'
+                aria-hidden='true'>▸</span
               >
-                <Icon
-                  name={name}
-                  class='h-6 w-6 transform transition-transform duration-300 hover:scale-110'
-                />
+            </button>
+            <button
+              class='send__copy'
+              type='button'
+              data-send-copy
+              hidden
+            >
+              Copy
+            </button>
+          </span>
+        </li>
+        {
+          socials.map(({ name, url, label, handle, heading }, k) => (
+            <li
+              class='send__route'
+              data-send-route
+              data-name={label}
+              data-heading={heading}
+            >
+              <a
+                class='send__link'
+                href={url}
+                target='_blank'
+                rel='noopener noreferrer'
+              >
+                <span
+                  class='send__no'
+                  aria-hidden='true'
+                  data-send-scanned
+                >
+                  {pad(k + 2)}
+                </span>
+                <span
+                  class='send__name'
+                  data-send-scanned
+                >
+                  <Icon
+                    name={name}
+                    class='send__icon'
+                    aria-hidden='true'
+                  />
+                  {label}
+                </span>
+                <span
+                  class='send__handle'
+                  data-send-scanned
+                >
+                  {handle}
+                </span>
+                <span
+                  class='send__heading'
+                  aria-hidden='true'
+                  data-send-scanned
+                >
+                  {heading3(heading)}
+                </span>
+                <span class='sr-only'>(opens in a new tab)</span>
               </a>
-            ))
-          }
-        </div>
-      </div>
+            </li>
+          ))
+        }
+      </ol>
     </div>
+
+    <figure class='send__figure'>
+      <p
+        class='send__step'
+        aria-hidden='true'
+        data-send-step
+      >
+        <span>Aim · choose a heading</span> · <span lang='es'>elige rumbo</span>
+      </p>
+      <div class='send__plot'>
+        <PlaneDrawing routes={routes} />
+      </div>
+      <figcaption class='sheet-caption'>
+        <span>Fig. 06 · Dart, four folds</span>
+        <span
+          class='send__legend'
+          aria-hidden='true'
+        >
+          <span class='send__legend-valley'>Valley</span>
+          <span class='send__legend-mountain'>Mountain</span>
+        </span>
+        <span class='sr-only'>
+          A blank drawing sheet, folded into a paper plane and set on a protractor, aimed at the routes in the flight plan.
+        </span>
+      </figcaption>
+    </figure>
+
+    <dl class='title-block send__block'>
+      <div>
+        <dt data-send-scanned>Drawn by · <span lang='es'>Dibujado por</span></dt>
+        <dd data-send-scanned>Josemi Antón</dd>
+      </div>
+      <div>
+        <dt data-send-scanned>Sheet · <span lang='es'>Hoja</span></dt>
+        <dd data-send-scanned>06 of 06 · © {year}</dd>
+      </div>
+      <div>
+        <dt data-send-scanned>Source · <span lang='es'>Fuente</span></dt>
+        <dd data-send-scanned>
+          Astro, on <a
+            class='send__source'
+            href={source}
+            target='_blank'
+            rel='noopener noreferrer'>GitHub<span class='sr-only'> (opens in a new tab)</span></a
+          >
+        </dd>
+      </div>
+    </dl>
   </div>
-</section>
+</Sheet>
 
 <script>
-  import { handleEmailClick, emailParts } from '../lib/utils/utils'
-  const emailButton = document.getElementById('email-button')
-  if (emailButton) {
-    emailButton.addEventListener('click', () => handleEmailClick(emailParts))
-  }
+  import './blueprint/contact/send-motion'
 </script>

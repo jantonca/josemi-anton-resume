@@ -136,11 +136,18 @@ export interface Contact {
   headingText: string
   subheading: string
   description: string
-  email: string
+  /** The address in its two parts, never written whole in the page. */
+  email: { user: string; domain: string }
+  /** This site's own source. */
+  source: string
 }
 
 export interface socialLink {
+  /** The icon's name. */
   name: string
+  label: string
+  /** The profile's name on the site, as shown. */
+  handle: string
   url: string
 }
 

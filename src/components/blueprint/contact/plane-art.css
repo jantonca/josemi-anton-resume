@@ -1,0 +1,250 @@
+/* The Contact drawing's pens (PlaneDrawing.astro): the sheet's paper and
+   print, the creases as they are folded, and the protractor on the desk.
+   Valley folds are dashed and mountain folds dash-dotted, as in folding
+   instructions. Labels are knocked out of what they cross with a halo of
+   the ground under them. */
+
+.send__art {
+  --sd-halo: hsl(var(--background));
+  --sd-front: color-mix(in srgb, var(--bp-lamp) 82%, rgb(var(--bp-ink)));
+  --sd-back: color-mix(in srgb, var(--bp-desk) 86%, rgb(var(--bp-ink)));
+}
+
+html:not(.dark) .send__art {
+  --sd-front: color-mix(in srgb, var(--bp-lamp) 70%, white);
+  --sd-back: color-mix(in srgb, var(--bp-desk) 90%, rgb(var(--bp-ink)));
+}
+
+.send__art :is(path, polygon, rect, line, circle) {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- The sheet ---------- */
+
+.sd-facet__paper {
+  fill: var(--sd-front);
+  stroke: none;
+}
+
+.sd-facet.is-back .sd-facet__paper {
+  fill: var(--sd-back);
+}
+
+/* The print is on the front only. */
+.sd-facet.is-back .sd-facet__print {
+  display: none;
+}
+
+.sd-facet__edge {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.95);
+  stroke-width: 1.2;
+}
+
+.sd-facet__crease {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.6);
+  opacity: 0;
+}
+
+.sp-grid {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.1);
+}
+
+.sp-grid--major {
+  stroke: rgb(var(--bp-ink) / 0.2);
+}
+
+.sp-border {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.55);
+}
+
+.sp-corner {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.5;
+}
+
+.sp-question {
+  font-size: 150px;
+  font-weight: 300;
+  text-anchor: middle;
+  fill: none;
+  stroke: rgb(var(--bp-accent) / 0.55);
+  stroke-dasharray: 4 3;
+}
+
+.sp-block rect,
+.sp-block path {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.6);
+}
+
+.sp-block text {
+  font: 400 6px/1 var(--bp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: rgb(var(--bp-ink) / 0.85);
+}
+
+.sp-block .sp-block__no {
+  font-size: 17px;
+  letter-spacing: 0;
+  fill: rgb(var(--bp-accent));
+}
+
+/* ---------- The fold being made ---------- */
+
+.sd-crease {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.5;
+  stroke-dasharray: 7 5;
+}
+
+.sd-guide.is-mountain .sd-crease {
+  stroke-dasharray: 10 4 1.5 4;
+}
+
+.sd-arrow {
+  fill: none;
+  stroke: rgb(var(--bp-accent) / 0.9);
+  stroke-width: 1.25;
+}
+
+.sd-head {
+  fill: rgb(var(--bp-accent));
+  stroke: none;
+}
+
+/* ---------- The desk ---------- */
+
+.sd-shadow {
+  fill: rgb(var(--bp-ink) / 0.07);
+  stroke: rgb(var(--bp-ink) / 0.3);
+  stroke-dasharray: 2 4;
+}
+
+.sd-dial {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.6);
+}
+
+.sd-ticks {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.5);
+}
+
+.sd-number,
+.sd-target__name,
+.sd-readout {
+  font: 400 10.5px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke: var(--sd-halo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.sd-number {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: rgb(var(--bp-ink) / 0.55);
+}
+
+.sd-path {
+  fill: none;
+  stroke: rgb(var(--bp-accent) / 0.75);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 5;
+}
+
+.sd-path--flown {
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.75;
+  stroke-dasharray: none;
+}
+
+.sd-target__ring,
+.sd-target__pulse {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.45);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    stroke 0.25s ease,
+    transform 0.25s ease;
+}
+
+.sd-target__dot {
+  fill: rgb(var(--bp-ink) / 0.6);
+  stroke: none;
+}
+
+.sd-target__name {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: rgb(var(--bp-ink) / 0.7);
+  transition: fill 0.25s ease;
+}
+
+/* A wider ring than it shows, so the mark is easy to point at. */
+.sd-target__hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.sd-target {
+  cursor: pointer;
+}
+
+.sd-target.is-aimed .sd-target__ring {
+  stroke: rgb(var(--bp-accent));
+  transform: scale(1.4);
+}
+
+.sd-target.is-aimed .sd-target__dot,
+.sd-target.is-aimed .sd-target__name {
+  fill: rgb(var(--bp-accent));
+}
+
+/* The plane lands: a ring goes out from the mark. */
+.sd-target__pulse {
+  stroke: rgb(var(--bp-accent));
+  opacity: 0;
+}
+
+.sd-target.is-hit .sd-target__pulse {
+  animation: sd-pulse 0.75s ease-out;
+}
+
+@keyframes sd-pulse {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+.sd-readout {
+  fill: rgb(var(--bp-accent));
+}
+
+.sd-readout__to {
+  fill: rgb(var(--bp-ink) / 0.75);
+}
+
+/* Narrow (plane-paint.ts, NARROW): only the aimed heading is named. */
+.send__art.is-narrow .sd-number,
+.send__art.is-narrow .sd-target:not(.is-aimed) .sd-target__name {
+  display: none;
+}
