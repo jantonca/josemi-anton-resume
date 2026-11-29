@@ -103,22 +103,10 @@ html:not(.dark) .bp-place__dots {
   stroke: rgb(var(--bp-ink) / 0.4);
 }
 
-/* Once the sheet renders, the continent spreads out from Sydney. Without
-   motion it is simply there. A clip on the box, not an SVG mask, so every
-   browser repaints it. */
-.bp-place__map {
-  clip-path: circle(150% at calc(var(--bp-home-x) * 100%) calc(var(--bp-home-y) * 100%));
-  transition: clip-path 1.6s cubic-bezier(0.22, 0.7, 0.2, 1);
-}
-
-html.bp-motion .bp:not(.is-rendered) .bp-layer--finished .bp-place__map {
-  clip-path: circle(0% at calc(var(--bp-home-x) * 100%) calc(var(--bp-home-y) * 100%));
-  transition-duration: 0.3s;
-}
-
-/* Then a pulse leaves Sydney with the beacon's ring every cycle and lights
-   the dots as it crosses the continent: a ring-shaped mask over a bright copy
-   of the dots, its radius a registered property so it animates smoothly. */
+/* A pulse leaves Sydney with the beacon's ring every cycle and lights the
+   dots as it crosses the continent: a ring-shaped CSS mask over a bright copy
+   of the dots (not an SVG mask, so every browser repaints it), its radius a
+   registered property so it animates smoothly. */
 @property --bp-wave {
   syntax: '<number>';
   inherits: false;
@@ -208,8 +196,8 @@ html.bp-motion .bp:not(.is-rendered) .bp-layer--finished .bp-place__map {
   }
 }
 
-/* The pulse waits for the render, so its first sweep follows the continent
-   spreading out. */
+/* The scan line reveals the map like the rest of the sheet; the pulse waits
+   for it, so the first sweep leaves Sydney as the render completes. */
 html.bp-motion .bp:not(.is-rendered) :is(.bp-place__svg--lit, .bp-place__ring) {
   animation-play-state: paused;
 }
