@@ -17,6 +17,20 @@
   --bp-grain-strength: 0.35;
 }
 
+/* Grid paper: major squares ruled over minor ones. */
+.bp-paper {
+  background-image:
+    linear-gradient(rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
+    linear-gradient(rgb(var(--bp-ink) / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bp-ink) / 0.035) 1px, transparent 1px);
+  background-size:
+    var(--bp-grid-major) var(--bp-grid-major),
+    var(--bp-grid-major) var(--bp-grid-major),
+    var(--bp-grid-minor) var(--bp-grid-minor),
+    var(--bp-grid-minor) var(--bp-grid-minor);
+}
+
 .bp {
   position: relative;
   overflow: hidden;

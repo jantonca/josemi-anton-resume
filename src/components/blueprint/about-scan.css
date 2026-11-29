@@ -29,16 +29,6 @@ html.bp-pinned .about-scan {
   left: var(--scan-at);
   opacity: var(--scan-shown, 0);
   pointer-events: none;
-  background-image:
-    linear-gradient(rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
-    linear-gradient(rgb(var(--bp-ink) / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--bp-ink) / 0.035) 1px, transparent 1px);
-  background-size:
-    var(--bp-grid-major) var(--bp-grid-major),
-    var(--bp-grid-major) var(--bp-grid-major),
-    var(--bp-grid-minor) var(--bp-grid-minor),
-    var(--bp-grid-minor) var(--bp-grid-minor);
   background-position-x: var(--paper-x, 0);
 }
 

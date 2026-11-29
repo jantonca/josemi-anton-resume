@@ -4,16 +4,6 @@
 .bp-grid {
   position: absolute;
   inset: var(--site-header-h) var(--bp-inset) var(--bp-inset);
-  background-image:
-    linear-gradient(rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
-    linear-gradient(rgb(var(--bp-ink) / 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--bp-ink) / 0.035) 1px, transparent 1px);
-  background-size:
-    var(--bp-grid-major) var(--bp-grid-major),
-    var(--bp-grid-major) var(--bp-grid-major),
-    var(--bp-grid-minor) var(--bp-grid-minor),
-    var(--bp-grid-minor) var(--bp-grid-minor);
   /* The intro grows --bp-wave so the grid spreads out from the sheet origin. */
   -webkit-mask-image: radial-gradient(
     circle at 0 0,
