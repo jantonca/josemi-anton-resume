@@ -88,6 +88,10 @@ whenMotion(() => {
       route(progress)
     }
 
+    // Measured first: creating the pin may already update it, when the page
+    // is scrolled past its start.
+    jobs.forEach(({ job }) => fitNotes(job))
+    sweep.measure()
     const pin = ScrollTrigger.create({
       trigger: sheet,
       start: 'top top',
@@ -104,8 +108,7 @@ whenMotion(() => {
         render(self.progress)
       },
     })
-    sweep.measure()
-    render(0)
+    render(pin.progress)
 
     // Plates play only while the stage is on screen.
     const seen = new IntersectionObserver(([entry]) => sweep.show(entry.isIntersecting))
