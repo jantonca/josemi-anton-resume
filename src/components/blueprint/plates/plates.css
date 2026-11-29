@@ -183,3 +183,40 @@
 .pl-label--end {
   text-anchor: end;
 }
+
+/* ---------- Lit by a plate's motion (plate-motion.ts) ---------- */
+
+.plate :is(path, line, rect, circle, ellipse, text) {
+  transition:
+    stroke 0.3s ease,
+    fill 0.3s ease;
+}
+
+.plate :not(text).is-lit {
+  stroke: var(--pl-accent);
+}
+
+.plate :is(rect, circle, ellipse).is-lit {
+  fill: var(--pl-glow);
+}
+
+.plate text.is-lit {
+  fill: var(--pl-text-accent);
+}
+
+/* A line not yet carrying anything: faint and broken. */
+.plate :not(text).is-waiting {
+  stroke: var(--pl-faint);
+  stroke-dasharray: 2 4;
+}
+
+/* The paint a configured car is shown in, laid over its body. */
+.pl-coat {
+  fill: var(--pl-solid);
+  fill-opacity: 0;
+  stroke: none;
+}
+
+.plate text.is-waiting {
+  fill: var(--pl-text-soft);
+}

@@ -2,7 +2,8 @@
 // The Intermedia Group: an article taken apart into its Gutenberg blocks, an
 // exploded isometric view with each block lifted off its slot on the page,
 // numbered against a parts list. The two custom blocks are inked in the
-// accent; the corner counts the installations they went into.
+// accent; the corner counts the installations they went into. In motion, the
+// blocks settle into their slots and the sites light up (blocks-motion.ts).
 import Plate from './Plate.astro'
 import { isometric, poly } from './plate-marks'
 
@@ -88,10 +89,14 @@ const SITES = Array.from({ length: 40 }, (_, k) => ({ x: 24 + (k % 10) * 11, y: 
   <!-- The blocks, back to front, each lifted off its slot. -->
   {
     blocks.map((block) => (
-      <g>
+      <g
+        data-block={block.z - THICK}
+        data-part={block.part}
+      >
         <path
           class='pl-hidden'
           d={block.drops}
+          data-drops
         />
         <path
           class:list={['pl-body', block.custom && 'pl-accent']}
@@ -214,6 +219,7 @@ const SITES = Array.from({ length: 40 }, (_, k) => ({ x: 24 + (k % 10) * 11, y: 
           class:list={['pl-label', block.custom && 'pl-label--accent']}
           x='494'
           y={78 + index * 18}
+          data-part-row={block.part}
         >
           {block.part}
         </text>
@@ -237,11 +243,13 @@ const SITES = Array.from({ length: 40 }, (_, k) => ({ x: 24 + (k % 10) * 11, y: 
         y={y}
         width='8'
         height='6'
+        data-site
       />
     ))
   }
   <text
     class='pl-label pl-label--big pl-label--accent'
     x='24'
-    y='462'>40+ sites</text>
+    y='462'
+    data-site-count>40+ sites</text>
 </Plate>

@@ -123,7 +123,8 @@
 
 /* ---------- Scan bar (desktop only) ---------- */
 
-.work-scan {
+.work-scan,
+.work-paper {
   display: none;
 }
 
@@ -161,8 +162,21 @@ html.bp-pinned .work-route {
 }
 
 html.bp-pinned .work__jobs {
+  position: relative;
+  z-index: 1;
   height: 100%;
   gap: 0;
+}
+
+/* The blueprint's grid paper, from frame to frame, shown between the scan
+   bar and the fresh sheet's edge. */
+html.bp-pinned .work-paper {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--bp-inset) - var(--site-gutter));
+  right: calc(var(--bp-inset) - var(--site-gutter));
+  display: block;
 }
 
 html.bp-pinned .work-job {
@@ -210,26 +224,71 @@ html.bp-pinned .work-notes {
 
 html.bp-pinned .work-scan {
   --scan-y: 0px;
+  --feed-y: 0px;
   position: absolute;
   inset: 0;
   z-index: 2;
   display: block;
   pointer-events: none;
-  opacity: var(--scan-on, 0);
 }
 
-/* The bar spans the sheet from frame to frame. Its glow and streaks trail
-   above it, over the plate it has just cut in. */
+/* The fresh sheet's leading edge, from frame to frame, casting its shadow on
+   the print it is fed in over. */
+.work-scan__feed,
 .work-scan__bar {
   position: absolute;
   top: 0;
   left: calc(var(--bp-inset) - var(--site-gutter));
   right: calc(var(--bp-inset) - var(--site-gutter));
   height: 1px;
+  will-change: transform;
+}
+
+.work-scan__feed {
+  --feed-shadow: rgb(0 0 0 / 0.45);
+  background: rgb(var(--bp-ink) / 0.6);
+  opacity: var(--feed-on, 0);
+  transform: translate3d(0, var(--feed-y), 0);
+}
+
+html:not(.dark) .work-scan__feed {
+  --feed-shadow: rgb(3 4 94 / 0.22);
+}
+
+.work-scan__feed::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 0;
+  right: 0;
+  height: clamp(1.5rem, 5svh, 3rem);
+  background: linear-gradient(var(--feed-shadow), transparent);
+}
+
+/* Each line's tag is knocked out of whatever it passes over. */
+.work-scan__feed-tag,
+.work-scan__tag {
+  padding: 0.2rem 0.4rem;
+  background: hsl(var(--background));
+}
+
+.work-scan__feed-tag {
+  position: absolute;
+  left: calc(var(--site-gutter) - var(--bp-inset));
+  bottom: 0.55rem;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: rgb(var(--bp-ink) / 0.7);
+}
+
+/* The scan bar. Its glow and streaks trail above it, over the ink it has
+   just rendered. */
+.work-scan__bar {
   background: rgb(var(--bp-accent));
   box-shadow: 0 0 14px 1px rgb(var(--bp-accent) / 0.75);
+  opacity: var(--scan-on, 0);
   transform: translate3d(0, var(--scan-y), 0);
-  will-change: transform;
 }
 
 .work-scan__bar::before {
@@ -262,6 +321,6 @@ html.bp-pinned .work-scan {
   color: rgb(var(--bp-accent));
 }
 
-html.dark .work-scan {
+html.dark .work-scan__bar {
   mix-blend-mode: screen;
 }

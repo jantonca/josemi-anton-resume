@@ -1,6 +1,7 @@
-// Path data for the Experience plates' drafting marks, worked out at build
-// time: arrowheads, leader and flow lines, dimension lines with end ticks,
-// and the isometric projection the blocks plate is drawn in.
+// Path data for the Experience plates' drafting marks: arrowheads, leader and
+// flow lines, dimension lines with end ticks, the isometric projection the
+// blocks plate is drawn in, and the configurator's orbit and camera. Worked
+// out at build time, and again in the browser by the plates' motion.
 
 export type Pt = [number, number]
 
@@ -62,4 +63,46 @@ export function isometric(ox: number, oy: number) {
     /** A transform that lays flat 2D drawing onto the ground plane, lifted by z. */
     plane: (z = 0) => `matrix(${r1(COS30 * 1000) / 1000} 0.5 ${-r1(COS30 * 1000) / 1000} 0.5 ${r1(ox)} ${r1(oy - z)})`,
   }
+}
+
+/** Spokes from `inner` to `outer` around (cx, cy), the first straight up. */
+export function spokes(count: number, inner: number, outer: number, cx = 0, cy = 0): string {
+  return Array.from({ length: count }, (_, k) => {
+    const a = (k * 2 * Math.PI) / count - Math.PI / 2
+    return `M${r1(cx + inner * Math.cos(a))} ${r1(cy + inner * Math.sin(a))}L${r1(cx + outer * Math.cos(a))} ${r1(cy + outer * Math.sin(a))}`
+  }).join('')
+}
+
+export interface Orbit {
+  cx: number
+  cy: number
+  rx: number
+  ry: number
+}
+
+/** The point at `degrees` round an elliptical orbit, `out` units beyond it. */
+export function orbitPoint(orbit: Orbit, degrees: number, out = 0): Pt {
+  const a = (degrees * Math.PI) / 180
+  return [orbit.cx + (orbit.rx + out) * Math.cos(a), orbit.cy + (orbit.ry + out * 0.2) * Math.sin(a)]
+}
+
+/** The direction from one point to another, in degrees clockwise from +x. */
+export function heading(from: Pt, to: Pt): number {
+  return (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI
+}
+
+/**
+ * A camera's view of a target: its two sight lines and the wedge between
+ * them, `spread` degrees either side, reaching `reach` of the way there.
+ */
+export function viewCone(from: Pt, target: Pt, spread = 13, reach = 1): { lines: string; wedge: string } {
+  const [x, y] = from
+  const length = Math.hypot(target[0] - x, target[1] - y) * reach
+  const ahead = heading(from, target)
+  const side = (sign: number): Pt => {
+    const a = ((ahead + sign * spread) * Math.PI) / 180
+    return [x + length * Math.cos(a), y + length * Math.sin(a)]
+  }
+  const [a, b] = [side(-1), side(1)]
+  return { lines: poly([from, a]) + poly([from, b]), wedge: `${poly([from, a, b])}Z` }
 }

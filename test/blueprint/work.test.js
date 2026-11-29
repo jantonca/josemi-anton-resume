@@ -8,7 +8,7 @@ import {
   parseMonth,
   tenure,
 } from '../../src/components/blueprint/work-dates.ts'
-import { createSequence } from '../../src/components/blueprint/work-sequence.ts'
+import { createSequence, edgesOf } from '../../src/components/blueprint/work-sequence.ts'
 
 describe('work dates', () => {
   it('reads, prints and round-trips a YYYY-MM month', () => {
@@ -48,24 +48,23 @@ describe('work dates', () => {
 
 describe('work sequence', () => {
   const sequence = createSequence(5, 0.5, 1)
+  const at = (units) => sequence.at(units / sequence.length)
 
-  it('runs one hold, then a sweep and a hold for each later plate', () => {
-    assert.equal(sequence.length, 0.5 + 4 * 1.5)
+  it('runs a sweep and a hold for every plate', () => {
+    assert.equal(sequence.length, 5 * 1.5)
   })
 
-  it('holds the first plate, then sweeps each next one in over its sweep', () => {
-    const at = (units) => sequence.at(units / sequence.length)
-    assert.deepEqual(at(0), { index: 0, t: 1 })
-    assert.deepEqual(at(0.5), { index: 0, t: 1 })
-    assert.deepEqual(at(1), { index: 1, t: 0.5 })
-    assert.deepEqual(at(1.5), { index: 1, t: 1 })
-    assert.deepEqual(at(1.75), { index: 1, t: 1 })
-    assert.deepEqual(at(2.5), { index: 2, t: 0.5 })
+  it('sweeps each plate in, the first one included, then holds it', () => {
+    assert.deepEqual(at(0), { index: 0, t: 0 })
+    assert.deepEqual(at(0.5), { index: 0, t: 0.5 })
+    assert.deepEqual(at(1), { index: 0, t: 1 })
+    assert.deepEqual(at(1.25), { index: 0, t: 1 })
+    assert.deepEqual(at(2), { index: 1, t: 0.5 })
     assert.deepEqual(at(sequence.length), { index: 4, t: 1 })
   })
 
   it('clamps progress outside 0 to 1', () => {
-    assert.deepEqual(sequence.at(-1), { index: 0, t: 1 })
+    assert.deepEqual(sequence.at(-1), { index: 0, t: 0 })
     assert.deepEqual(sequence.at(2), { index: 4, t: 1 })
   })
 
@@ -78,7 +77,30 @@ describe('work sequence', () => {
 
   it('works with a single plate', () => {
     const one = createSequence(1, 0.5, 1)
-    assert.deepEqual(one.at(0.7), { index: 0, t: 1 })
-    assert.equal(one.holdOf(0), 0.5)
+    assert.deepEqual(one.at(0.5), { index: 0, t: 0.75 })
+    assert.deepEqual(one.at(1), { index: 0, t: 1 })
+  })
+})
+
+describe('sweep edges', () => {
+  it('scans the first plate without feeding a sheet', () => {
+    assert.deepEqual(edgesOf({ index: 0, t: 0 }, 0.5), { feed: 1, scan: 0 })
+    assert.deepEqual(edgesOf({ index: 0, t: 0.4 }, 0.5), { feed: 1, scan: 0.4 })
+  })
+
+  it('feeds the sheet ahead of the scan bar, then lets the bar catch up', () => {
+    assert.deepEqual(edgesOf({ index: 2, t: 0 }, 0.5), { feed: 0, scan: 0 })
+    const early = edgesOf({ index: 2, t: 0.2 }, 0.5)
+    assert.ok(early.feed > 0 && early.scan === 0)
+    const middle = edgesOf({ index: 2, t: 0.5 }, 0.5)
+    assert.ok(middle.feed > middle.scan)
+    assert.deepEqual(edgesOf({ index: 2, t: 1 }, 0.5), { feed: 1, scan: 1 })
+  })
+
+  it('never lets the bar pass the sheet edge', () => {
+    for (let t = 0; t <= 1; t += 0.05) {
+      const { feed, scan } = edgesOf({ index: 1, t }, 0.45)
+      assert.ok(scan <= feed, `t ${t}`)
+    }
   })
 })

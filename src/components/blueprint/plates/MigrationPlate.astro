@@ -2,7 +2,9 @@
 // Pedestrian Group: seven publications moved off one EC2 multisite onto
 // WordPress VIP, drawn as a wiring harness: each site a line from a port on
 // the old rack, gathered through one clamp, out to a port on the new one.
-// Under it, the themes they left for Gutenberg and React blocks.
+// Under it, the themes they left for Gutenberg and React blocks. In motion,
+// the sites move across one at a time, then carry live traffic
+// (migration-motion.ts).
 import Plate from './Plate.astro'
 import { headOf, poly, type Pt } from './plate-marks'
 
@@ -83,21 +85,24 @@ const units = (x: number, w: number) =>
   <!-- The sites, port to port. -->
   {
     traces.map(({ name, y, d, head }) => (
-      <g>
+      <g data-site>
         <text
           class='pl-label pl-label--end'
           x={OLD.x - 8}
           y={y + 3.5}
+          data-site-name
         >
           {name}
         </text>
         <path
           class='pl-line'
           d={d}
+          data-trace
         />
         <path
           class='pl-solid'
           d={head}
+          data-head
         />
         <circle
           class='pl-body'
@@ -112,6 +117,7 @@ const units = (x: number, w: number) =>
   <!-- One clamp gathers them: the move. -->
   <rect
     class='pl-body pl-accent'
+    data-clamp
     x='356'
     y={BUNDLE_Y(0) - 10}
     width='34'
@@ -123,7 +129,8 @@ const units = (x: number, w: number) =>
   <text
     class='pl-label pl-label--accent pl-label--middle'
     x='373'
-    y={BUNDLE_Y(0) - 30}>migrate · 7 sites</text>
+    y={BUNDLE_Y(0) - 30}
+    data-counter>migrate · {SITES.length} sites</text>
 
   <!-- Under it: themes to blocks. -->
   <rect
@@ -177,4 +184,18 @@ const units = (x: number, w: number) =>
     class='pl-label pl-label--small pl-label--soft pl-label--middle'
     x='434'
     y='472'>gutenberg</text>
+
+  <!-- The sites on their way across; shown only in motion. -->
+  {
+    traces.map(() => (
+      <circle
+        class='pl-solid pl-solid--accent'
+        cx={OLD.x + OLD.w}
+        cy='0'
+        r='4'
+        opacity='0'
+        data-packet
+      />
+    ))
+  }
 </Plate>

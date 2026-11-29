@@ -2,8 +2,10 @@
 // Where I've Worked, drawn as a set of plates along a route. Each job is a
 // plate, a drawing of what I built there beside its notes, in the order the
 // jobs began; the route under them maps the years. On desktop the sheet pins
-// and the scroll feeds the plates under a scan bar, which cuts each one in
-// over the last; elsewhere they stack and render as they come up the page.
+// and the scroll feeds each plate in over the last as a blueprint on grid
+// paper, with a scan bar behind the sheet's edge rendering it to ink;
+// elsewhere they stack and render as they come up the page. Once a plate is
+// inked, its drawing acts out the work.
 import Sheet from './blueprint/Sheet.astro'
 import WorkRoute from './blueprint/WorkRoute.astro'
 import BlocksPlate from './blueprint/plates/BlocksPlate.astro'
@@ -74,6 +76,12 @@ const STREAKS = Array.from({ length: 16 }, (_, k) => {
       class='work__stage'
       data-work-stage
     >
+      <div
+        class='work-paper bp-paper'
+        aria-hidden='true'
+        data-work-paper
+      >
+      </div>
       <ol class='work__jobs'>
         {
           jobs.map((job) => (
@@ -146,6 +154,14 @@ const STREAKS = Array.from({ length: 16 }, (_, k) => {
         aria-hidden='true'
         data-work-scan
       >
+        <div
+          class='work-scan__feed'
+          data-work-feed
+        >
+          <span
+            class='work-scan__feed-tag'
+            data-work-feed-tag></span>
+        </div>
         <div class='work-scan__bar'>
           {
             STREAKS.map((streak) => (

@@ -1,18 +1,21 @@
 // The Experience sheet's motion. On desktop the sheet pins and the scroll
-// feeds the plates under a scan bar, like sheets through a copier: each new
-// plate is cut in over the last, top to bottom, the bar trailing light streaks
-// that stretch with the scroll's speed, while a target travels the route to
-// the job's station. Elsewhere the plates stack and each block renders, left
-// to right, as it comes up the page.
+// feeds the plates in like sheets through a copier: each comes in over the
+// last as a blueprint on grid paper, and a scan bar follows the sheet's edge
+// down, rendering it to ink (work-sweep.ts), its streaks stretching with the
+// scroll's speed, while a target travels the route to the job's station.
+// Elsewhere the plates stack and each block renders, left to right, as it
+// comes up the page. Either way, an inked plate in view acts out its work.
 import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
 import { PINNED_QUERY } from './motion-queries'
+import { plateMotion } from './plates/plate-choreography'
 import { playOnPass, whenMotion, wipe } from './sheet-motion'
 import { split } from './split'
 import { createSequence } from './work-sequence'
+import { createSweep, type SweepJob } from './work-sweep'
 
 /** Scroll for each plate's hold and each sweep, in viewport heights. */
 const HOLD = 0.55
-const SWEEP = 0.85
+const SWEEP = 1
 /** Scroll speed, in px/s, at which the streaks are at full stretch. */
 const STREAK_SPEED = 2800
 /** How the route's target travels between stations. */
@@ -22,25 +25,36 @@ whenMotion(() => {
   const work = document.querySelector<HTMLElement>('[data-work]')
   const sheet = work?.closest<HTMLElement>('.sheet')
   const stage = work?.querySelector<HTMLElement>('[data-work-stage]')
+  const paper = work?.querySelector<HTMLElement>('[data-work-paper]')
   const scan = work?.querySelector<HTMLElement>('[data-work-scan]')
-  const tag = scan?.querySelector<HTMLElement>('[data-work-scan-tag]')
+  const scanTag = scan?.querySelector<HTMLElement>('[data-work-scan-tag]')
+  const feedTag = scan?.querySelector<HTMLElement>('[data-work-feed-tag]')
   const cursor = work?.querySelector<HTMLElement>('[data-route-cursor]')
-  if (!work || !sheet || !stage || !scan || !tag || !cursor) return
+  if (!work || !sheet || !stage || !paper || !scan || !scanTag || !feedTag || !cursor) return
 
-  const jobs = [...work.querySelectorAll<HTMLElement>('[data-work-job]')]
   const stations = [...work.querySelectorAll<HTMLElement>('[data-station]')]
-  const blocks = jobs.map((job) => [...job.querySelectorAll<HTMLElement>('[data-plate], [data-wire]')].map(split))
-  const wipes = blocks.map((splits) => splits.map((block) => ({ block, render: wipe(block) })))
-  // Each layout starts every block undrawn, whatever the last one left it at.
-  const undraw = () =>
+  const jobs: SweepJob[] = [...work.querySelectorAll<HTMLElement>('[data-work-job]')].map((job) => {
+    const splits = [...job.querySelectorAll<HTMLElement>('[data-plate], [data-wire]')].map(split)
+    const plate = job.querySelector<HTMLElement>('[data-plate]')
+    if (!plate) throw new Error(`Job ${job.id} has no plate`)
+    return { job, splits, plate, motion: plateMotion(plate) }
+  })
+  const wipes = jobs.map(({ splits }) => splits.map((block) => ({ block, render: wipe(block) })))
+  // Each layout starts every block undrawn and every plate still, whatever
+  // the last one left them at.
+  const undraw = () => {
     wipes.flat().forEach(({ block, render }) => {
       render.progress(0)
       block.set(0)
     })
+    jobs.forEach(({ motion }) => motion?.reset())
+  }
   const mm = gsap.matchMedia()
 
   mm.add(PINNED_QUERY, () => {
+    undraw()
     const sequence = createSequence(jobs.length, HOLD, SWEEP)
+    const sweep = createSweep({ stage, paper, scan, scanTag, feedTag }, jobs, sequence)
     const places = stations.map((station) => ({
       x: Number(station.dataset.x),
       row: Number(station.dataset.row),
@@ -54,28 +68,9 @@ whenMotion(() => {
     // Updates stop with the scroll, so the streaks relax on their own.
     const settle = gsap.delayedCall(0.12, () => setStreak(0)).pause()
 
-    // The first plate is in view before the sheet pins, so it renders on the
-    // way in; the rest are cut in whole.
-    undraw()
-    wipes[0].forEach(({ block, render }) => playOnPass(block.block, render))
-    blocks.slice(1).forEach((splits) => splits.forEach((block) => block.set(1)))
-
-    let stageHeight = stage.clientHeight
     let current = -1
-    const render = (progress: number) => {
+    const route = (progress: number) => {
       const { index, t } = sequence.at(progress)
-      jobs.forEach((job, j) => {
-        let clip = 'inset(0 0 100% 0)'
-        if (j === index) clip = t < 1 ? `inset(0 0 ${((1 - t) * 100).toFixed(3)}% 0)` : ''
-        else if (j === index - 1 && t < 1) clip = `inset(${(t * 100).toFixed(3)}% 0 0 0)`
-        job.style.clipPath = clip
-      })
-
-      const sweeping = t < 1
-      scan.style.setProperty('--scan-y', `${(t * stageHeight).toFixed(1)}px`)
-      scan.style.setProperty('--scan-on', sweeping ? Math.min(1, t * 14, (1 - t) * 14).toFixed(3) : '0')
-      if (sweeping) tag.textContent = `scan ${String(index + 1).padStart(2, '0')} · ${Math.round(t * 100)}%`
-
       const from = places[Math.max(0, index - 1)]
       const to = places[index]
       const eased = travel(t)
@@ -87,6 +82,10 @@ whenMotion(() => {
         stations.forEach((station, j) => station.classList.toggle('is-current', j === showing))
         current = showing
       }
+    }
+    const render = (progress: number) => {
+      sweep.render(progress)
+      route(progress)
     }
 
     const pin = ScrollTrigger.create({
@@ -100,12 +99,17 @@ whenMotion(() => {
         settle.restart(true)
       },
       onRefresh: (self) => {
-        stageHeight = stage.clientHeight
-        jobs.forEach(fitNotes)
+        jobs.forEach(({ job }) => fitNotes(job))
+        sweep.measure()
         render(self.progress)
       },
     })
+    sweep.measure()
     render(0)
+
+    // Plates play only while the stage is on screen.
+    const seen = new IntersectionObserver(([entry]) => sweep.show(entry.isIntersecting))
+    seen.observe(stage)
 
     // A station takes you to its plate's hold rather than to the stacked job.
     const lenis = startSmoothScroll()
@@ -123,11 +127,10 @@ whenMotion(() => {
     })
 
     return () => {
+      seen.disconnect()
       unlinks.forEach((unlink) => unlink())
-      jobs.forEach((job) => {
-        job.style.clipPath = ''
-        job.style.removeProperty('--fit')
-      })
+      sweep.clear()
+      jobs.forEach(({ job }) => job.style.removeProperty('--fit'))
       stations.forEach((station) => station.classList.remove('is-current'))
     }
   })
@@ -135,6 +138,40 @@ whenMotion(() => {
   mm.add(`not all and ${PINNED_QUERY}`, () => {
     undraw()
     wipes.flat().forEach(({ block, render }) => playOnPass(block.block, render))
+    const stops = jobs.map(({ plate, motion }, j) => {
+      if (!motion) return () => {}
+      const plateWipe = wipes[j].find(({ block }) => block.block === plate)?.render
+      let rendered = false
+      let inView = false
+      const direct = () => {
+        if (!rendered) motion.reset()
+        else if (inView) motion.play()
+        else motion.pause()
+      }
+      plateWipe?.eventCallback('onComplete', () => {
+        rendered = true
+        direct()
+      })
+      plateWipe?.eventCallback('onReverseComplete', () => {
+        rendered = false
+        direct()
+      })
+      ScrollTrigger.create({
+        trigger: plate,
+        start: 'top bottom',
+        end: 'bottom top',
+        onToggle: (self) => {
+          inView = self.isActive
+          direct()
+        },
+      })
+      return () => {
+        plateWipe?.eventCallback('onComplete', null)
+        plateWipe?.eventCallback('onReverseComplete', null)
+        motion.reset()
+      }
+    })
+    return () => stops.forEach((stop) => stop())
   })
 })
 
@@ -152,4 +189,3 @@ function fitNotes(job: HTMLElement) {
     job.style.setProperty('--fit', fit.toFixed(3))
   }
 }
-

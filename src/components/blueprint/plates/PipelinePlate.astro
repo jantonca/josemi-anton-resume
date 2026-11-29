@@ -2,7 +2,8 @@
 // BobeliaDesign: the R2 asset pipeline this site's images come through. An
 // original goes in at the top left, sharp cuts it into widths drawn to scale
 // and encodes each at its quality, R2 stores them, the Worker picks the
-// right one, and it lands on the page, bottom left.
+// right one, and it lands on the page, bottom left. In motion, an image
+// travels the line (pipeline-motion.ts).
 import { toothOutline } from '../gear-train'
 import Plate from './Plate.astro'
 import { dimension, headOf, poly, type Pt } from './plate-marks'
@@ -14,11 +15,13 @@ const widest = widths[0]
 const span = dimension([BASE[0], 42], [widest.x2, 42])
 
 const TABLE = { x: 330, y: 252, label: 70, col: 66, row: 16 }
+const TABLE_W = TABLE.label + TABLE.col * 3
 const qualities = [
   { format: 'avif', values: [75, 65, 55] },
   { format: 'webp', values: [90, 85, 80] },
 ]
 
+/** The image's way through: in, to sharp, to the widths, up to R2, to the Worker, out to the page. */
 const flows: Pt[][] = [
   [
     [160, 96],
@@ -65,7 +68,8 @@ const mountain = (x: number, y: number, w: number, h: number) =>
     x='36'
     y='56'
     width='120'
-    height='80'></rect>
+    height='80'
+    data-source></rect>
   <path
     class='pl-thin'
     d={mountain(44, 84, 104, 44)}></path>
@@ -80,10 +84,12 @@ const mountain = (x: number, y: number, w: number, h: number) =>
     y='152'>public/images</text>
 
   <!-- sharp: resize and encode. -->
-  <path
-    class='pl-line pl-fill'
-    d={toothOutline(12, 3.4)}
-    transform='translate(232 96)'></path>
+  <g transform='translate(232 96)'>
+    <path
+      class='pl-line pl-fill'
+      d={toothOutline(12, 3.4)}
+      data-gear></path>
+  </g>
   <circle
     class='pl-line'
     cx='232'
@@ -110,6 +116,7 @@ const mountain = (x: number, y: number, w: number, h: number) =>
           y={y1}
           width={x2 - BASE[0]}
           height={BASE[1] - y1}
+          data-width={w}
         />
         <text
           class='pl-label pl-label--small pl-label--end'
@@ -136,15 +143,27 @@ const mountain = (x: number, y: number, w: number, h: number) =>
     y={span.mid.y + 3.5}>srcset · w</text>
 
   <!-- Each width at each format's quality. -->
+  {
+    qualities.map((_, r) => (
+      <rect
+        class='pl-faint'
+        x={TABLE.x}
+        y={TABLE.y + TABLE.row * (r + 1)}
+        width={TABLE_W}
+        height={TABLE.row}
+        data-format-row
+      />
+    ))
+  }
   <rect
     class='pl-thin'
     x={TABLE.x}
     y={TABLE.y}
-    width={TABLE.label + TABLE.col * 3}
+    width={TABLE_W}
     height={TABLE.row * 3}></rect>
   <path
     class='pl-faint'
-    d={`M${TABLE.x} ${TABLE.y + TABLE.row}h${TABLE.label + TABLE.col * 3}M${TABLE.x} ${TABLE.y + TABLE.row * 2}h${TABLE.label + TABLE.col * 3}${[0, 1, 2].map((c) => `M${TABLE.x + TABLE.label + c * TABLE.col} ${TABLE.y}v${TABLE.row * 3}`).join('')}`}
+    d={`M${TABLE.x} ${TABLE.y + TABLE.row}h${TABLE_W}M${TABLE.x} ${TABLE.y + TABLE.row * 2}h${TABLE_W}${[0, 1, 2].map((c) => `M${TABLE.x + TABLE.label + c * TABLE.col} ${TABLE.y}v${TABLE.row * 3}`).join('')}`}
   ></path>
   <text
     class='pl-label pl-label--small pl-label--soft'
@@ -196,7 +215,8 @@ const mountain = (x: number, y: number, w: number, h: number) =>
     cx='560'
     cy='344'
     rx='40'
-    ry='10'></ellipse>
+    ry='10'
+    data-bucket></ellipse>
   <path
     class='pl-thin'
     d='M520 370A40 10 0 0 0 600 370M520 396A40 10 0 0 0 600 396'></path>
@@ -215,7 +235,8 @@ const mountain = (x: number, y: number, w: number, h: number) =>
     x='350'
     y='352'
     width='124'
-    height='60'></rect>
+    height='60'
+    data-worker></rect>
   <text
     class='pl-label pl-label--middle'
     x='412'
@@ -223,7 +244,8 @@ const mountain = (x: number, y: number, w: number, h: number) =>
   <text
     class='pl-label pl-label--small pl-label--soft pl-label--middle'
     x='412'
-    y='395'>accept · save-data</text>
+    y='395'
+    data-worker-says>accept · save-data</text>
 
   <!-- Out: the page. -->
   <rect
@@ -241,7 +263,8 @@ const mountain = (x: number, y: number, w: number, h: number) =>
     x='48'
     y='354'
     width='96'
-    height='80'></rect>
+    height='80'
+    data-landed></rect>
   <path
     class='pl-thin'
     d={mountain(54, 392, 84, 36)}></path>
@@ -260,6 +283,7 @@ const mountain = (x: number, y: number, w: number, h: number) =>
         <path
           class='pl-accent'
           d={poly(points)}
+          data-flow
         />
         <path
           class='pl-solid pl-solid--accent'
@@ -268,4 +292,13 @@ const mountain = (x: number, y: number, w: number, h: number) =>
       </g>
     ))
   }
+
+  <!-- The image on its way through; shown only in motion. -->
+  <circle
+    class='pl-solid pl-solid--accent'
+    cx='156'
+    cy='96'
+    r='5'
+    opacity='0'
+    data-packet></circle>
 </Plate>

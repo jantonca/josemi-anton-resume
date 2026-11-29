@@ -2,7 +2,8 @@
 // One job's drawing, on a 640 × 480 plate. The inked drawing is the slot; a
 // second layer re-uses its lines in pencil, faint and dashed, as the plate
 // looked before it was inked. Script splits the two like any other block
-// (split.ts); without it only the ink shows.
+// (split.ts), and plays the drawing's motion by its id (plate-choreography.ts);
+// without it only the ink shows.
 import './plates.css'
 
 interface Props {
@@ -20,7 +21,7 @@ const art = `plate-art-${id}`
   class='plate'
   role='img'
   aria-label={label}
-  data-plate
+  data-plate={id}
 >
   <svg
     class='plate__layer split-ink'

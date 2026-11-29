@@ -2,9 +2,10 @@
 // Made Agency: a design built to the pixel. A page laid out in a browser at
 // one third scale, ruled in design pixels along the top and left, with the
 // redlines a developer builds to: container, margin, gutter, hero height and
-// the headline's type spec.
+// the headline's type spec. In motion, the redlines measure themselves and a
+// cursor tries the page, read off the rulers (layout-motion.ts).
 import Plate from './Plate.astro'
-import { dimension } from './plate-marks'
+import { dimension, type Pt } from './plate-marks'
 
 /** Plate units per design pixel: 1440 px across 480 units. */
 const PX = 1 / 3
@@ -26,10 +27,21 @@ const sideTicks = Array.from({ length: 38 }, (_, k) => {
   return `M68 ${y}H${68 - long}`
 }).join('')
 
-const container = dimension([C.x, 116], [C.x + C.w, 116])
-const margin = dimension([FRAME.x, 300], [C.x, 300])
-const gutter = dimension([cards[0] + cardW, 352], [cards[1], 352], 3)
-const hero = dimension([574, 122], [574, 242])
+/** The redlines: what each measures, in design pixels, and where its value sits from its middle. */
+const redlines = [
+  { from: [C.x, 116], to: [C.x + C.w, 116], tick: 4, value: 1170, dx: 0, dy: 3.5, label: 'pl-label--dim' },
+  { from: [FRAME.x, 300], to: [C.x, 300], tick: 4, value: 135, dx: 0, dy: 3.5, label: 'pl-label--dim' },
+  {
+    from: [cards[0] + cardW, 352],
+    to: [cards[1], 352],
+    tick: 3,
+    value: 30,
+    dx: 0,
+    dy: 13,
+    label: 'pl-label--small pl-label--middle',
+  },
+  { from: [574, 122], to: [574, 242], tick: 4, value: 360, dx: 8, dy: 3.5, label: '' },
+].map((line) => ({ ...line, dim: dimension(line.from as Pt, line.to as Pt, line.tick) }))
 const lines = (x: number, y: number, widths: number[], step = 10) =>
   widths.map((w, k) => `M${x} ${y + k * step}h${w}`).join('')
 ---
@@ -96,7 +108,8 @@ const lines = (x: number, y: number, widths: number[], step = 10) =>
     x={C.x}
     y='94'
     width='40'
-    height='16'></rect>
+    height='16'
+    data-target='5'></rect>
   <path
     class='pl-thin'
     d='M403 102h22M435 102h22M467 102h22M499 102h16'></path>
@@ -139,10 +152,11 @@ const lines = (x: number, y: number, widths: number[], step = 10) =>
     y='218'
     width='60'
     height='12'
-    rx='6'></rect>
+    rx='6'
+    data-target='1'></rect>
 
   {
-    cards.map((x) => (
+    cards.map((x, k) => (
       <g>
         <rect
           class='pl-line'
@@ -150,6 +164,7 @@ const lines = (x: number, y: number, widths: number[], step = 10) =>
           y={CARD.y}
           width={cardW}
           height='52'
+          data-target={k + 2}
         />
         <path
           class='pl-faint'
@@ -174,35 +189,56 @@ const lines = (x: number, y: number, widths: number[], step = 10) =>
     d={`M${C.x} 438h40M${C.x + C.w - 120} 438h120`}></path>
 
   <!-- Redlines. -->
-  <g>
+  {
+    redlines.map(({ from, to, tick, value, dx, dy, label, dim }) => (
+      <g data-redline={[...from, ...to, tick, dx, dy].join(' ')}>
+        <path
+          class='pl-accent'
+          d={dim.d}
+        />
+        <text
+          class:list={['pl-label pl-label--accent', label]}
+          x={dim.mid.x + dx}
+          y={dim.mid.y + dy}
+        >
+          {value}
+        </text>
+      </g>
+    ))
+  }
+  <path
+    class='pl-accent pl-dotted'
+    d='M560 122H580M560 242H580'></path>
+  <path
+    class='pl-accent'
+    d='M338 164L392 140H470'></path>
+  <text
+    class='pl-label pl-label--accent'
+    x='396'
+    y='135'>h1 · 48/56</text>
+
+  <!-- A cursor trying the page, its place read off the rulers; shown only in motion. -->
+  <g
+    opacity='0'
+    data-cursor={`${FRAME.x} ${FRAME.y + 18} ${1 / PX}`}
+  >
     <path
       class='pl-accent'
-      d={container.d + margin.d + gutter.d + hero.d}></path>
-    <path
-      class='pl-accent pl-dotted'
-      d='M560 122H580M560 242H580'></path>
-    <text
-      class='pl-label pl-label--dim pl-label--accent'
-      x={container.mid.x}
-      y={container.mid.y + 3.5}>1170</text>
-    <text
-      class='pl-label pl-label--dim pl-label--accent'
-      x={margin.mid.x}
-      y={margin.mid.y + 3.5}>135</text>
-    <text
-      class='pl-label pl-label--small pl-label--accent pl-label--middle'
-      x={gutter.mid.x}
-      y={gutter.mid.y + 13}>30</text>
-    <text
-      class='pl-label pl-label--accent'
-      x='582'
-      y={hero.mid.y + 3.5}>360</text>
+      d='M0 40V52'
+      data-ruler-x></path>
     <path
       class='pl-accent'
-      d='M338 164L392 140H470'></path>
-    <text
-      class='pl-label pl-label--accent'
-      x='396'
-      y='135'>h1 · 48/56</text>
+      d='M56 0H68'
+      data-ruler-y></path>
+    <g data-pointer>
+      <path
+        class='pl-body'
+        d='M0 0V15L4 11.5L7 18L9.5 17L6.6 10.6H11.5Z'></path>
+      <text
+        class='pl-label pl-label--small pl-label--accent pl-label--dim'
+        x='16'
+        y='26'
+        data-readout></text>
+    </g>
   </g>
 </Plate>

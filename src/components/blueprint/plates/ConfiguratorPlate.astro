@@ -1,28 +1,26 @@
 ---
 // Rotor Studios: a vehicle configurator. A crossover in side elevation on a
 // turntable orbit (the 360° showroom), its paint and wheel options called
-// out, and the three screens the configurators ship to.
+// out, and the three screens the configurators ship to. In motion, the
+// camera orbits the car while the options cycle on it and on every screen
+// (configurator-motion.ts).
 import Plate from './Plate.astro'
-import { dimension, headOf, poly, r1, type Pt } from './plate-marks'
+import { dimension, heading, headOf, orbitPoint, poly, r1, spokes, viewCone, type Pt } from './plate-marks'
 
 const GROUND = 330
 const WHEELS = [189, 446].map((x) => ({ x, y: GROUND - 34 }))
 const ORBIT = { cx: 320, cy: 322, rx: 296, ry: 54 }
-
-const onOrbit = (degrees: number, out = 0): Pt => {
-  const a = (degrees * Math.PI) / 180
-  return [ORBIT.cx + (ORBIT.rx + out) * Math.cos(a), ORBIT.cy + (ORBIT.ry + out * 0.2) * Math.sin(a)]
-}
-const ticks = Array.from({ length: 24 }, (_, k) => poly([onOrbit(k * 15), onOrbit(k * 15, k % 6 ? 6 : 12)]))
+const ticks = Array.from({ length: 24 }, (_, k) =>
+  poly([orbitPoint(ORBIT, k * 15), orbitPoint(ORBIT, k * 15, k % 6 ? 6 : 12)])
+)
 
 // The arrow showing which way the turntable turns, along the near side.
-const turn = Array.from({ length: 9 }, (_, k) => onOrbit(62 + k * 4, -14))
+const turn = Array.from({ length: 9 }, (_, k) => orbitPoint(ORBIT, 62 + k * 4, -14))
 
-const spokes = (count: number, inner: number, outer: number, cx = 0, cy = 0) =>
-  Array.from({ length: count }, (_, k) => {
-    const a = (k * 2 * Math.PI) / count - Math.PI / 2
-    return `M${r1(cx + inner * Math.cos(a))} ${r1(cy + inner * Math.sin(a))}L${r1(cx + outer * Math.cos(a))} ${r1(cy + outer * Math.sin(a))}`
-  }).join('')
+/** The camera: where it stands on the orbit, what it looks at, and how far its view is drawn. */
+const CAMERA = { at: 150, look: [320, 250] as Pt, reach: 0.6 }
+const camera = orbitPoint(ORBIT, CAMERA.at)
+const cone = viewCone(camera, CAMERA.look, 13, CAMERA.reach)
 
 const length = dimension([98, 146], [540, 146])
 const height = dimension([586, 167], [586, GROUND])
@@ -56,23 +54,15 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
     class='pl-faint'
     d={`M40 ${GROUND}H600`}></path>
 
-  <!-- Camera on the orbit, looking at the car. -->
+  <!-- What the camera on the orbit sees; the car hides the rest. -->
   <path
     class='pl-accent pl-dotted'
-    d='M70 352L104 300M70 352L250 264'></path>
+    d={cone.lines}
+    data-cone-lines></path>
   <path
     class='pl-glow'
-    d='M70 352L104 300L250 264Z'></path>
-  <rect
-    class='pl-body pl-accent'
-    x='56'
-    y='346'
-    width='20'
-    height='13'
-    rx='2'></rect>
-  <path
-    class='pl-accent'
-    d='M76 350L84 346V359L76 355'></path>
+    d={cone.wedge}
+    data-cone-wedge></path>
   <text
     class='pl-label pl-label--accent'
     x='40'
@@ -82,6 +72,12 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
   <path
     class='pl-body'
     d='M104 312C99 300 96 282 98 268C99 259 104 254 114 251C160 244 200 239 232 235C254 214 280 188 304 178C360 168 430 167 476 173C502 181 520 196 530 213C537 232 540 252 540 278L538 312L487 312A44 44 0 1 0 405 312L230 312A44 44 0 1 0 148 312Z'
+  ></path>
+  <!-- The paint it's configured in; clear until it's chosen. -->
+  <path
+    class='pl-coat'
+    d='M104 312C99 300 96 282 98 268C99 259 104 254 114 251C160 244 200 239 232 235C254 214 280 188 304 178C360 168 430 167 476 173C502 181 520 196 530 213C537 232 540 252 540 278L538 312L487 312A44 44 0 1 0 405 312L230 312A44 44 0 1 0 148 312Z'
+    data-coat
   ></path>
   <!-- Glass, pillars, roof rails. -->
   <path
@@ -140,6 +136,7 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
         <path
           class='pl-line'
           d={spokes(5, 8, 23, x, y)}
+          data-car-spokes={`${x} ${y}`}
         />
         <circle
           class='pl-line pl-fill'
@@ -154,6 +151,26 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
       </g>
     ))
   }
+
+  <!-- The camera, in front of the car; behind it, it shows faint. -->
+  <g
+    transform={`translate(${r1(camera[0])} ${r1(camera[1])}) rotate(${r1(heading(camera, CAMERA.look))})`}
+    data-camera={`${ORBIT.cx} ${ORBIT.cy} ${ORBIT.rx} ${ORBIT.ry}`}
+    data-camera-at={CAMERA.at}
+    data-camera-look={CAMERA.look.join(' ')}
+    data-camera-reach={CAMERA.reach}
+  >
+    <rect
+      class='pl-body pl-accent'
+      x='-10'
+      y='-6.5'
+      width='20'
+      height='13'
+      rx='2'></rect>
+    <path
+      class='pl-accent'
+      d='M10 -2.5L18 -6.5V6.5L10 2.5'></path>
+  </g>
 
   <!-- Dimensions: overall length, height, wheelbase. -->
   <path
@@ -182,13 +199,23 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
     y='62'>paint</text>
   {
     paint.map(({ x, tone }) => (
-      <circle
-        class='pl-line pl-swatch'
-        cx={x}
-        cy='84'
-        r='8'
-        style={`--tone: ${tone}`}
-      />
+      <g>
+        <circle
+          class='pl-line pl-swatch'
+          cx={x}
+          cy='84'
+          r='8'
+          style={`--tone: ${tone}`}
+        />
+        <circle
+          class='pl-accent'
+          cx={x}
+          cy='84'
+          r='12'
+          opacity='0'
+          data-paint={tone}
+        />
+      </g>
     ))
   }
   <path
@@ -212,6 +239,7 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
           cx={x}
           cy='84'
           r='13'
+          data-rim={count}
         />
         <circle
           class='pl-thin'
@@ -255,6 +283,13 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
     <path
       class='pl-thin'
       d='M0 9H78M6 4.5H6.5M11 4.5H11.5M16 4.5H16.5'></path>
+    <rect
+      class='pl-coat'
+      x='4'
+      y='13'
+      width='70'
+      height='31'
+      data-screen></rect>
     <text
       class='pl-label pl-label--small pl-label--soft'
       x='0'
@@ -271,6 +306,13 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
     <path
       class='pl-thin'
       d='M17 50V60M7 60H27'></path>
+    <rect
+      class='pl-coat'
+      x='4'
+      y='4'
+      width='26'
+      height='42'
+      data-screen></rect>
     <text
       class='pl-label pl-label--small pl-label--soft'
       x='0'
@@ -291,6 +333,13 @@ const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
       width='54'
       height='34'
       rx='1'></rect>
+    <rect
+      class='pl-coat'
+      x='8'
+      y='8'
+      width='48'
+      height='28'
+      data-screen></rect>
     <text
       class='pl-label pl-label--small pl-label--soft'
       x='0'
