@@ -4,8 +4,7 @@
 // is measured, so it changes with the viewport.
 import { POSTER_QUERY } from './motion-queries'
 import { placeGlyphs, type PlacedGlyph } from './name-plot'
-
-const SVG_NS = 'http://www.w3.org/2000/svg'
+import { drawn, label, line2, rect } from './svg-marks'
 
 export interface Box {
   x: number
@@ -257,49 +256,4 @@ function inkHeight(style: CSSStyleDeclaration, letter: string, fallbackEm: numbe
 
 function family(style: CSSStyleDeclaration): string {
   return style.fontFamily.split(',')[0].replace(/["']/g, '').trim()
-}
-
-function svgEl<K extends keyof SVGElementTagNameMap>(
-  svg: SVGSVGElement,
-  tag: K,
-  attrs: Record<string, string | number>
-): SVGElementTagNameMap[K] {
-  const el = document.createElementNS(SVG_NS, tag)
-  Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, String(value)))
-  svg.append(el)
-  return el
-}
-
-function line2(svg: SVGSVGElement, x1: number, y1: number, x2: number, y2: number, className: string) {
-  return svgEl(svg, 'line', { x1, y1, x2, y2, class: className })
-}
-
-function rect(svg: SVGSVGElement, x: number, y: number, width: number, height: number) {
-  return svgEl(svg, 'rect', { x, y, width, height, class: 'bp-mark bp-mark--faint' })
-}
-
-/** Marks an outline to be drawn along its length (dash offset 1 → 0). */
-function drawn<T extends SVGGeometryElement>(el: T): T {
-  el.setAttribute('pathLength', '1')
-  el.classList.add('bp-mark--drawn')
-  return el
-}
-
-const LABEL_CLASS = {
-  plain: 'bp-label',
-  strong: 'bp-label bp-label--strong',
-  small: 'bp-label bp-label--small',
-} as const
-
-function label(
-  svg: SVGSVGElement,
-  x: number,
-  y: number,
-  text: string,
-  kind: keyof typeof LABEL_CLASS = 'plain',
-  anchor: 'start' | 'middle' | 'end' = 'start'
-) {
-  const el = svgEl(svg, 'text', { x, y, class: LABEL_CLASS[kind], 'text-anchor': anchor })
-  el.textContent = text
-  return el
 }

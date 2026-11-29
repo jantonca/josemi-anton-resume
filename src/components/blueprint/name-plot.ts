@@ -1,23 +1,9 @@
 // Places each letter's outline where the browser laid out the matching
 // character, so the plotted name lines up exactly with the real text. The
 // outlines come from the font at build time (name-glyphs.ts).
+import { traceContour, type Contour } from './plot-path'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
-
-export interface Point {
-  x: number
-  y: number
-}
-
-export interface Contour {
-  path: SVGPathElement
-  /** Length in the outline's own units, used for the dash. */
-  length: number
-  /** Length on screen, used to give every contour the same pen speed. */
-  pixels: number
-  /** Point at progress t (0 to 1) along the outline, in sheet coordinates. */
-  at(t: number): Point
-}
 
 export interface PlacedGlyph {
   contours: Contour[]
@@ -74,19 +60,7 @@ export function placeGlyphs(name: HTMLElement, svg: SVGSVGElement, origin: DOMRe
           path.setAttribute('d', d)
           path.setAttribute('class', 'bp-glyph')
           glyph.append(path)
-
-          const length = path.getTotalLength()
-          path.style.strokeDasharray = String(length + 2)
-
-          return {
-            path,
-            length,
-            pixels: length * scale,
-            at: (t: number) => {
-              const point = path.getPointAtLength(length * t)
-              return { x: x + point.x * scale, y: baseline + point.y * scale }
-            },
-          }
+          return traceContour(path, scale, (px, py) => ({ x: x + px * scale, y: baseline + py * scale }))
         }),
       })
     }

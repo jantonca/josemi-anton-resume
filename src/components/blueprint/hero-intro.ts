@@ -9,7 +9,7 @@
 import { gsap } from '@/lib/motion/scroll'
 import type { Carriage } from './carriage'
 import type { Box, Compass, OverlayMarks } from './hero-overlay'
-import type { Point } from './name-plot'
+import type { Point } from './plot-path'
 
 export interface IntroParts {
   stage: HTMLElement
