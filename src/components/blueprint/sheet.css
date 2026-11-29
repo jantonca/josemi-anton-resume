@@ -59,6 +59,32 @@ html:not(.dark) .sheet {
   transform-origin: 0 50%;
 }
 
+/* A sheet that pins on desktop (html.bp-pinned) fills the viewport under the
+   site header, its title row a fixed height so the rest can be measured. */
+html.bp-pinned .sheet--pinned {
+  --head: clamp(4.5rem, 11svh, 7rem);
+  height: 100svh;
+  padding: var(--site-header-h) 0 0;
+  overflow: hidden;
+}
+
+html.bp-pinned .sheet--pinned .sheet__head {
+  height: var(--head);
+  margin: 0;
+}
+
+/* The mono captions under a sheet's figures. */
+.sheet-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  font: 400 11px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.75);
+}
+
 /* A block shown as ink and drawing at once, split at an edge (split.ts). The
    drawing lies over the ink at the same size; script clips the two. Text's
    drawing is its own copy with wireframe bars on the line boxes. */

@@ -39,18 +39,6 @@
   text-wrap: pretty;
 }
 
-/* The mono captions under the figures. */
-.about-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.85rem;
-  font: 400 11px/1 var(--bp-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgb(var(--bp-ink) / 0.75);
-}
-
 /* ---------- Now: the portrait and what I do ---------- */
 
 .about-panel--now {
@@ -242,20 +230,11 @@ html:not(.bp-motion) .about-print:hover {
 /* ---------- Desktop: one row, scrolled sideways ---------- */
 
 html.bp-pinned .sheet--about {
-  /* The title row, the row's height, the band under the row for captions,
-     and the field above that band that the panels fill. */
-  --head: clamp(4.5rem, 11svh, 7rem);
+  /* The row's height, the band under the row for captions, and the field
+     above that band that the panels fill. */
   --track-h: calc(100svh - var(--site-header-h) - var(--head) - clamp(1.5rem, 4svh, 3rem));
   --foot: 2.5rem;
   --field: calc(var(--track-h) - var(--foot));
-  height: 100svh;
-  padding: var(--site-header-h) 0 0;
-  overflow: hidden;
-}
-
-html.bp-pinned .sheet--about .sheet__head {
-  height: var(--head);
-  margin: 0;
 }
 
 html.bp-pinned .about {
@@ -288,7 +267,7 @@ html.bp-pinned .about-print {
 }
 
 /* Captions hang below the row's shared bottom line. */
-html.bp-pinned .about-caption {
+html.bp-pinned .about .sheet-caption {
   position: absolute;
   top: calc(100% + 0.85rem);
   left: 0;
