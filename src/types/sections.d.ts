@@ -25,7 +25,3 @@ export interface SkillsProps extends SectionProps {
 export interface ContactProps extends SectionProps {
   theme?: Theme
 }
-
-export interface FooterProps extends SectionProps {
-  theme?: Theme
-}

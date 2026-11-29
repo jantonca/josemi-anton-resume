@@ -10,7 +10,6 @@ import Skills from '../components/Skills.astro'
 import Education from '../components/Education.astro'
 import Experience from '../components/Experience.astro'
 import SelectedWork from '../components/SelectedWork.astro'
-import Footer from '../components/Footer.astro'
 import Contact from '../components/Contact.astro'
 
 // Page configuration
@@ -26,7 +25,6 @@ const pageConfig: HomePageConfig = {
     skills: true,
     education: true,
     contact: true,
-    footer: true,
   },
 }
 ---
@@ -46,6 +44,5 @@ const pageConfig: HomePageConfig = {
     {pageConfig.sections.skills && <Skills />}
     {pageConfig.sections.education && <Education />}
     {pageConfig.sections.contact && <Contact />}
-    {pageConfig.sections.footer && <Footer />}
   </main>
 </Layout>

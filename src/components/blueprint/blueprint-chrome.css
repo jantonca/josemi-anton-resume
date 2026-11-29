@@ -289,17 +289,3 @@ html.bp-pinned .bp-cue {
   letter-spacing: 0.04em;
   color: rgb(var(--bp-accent));
 }
-
-/* The old fixed social rail would sit on the sheet; it returns after it. */
-@media (min-width: 768px) {
-  html.bp-motion [data-social-rail] {
-    transition:
-      opacity 0.5s ease,
-      visibility 0.5s;
-  }
-
-  html.bp-motion:not(.bp-passed) [data-social-rail] {
-    visibility: hidden;
-    opacity: 0;
-  }
-}
