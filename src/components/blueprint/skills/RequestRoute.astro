@@ -1,0 +1,199 @@
+---
+// Supporting: what the frontend runs on, drawn as one request through it. A
+// client asks a Node.js server, which calls WordPress's REST API; WordPress
+// runs on PHP and reads from MySQL. All of it sits in the cloud, on AWS or
+// Azure, deployed from Git. It renders in that order: a push deploys, the
+// cloud comes up, and a request runs out to the database and back.
+import Diagram from './Diagram.astro'
+import { atOf, placeNodes, type NodePlace, type Window } from './diagram'
+import { headOf, poly, type Pt } from '../plates/plate-marks'
+
+interface Props {
+  label: string
+  tags: string[]
+}
+
+const { label, tags } = Astro.props
+
+/** The request's lane out, the response's lane back, and where it turns in the database. */
+const OUT = 256
+const BACK = 282
+const FROM = 100
+const TURN = 870
+/** The share of the render the round trip takes. */
+const TRIP: Window = [0.36, 0.96]
+const tripLength = 2 * (TURN - FROM) + (BACK - OUT)
+/** When the round trip reaches `x` on its way out, or on its way back. */
+const out = (x: number) => TRIP[0] + ((x - FROM) / tripLength) * (TRIP[1] - TRIP[0])
+const back = (x: number) => TRIP[0] + ((TURN - FROM + BACK - OUT + TURN - x) / tripLength) * (TRIP[1] - TRIP[0])
+const arriving = (x: number): Window => [out(x), out(x) + 0.05]
+
+const PLACES: Record<string, NodePlace> = {
+  'Node.js': { x: 150, y: 236, w: 150, h: 64, at: arriving(150) },
+  'REST APIs': { x: 350, y: 236, w: 160, h: 64, at: arriving(350) },
+  AWS: { x: 150, y: 118, w: 110, h: 44, at: [0.24, 0.31] },
+  Azure: { x: 274, y: 118, w: 120, h: 44, at: [0.27, 0.34] },
+  PHP: { x: 560, y: 312, w: 170, h: 50, at: [out(580), out(580) + 0.06] },
+  WordPress: { x: 560, y: 236, w: 170, h: 64, at: arriving(560) },
+  MySQL: { x: 800, y: 214, w: 140, h: 120, shape: 'drum', at: arriving(800) },
+  Git: { x: 40, y: 452, w: 110, h: 64, at: [0, 0.08] },
+}
+const nodes = placeNodes('Supporting', tags, PLACES)
+
+/** The gaps between the boxes, each crossed on the way out and again on the way back. */
+const GAPS: [number, number][] = [
+  [FROM, 150],
+  [300, 350],
+  [510, 560],
+  [730, 800],
+]
+const legs = GAPS.flatMap(([a, b]) => {
+  const there: Pt[] = [
+    [a, OUT],
+    [b, OUT],
+  ]
+  const home: Pt[] = [
+    [b, BACK],
+    [a, BACK],
+  ]
+  return [
+    { points: there, at: [out(a), out(b)] as Window, back: false },
+    { points: home, at: [back(b), back(a)] as Window, back: true },
+  ]
+})
+
+/** The repository: a main line with a branch merged back, then the push that deploys. */
+const COMMITS = [
+  { x: 190, y: 484, at: 0.04 },
+  { x: 250, y: 484, at: 0.06 },
+  { x: 300, y: 452, at: 0.09 },
+  { x: 345, y: 452, at: 0.11 },
+  { x: 410, y: 484, at: 0.14 },
+  { x: 470, y: 484, at: 0.16 },
+]
+const deploy: Pt[] = [
+  [470, 476],
+  [470, 396],
+]
+---
+
+<Diagram
+  label={label}
+  nodes={nodes}
+>
+  <!-- The cloud everything runs in. -->
+  <rect
+    class='dg-edge pl-hidden'
+    x='124'
+    y='162'
+    width='842'
+    height='230'
+    rx='18'
+    data-at='0.2 0.32'></rect>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--end'
+    x='950'
+    y='382'
+    data-at='0.28 0.34'>cloud</text>
+
+  <!-- The client, outside it. -->
+  <g data-at='0.3 0.36'>
+    <rect
+      class='pl-line'
+      x='28'
+      y='226'
+      width='72'
+      height='80'
+      rx='4'></rect>
+    <path
+      class='pl-thin'
+      d='M28 242H100'></path>
+    <path
+      class='pl-solid'
+      d='M37 234h.1M45 234h.1M53 234h.1'
+      stroke-width='4'></path>
+    <path
+      class='pl-faint'
+      d='M38 256H90M38 268H80M38 280H86M38 292H70'></path>
+    <text
+      class='pl-label pl-label--small pl-label--soft pl-label--middle'
+      x='64'
+      y='326'>client</text>
+  </g>
+
+  <!-- The round trip, out on the upper lane and back on the lower. -->
+  <path
+    class='dg-route'
+    d={poly([
+      [FROM, OUT],
+      [TURN, OUT],
+      [TURN, BACK],
+      [FROM, BACK],
+    ])}
+    data-route
+    data-at={atOf(TRIP)}></path>
+  {
+    legs.map(({ points, at, back: home }) => (
+      <>
+        <path
+          class:list={['dg-edge', home ? 'pl-accent' : 'pl-line']}
+          d={poly(points)}
+          data-at={atOf(at)}
+        />
+        <path
+          class:list={['pl-solid', home && 'pl-solid--accent']}
+          d={headOf(points, 8)}
+          data-at={atOf([at[1] - 0.005, at[1]])}
+        />
+      </>
+    ))
+  }
+  <path
+    class='pl-thin'
+    d='M645 300V312'
+    data-at={atOf([out(580), out(580) + 0.03])}></path>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle dg-code'
+    x='430'
+    y='326'
+    data-at={atOf(arriving(350))}>GET /wp-json</text>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle dg-code'
+    x='870'
+    y='356'
+    data-at={atOf(arriving(800))}>select … from wp_posts</text>
+
+  <!-- The repository, and the push that deploys it. -->
+  <path
+    class='dg-edge pl-line'
+    d='M150 484H470'
+    data-at='0.03 0.17'></path>
+  <path
+    class='dg-edge pl-line'
+    d='M250 484C268 452 276 452 300 452H345C369 452 392 452 410 484'
+    data-at='0.07 0.14'></path>
+  {
+    COMMITS.map(({ x, y, at }) => (
+      <circle
+        class='pl-body'
+        cx={x}
+        cy={y}
+        r='6'
+        data-at={atOf([at, at + 0.02])}
+      />
+    ))
+  }
+  <path
+    class='dg-edge pl-accent'
+    d={poly(deploy)}
+    data-at='0.16 0.23'></path>
+  <path
+    class='pl-solid pl-solid--accent'
+    d={headOf(deploy, 9)}
+    data-at='0.22 0.23'></path>
+  <text
+    class='pl-label pl-label--small pl-label--accent'
+    x='482'
+    y='440'
+    data-at='0.18 0.24'>deploy</text>
+</Diagram>

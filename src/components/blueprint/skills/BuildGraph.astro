@@ -1,0 +1,143 @@
+---
+// Frontend: the skills as a dependency graph in three tiers, the platform
+// at the foot, the languages and libraries on it, the frameworks at the
+// top. It renders as a build does, from the foot up: each tier compiles,
+// its edges carry the build up to the next, and the frameworks emit dist/.
+import Diagram from './Diagram.astro'
+import { placeNodes, atOf, type NodePlace, type Window } from './diagram'
+import { headOf, poly, type Pt } from '../plates/plate-marks'
+
+interface Props {
+  label: string
+  tags: string[]
+}
+
+const { label, tags } = Astro.props
+
+const PLACES: Record<string, NodePlace> = {
+  Astro: { x: 160, y: 40, w: 220, h: 70, at: [0.8, 0.9] },
+  'Next.js': { x: 490, y: 40, w: 220, h: 70, at: [0.74, 0.84] },
+  React: { x: 490, y: 235, w: 220, h: 70, at: [0.46, 0.56] },
+  TypeScript: { x: 760, y: 235, w: 200, h: 70, at: [0.44, 0.54] },
+  HTML: { x: 60, y: 430, w: 190, h: 70, at: [0.04, 0.14] },
+  CSS: { x: 290, y: 430, w: 190, h: 70, at: [0.08, 0.18] },
+  JavaScript: { x: 640, y: 430, w: 220, h: 70, at: [0.12, 0.22] },
+}
+const nodes = placeNodes('Frontend', tags, PLACES)
+
+/** Each edge drawn the way the build runs, from a dependency up to what depends on it. */
+const EDGES: { points: Pt[]; at: Window; dashed?: boolean }[] = [
+  { points: [[680, 430], [680, 305]], at: [0.24, 0.42] },
+  { points: [[820, 430], [820, 305]], at: [0.26, 0.44] },
+  { points: [[600, 235], [600, 110]], at: [0.58, 0.72] },
+  { points: [[200, 430], [200, 110]], at: [0.58, 0.78] },
+  { points: [[340, 430], [340, 110]], at: [0.6, 0.78] },
+  { points: [[490, 270], [440, 270], [440, 75], [380, 75]], at: [0.62, 0.8], dashed: true },
+]
+const ends = EDGES.flatMap(({ points, at }) => [
+  { at: points[0], when: [at[0], at[0] + 0.04] as Window },
+  { at: points[points.length - 1], when: [at[1] - 0.04, at[1]] as Window },
+])
+const TIERS = [
+  { y: 75, name: 'frameworks' },
+  { y: 270, name: 'library · language' },
+  { y: 465, name: 'platform' },
+]
+const out: Pt[] = [
+  [710, 75],
+  [770, 75],
+]
+---
+
+<Diagram
+  label={label}
+  nodes={nodes}
+>
+  <!-- The tiers, ruled apart and named down the margin. -->
+  <path
+    class='pl-faint pl-dotted'
+    d='M50 172H970M50 367H970'></path>
+  {
+    TIERS.map(({ y, name }) => (
+      <text
+        class='pl-label pl-label--small pl-label--soft pl-label--middle'
+        transform={`translate(28 ${y}) rotate(-90)`}
+      >
+        {name}
+      </text>
+    ))
+  }
+
+  <!-- Which way the build runs. -->
+  <path
+    class='pl-thin'
+    d='M986 505V52'></path>
+  <path
+    class='pl-solid'
+    d={headOf(
+      [
+        [986, 505],
+        [986, 44],
+      ],
+      9
+    )}></path>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle'
+    transform='translate(974 470) rotate(-90)'>build</text>
+
+  {
+    EDGES.map(({ points, at, dashed }) => (
+      <path
+        class:list={['dg-edge', dashed ? 'pl-hidden' : 'pl-line']}
+        d={poly(points)}
+        data-at={atOf(at)}
+      />
+    ))
+  }
+  {
+    ends.map(({ at: [x, y], when }) => (
+      <circle
+        class='pl-solid'
+        cx={x}
+        cy={y}
+        r='3.5'
+        data-at={atOf(when)}
+      />
+    ))
+  }
+  <text
+    class='pl-label pl-label--small pl-label--soft'
+    x='832'
+    y='372'
+    data-at='0.3 0.42'>tsc</text>
+  <text
+    class='pl-label pl-label--small pl-label--soft'
+    x='450'
+    y='160'
+    data-at='0.66 0.8'>islands</text>
+
+  <!-- What the frameworks build: the site itself. -->
+  <path
+    class='dg-edge pl-accent'
+    d={poly(out)}
+    data-at='0.86 0.93'></path>
+  <path
+    class='pl-solid--accent pl-solid'
+    d={headOf(out, 8)}
+    data-at='0.9 0.93'></path>
+  <g data-at='0.9 0.98'>
+    <rect
+      class='pl-hidden'
+      x='776'
+      y='50'
+      width='184'
+      height='50'></rect>
+    <text
+      class='pl-label pl-label--accent'
+      x='792'
+      y='80'>dist/</text>
+    <path
+      class='pl-accent dg-ink-only'
+      d='M928 75l6 6 12-13'></path>
+  </g>
+</Diagram>

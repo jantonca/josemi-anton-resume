@@ -1,8 +1,13 @@
 import type { Skills } from '@/types/components'
 
 export const skillsContent: Skills = {
+  headingNumber: '04.',
+  headingText: 'Skills & Technologies',
+  description:
+    'The stack I work in, one layer at a time: what I build with, how I keep it right, what it puts on screen and what it runs on.',
   groups: [
     {
+      id: 'frontend',
       label: 'Frontend',
       tags: [
         'TypeScript',
@@ -15,6 +20,7 @@ export const skillsContent: Skills = {
       ],
     },
     {
+      id: 'quality',
       label: 'Architecture & Quality',
       tags: [
         'Frontend Architecture',
@@ -31,10 +37,12 @@ export const skillsContent: Skills = {
       ],
     },
     {
+      id: 'visual',
       label: '3D & Visual',
       tags: ['WebGL', 'Three.js', 'React Three Fiber', 'XR'],
     },
     {
+      id: 'platform',
       label: 'Supporting',
       tags: [
         'Node.js',

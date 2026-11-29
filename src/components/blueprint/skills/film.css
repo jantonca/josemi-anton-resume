@@ -1,0 +1,177 @@
+/* A Skills film: gridded drafting film, punched for the pin bar and marked
+   for register in its corners, its notes beside its diagram. Colours come
+   from the sheet (stack.css). */
+
+.film {
+  position: relative;
+  scroll-margin-top: calc(var(--site-header-h) + 2rem);
+}
+
+.film__face {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 1.75rem;
+  padding: 3rem clamp(1.25rem, 4vw, 2.75rem) 2.5rem;
+  border: 1px solid var(--film-edge);
+}
+
+/* The film and the grid ruled on it. The grid is strongest while the film
+   is in pencil and steps back as it is inked (--film-inked, set by script). */
+.film__paper,
+.film__grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.film__paper {
+  background-color: var(--film-paper);
+}
+
+.film__grid {
+  opacity: calc(1 - 0.5 * var(--film-inked, 1));
+}
+
+/* The pin bar's holes: a round, a slot, a round. */
+.film__pins {
+  position: absolute;
+  top: 0.95rem;
+  left: 50%;
+  display: flex;
+  gap: 2.25rem;
+  translate: -50% 0;
+}
+
+.film__pins > span {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: hsl(var(--background));
+  box-shadow: inset 0 0 0 1px var(--film-edge);
+}
+
+.film__pins > span:nth-child(2) {
+  width: 2.4rem;
+  border-radius: 0.4rem;
+}
+
+/* Register marks: a ring with a cross, so the films line up on each other. */
+.film__marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.film__marks > span {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--film-mark);
+  border-radius: 50%;
+}
+
+.film__marks > span::before,
+.film__marks > span::after {
+  content: '';
+  position: absolute;
+  background: var(--film-mark);
+}
+
+.film__marks > span::before {
+  top: -6px;
+  bottom: -6px;
+  left: calc(50% - 0.5px);
+  width: 1px;
+}
+
+.film__marks > span::after {
+  top: calc(50% - 0.5px);
+  left: -6px;
+  right: -6px;
+  height: 1px;
+}
+
+.film__marks > :nth-child(1) {
+  top: 0.9rem;
+  left: 0.9rem;
+}
+
+.film__marks > :nth-child(2) {
+  top: 0.9rem;
+  right: 0.9rem;
+}
+
+.film__marks > :nth-child(3) {
+  right: 0.9rem;
+  bottom: 0.9rem;
+}
+
+.film__marks > :nth-child(4) {
+  bottom: 0.9rem;
+  left: 0.9rem;
+}
+
+.film__notes {
+  min-width: 0;
+}
+
+.film__kicker,
+.film__meta {
+  margin: 0;
+  font: 400 11px/1.3 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.75);
+}
+
+.film__kicker {
+  margin-bottom: 1rem;
+  color: rgb(var(--bp-accent));
+}
+
+.film__title {
+  margin: 0;
+  font-size: clamp(2.1rem, 5vw, 3.75rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.film__meta {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--film-edge);
+}
+
+.film__command {
+  text-transform: none;
+  color: rgb(var(--bp-accent));
+}
+
+.split-bars .film__command {
+  color: transparent;
+}
+
+.film__figure {
+  min-width: 0;
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .film__face {
+    grid-template-columns: minmax(11rem, 0.3fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 4vw, 4rem);
+  }
+}
+
+/* Pencil a little firmer than the plates', to read through the film. */
+.film .plate__pencil {
+  --pl-line: rgb(var(--bp-ink) / 0.55);
+  --pl-thin: rgb(var(--bp-ink) / 0.36);
+  --pl-faint: rgb(var(--bp-ink) / 0.2);
+  --pl-accent: rgb(var(--bp-ink) / 0.55);
+}

@@ -1,0 +1,283 @@
+---
+// Architecture & Quality: the system under test across the top, the
+// architecture's layers and the component library; the pipeline that
+// checks every change through the middle, review to performance budget,
+// the unit runners side by side; and under it the CI/CD runners it goes
+// through, their jobs laid out like a Gantt chart. It renders as a CI run:
+// a cursor works along the pipeline and each gate it clears is ticked.
+import Diagram from './Diagram.astro'
+import { centreOf, placeNodes, type Box, type NodePlace } from './diagram'
+import { headOf, poly, type Pt } from '../plates/plate-marks'
+
+interface Props {
+  label: string
+  tags: string[]
+}
+
+const { label, tags } = Astro.props
+
+const PLACES: Record<string, NodePlace> = {
+  'Frontend Architecture': { x: 40, y: 28, w: 420, h: 112, align: 'start' },
+  'Reusable Component Systems': { x: 490, y: 28, w: 470, h: 112, align: 'start' },
+  'Code Review': { x: 40, y: 252, w: 150, h: 76 },
+  'Engineering Standards': { x: 215, y: 252, w: 175, h: 76 },
+  Vitest: { x: 430, y: 200, w: 130, h: 64 },
+  Jest: { x: 430, y: 316, w: 130, h: 64 },
+  Playwright: { x: 600, y: 252, w: 150, h: 76 },
+  'Web Performance': { x: 785, y: 252, w: 175, h: 76 },
+  'CI/CD': { x: 40, y: 412, w: 130, h: 122 },
+  'GitHub Actions': { x: 200, y: 412, w: 760, h: 56, align: 'start' },
+  'Bitbucket Pipelines': { x: 200, y: 478, w: 760, h: 56, align: 'start' },
+}
+const nodes = placeNodes('Architecture & Quality', tags, PLACES)
+
+/** The gates a change goes through, by the stage the run's tag names. */
+const GATES: { node: string; stage: string }[] = [
+  { node: 'Code Review', stage: 'review' },
+  { node: 'Engineering Standards', stage: 'lint' },
+  { node: 'Vitest', stage: 'test' },
+  { node: 'Jest', stage: 'test' },
+  { node: 'Playwright', stage: 'e2e' },
+  { node: 'Web Performance', stage: 'perf' },
+]
+const gates = GATES.map(({ node, stage }) => {
+  const box: Box = PLACES[node]
+  return { stage, x: centreOf(box)[0], cx: box.x + box.w - 15, cy: box.y + 15 }
+})
+
+/** The pipeline's track, with the unit runners forked off it and joined back. */
+const TRACK = [
+  poly([
+    [190, 290],
+    [215, 290],
+  ]),
+  poly([
+    [390, 290],
+    [410, 290],
+    [410, 232],
+    [430, 232],
+  ]),
+  poly([
+    [410, 290],
+    [410, 348],
+    [430, 348],
+  ]),
+  poly([
+    [560, 232],
+    [580, 232],
+    [580, 290],
+    [600, 290],
+  ]),
+  poly([
+    [560, 348],
+    [580, 348],
+    [580, 290],
+  ]),
+  poly([
+    [750, 290],
+    [785, 290],
+  ]),
+].join('')
+const arrows = [
+  [
+    [190, 290],
+    [215, 290],
+  ],
+  [
+    [410, 232],
+    [430, 232],
+  ],
+  [
+    [410, 348],
+    [430, 348],
+  ],
+  [
+    [580, 290],
+    [600, 290],
+  ],
+  [
+    [750, 290],
+    [785, 290],
+  ],
+] as Pt[][]
+
+/** The architecture's layers, each depending only on those to its right. */
+const LAYERS = ['app', 'features', 'shared', 'ui'].map((name, k) => ({ name, x: 60 + k * 100 }))
+/** The component library's parts, drawn small. */
+const PARTS = [0, 1, 2, 3, 4, 5].map((k) => 512 + k * 74)
+
+/** Each runner's jobs, under the stage they run, a little longer or shorter on each. */
+const JOBS = [
+  { y: 452, spans: [[220, 372], [436, 540], [436, 520], [606, 728], [792, 900], [912, 948]] },
+  { y: 518, spans: [[220, 352], [436, 556], [436, 530], [606, 744], [792, 880], [896, 940]] },
+] as { y: number; spans: [number, number][] }[]
+---
+
+<Diagram
+  label={label}
+  nodes={nodes}
+>
+  <!-- The system under test. -->
+  {
+    LAYERS.map(({ name, x }, k) => (
+      <>
+        <rect
+          class='pl-thin'
+          x={x}
+          y='84'
+          width='80'
+          height='40'
+        />
+        <text
+          class='pl-label pl-label--small pl-label--middle'
+          x={x + 40}
+          y='108'
+        >
+          {name}
+        </text>
+        {k < LAYERS.length - 1 && (
+          <path
+            class='pl-thin'
+            d={poly([
+              [x + 80, 104],
+              [x + 100, 104],
+            ])}
+          />
+        )}
+      </>
+    ))
+  }
+  <g class='pl-thin'>
+    {
+      PARTS.map((x, k) => (
+        <>
+          <rect
+            class='pl-thin'
+            x={x}
+            y='84'
+            width='60'
+            height='40'
+          />
+          {k === 0 && (
+            <rect
+              class='pl-thin'
+              x={x + 10}
+              y='97'
+              width='40'
+              height='14'
+              rx='7'
+            />
+          )}
+          {k === 1 && (
+            <path
+              class='pl-thin'
+              d={`M${x + 8} 96H${x + 52}V112H${x + 8}ZM${x + 14} 99V109`}
+            />
+          )}
+          {k === 2 && (
+            <path
+              class='pl-thin'
+              d={`M${x + 10} 92H${x + 50}V116H${x + 10}ZM${x + 16} 100H${x + 44}M${x + 16} 106H${x + 36}`}
+            />
+          )}
+          {k === 3 && (
+            <>
+              <rect
+                class='pl-thin'
+                x={x + 14}
+                y='97'
+                width='32'
+                height='14'
+                rx='7'
+              />
+              <circle
+                class='pl-thin'
+                cx={x + 39}
+                cy='104'
+                r='5'
+              />
+            </>
+          )}
+          {k === 4 && (
+            <circle
+              class='pl-thin'
+              cx={x + 30}
+              cy='104'
+              r='12'
+            />
+          )}
+          {k === 5 && (
+            <path
+              class='pl-thin'
+              d={`M${x + 8} 112V98H${x + 24}V104M${x + 24} 98H${x + 38}V104M${x + 8} 112H${x + 52}`}
+            />
+          )}
+        </>
+      ))
+    }
+  </g>
+
+  <!-- Every change is checked against that system. -->
+  <path
+    class='pl-centre'
+    d='M50 176H950'></path>
+  <text
+    class='pl-label pl-label--small pl-label--soft'
+    x='50'
+    y='196'>on every change</text>
+
+  <!-- The pipeline. -->
+  <path
+    class='pl-line'
+    d={TRACK}></path>
+  {
+    arrows.map((points) => (
+      <path
+        class='pl-solid'
+        d={headOf(points, 8)}
+      />
+    ))
+  }
+
+  <!-- Each gate's status: an empty ring in pencil, ticked once the run clears it. -->
+  {
+    gates.map(({ stage, x, cx, cy }) => (
+      <g
+        data-gate={stage}
+        data-x={x}
+      >
+        <circle
+          class='pl-thin'
+          cx={cx}
+          cy={cy}
+          r='8'
+        />
+        <path
+          class='pl-accent dg-ink-only'
+          d={`M${cx - 4} ${cy}l3 3 5.5-6`}
+        />
+      </g>
+    ))
+  }
+
+  <!-- Where each stage runs. -->
+  <path
+    class='pl-faint pl-dotted'
+    d='M302 328V412M495 380V412M675 328V412M872 328V412'></path>
+
+  <!-- The runners' jobs, laid out against the stages they run. -->
+  {
+    JOBS.map(({ y, spans }) =>
+      spans.map(([x1, x2], k) => (
+        <rect
+          class:list={['pl-swatch', k === spans.length - 1 && 'dg-ink-only']}
+          style={`--tone: ${k === spans.length - 1 ? 0.75 : 0.32}`}
+          x={x1}
+          y={y}
+          width={x2 - x1}
+          height='8'
+        />
+      ))
+    )
+  }
+</Diagram>

@@ -1,0 +1,102 @@
+---
+// A Skills film's diagram: each skill's box drawn and numbered in one SVG,
+// the rest of the drawing (the slot) over them, and the skills themselves
+// as a list laid over their boxes, so they stay text. With motion, script
+// adds the drawing in pencil under the ink and renders one into the other
+// (film-runs.ts).
+// Narrow, the list drops out of the boxes into a numbered list under them.
+import { VIEW, atOf, type DiagramNode } from './diagram'
+import './diagram.css'
+
+interface Props {
+  /** The group, for assistive tech. */
+  label: string
+  nodes: DiagramNode[]
+}
+
+const { label, nodes } = Astro.props
+const percent = (value: number, of: number) => `${((value / of) * 100).toFixed(3)}%`
+/** A cylinder's top ellipse is this share of its width tall. */
+const DRUM = 0.16
+---
+
+<div
+  class='diagram'
+  data-diagram
+>
+  <div
+    class='diagram__art plate'
+    aria-hidden='true'
+  >
+    <svg
+      class='plate__layer diagram__ink'
+      viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}
+      focusable='false'
+    >
+      <g data-art>
+        {
+          nodes.map(({ x, y, w, h, no, shape, at }) => {
+            const ry = w * DRUM * 0.5
+            return (
+              <g
+                class='dg-node'
+                data-at={atOf(at)}
+              >
+                {shape === 'drum' ? (
+                  <>
+                    <path
+                      class='pl-body'
+                      d={`M${x} ${y + ry}V${y + h - ry}A${w / 2} ${ry} 0 0 0 ${x + w} ${y + h - ry}V${y + ry}`}
+                    />
+                    <ellipse
+                      class='pl-body'
+                      cx={x + w / 2}
+                      cy={y + ry}
+                      rx={w / 2}
+                      ry={ry}
+                    />
+                  </>
+                ) : (
+                  <rect
+                    class='pl-body'
+                    x={x}
+                    y={y}
+                    width={w}
+                    height={h}
+                  />
+                )}
+                <text
+                  class='pl-label pl-label--small pl-label--soft dg-node__no'
+                  x={x + 7}
+                  y={shape === 'drum' ? y + ry * 2 + 4 : y + 5}
+                >
+                  {no}
+                </text>
+              </g>
+            )
+          })
+        }
+        <slot />
+      </g>
+    </svg>
+  </div>
+  <ul
+    class='diagram__nodes'
+    aria-label={label}
+  >
+    {
+      nodes.map(({ x, y, w, h, name, no, align, shape, at }) => (
+        <li
+          class:list={['dg-label', align === 'start' && 'dg-label--start', shape === 'drum' && 'dg-label--drum']}
+          data-node
+          data-box={`${x} ${y} ${w} ${h}`}
+          data-at={atOf(at)}
+          data-no={no}
+          style={`--x: ${percent(x, VIEW.width)}; --y: ${percent(y, VIEW.height)}; --w: ${percent(w, VIEW.width)}; --h: ${percent(h, VIEW.height)}`}
+        >
+          <span class='dg-label__name'>{name}</span>
+        </li>
+      ))
+    }
+  </ul>
+</div>

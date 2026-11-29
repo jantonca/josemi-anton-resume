@@ -1,0 +1,240 @@
+/* A Skills film's diagram (Diagram.astro): the drawing, the skills laid
+   over their boxes as text, and the marks its run draws over it
+   (film-runs.ts). */
+
+.diagram {
+  position: relative;
+  container: diagram / inline-size;
+}
+
+.diagram__art.plate {
+  aspect-ratio: 1000 / 560;
+}
+
+.diagram__art .plate__layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* Marks only the ink has: the ticks a run gives, the jobs it finishes. */
+.plate__pencil .dg-ink-only {
+  display: none;
+}
+
+.dg-facet {
+  stroke: var(--pl-thin);
+  stroke-width: 0.8;
+  stroke-dasharray: var(--pl-dash);
+  stroke-linejoin: round;
+}
+
+/* Code keeps its own case and indent. */
+.diagram .dg-code {
+  text-transform: none;
+  white-space: pre;
+}
+
+.dg-route {
+  fill: none;
+  stroke: none;
+}
+
+/* The skills, laid over their boxes. */
+.diagram__nodes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1000 / 560;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.diagram__nodes .dg-label {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--w);
+  height: var(--h);
+  padding: 0 1.2cqi;
+  font-size: clamp(11px, 1.8cqi, 21px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
+  text-align: center;
+  color: rgb(var(--bp-ink));
+}
+
+.diagram__nodes .dg-label--start {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 1.5cqi 1.6cqi 0 3.6cqi;
+  text-align: left;
+}
+
+.diagram__nodes .dg-label--drum {
+  padding-top: 3.2cqi;
+}
+
+/* With motion a label is split into its ink and its drawing; both fill the box. */
+.diagram__nodes .dg-label > :is(.split-ink, .split-wire) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: inherit;
+  justify-content: inherit;
+  padding: inherit;
+}
+
+/* Bars on each line of a label, not one across the box. */
+.dg-label .split-bars {
+  background: none;
+}
+
+.dg-label .split-bars > * {
+  background-image: linear-gradient(rgb(var(--bp-ink) / 0.2), rgb(var(--bp-ink) / 0.2));
+  background-repeat: no-repeat;
+  background-position: 0 62%;
+  background-size: 100% 36%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Each box's number, hung from its top left corner. */
+.dg-node__no {
+  dominant-baseline: hanging;
+}
+
+/* Narrow, the labels leave their boxes for a numbered list under the drawing,
+   and the boxes' numbers grow to be read against it. */
+@container diagram (width < 560px) {
+  .diagram .dg-node__no {
+    font-size: 26px;
+  }
+
+  .diagram__nodes {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 1.25rem;
+    aspect-ratio: auto;
+    margin-top: 1.25rem;
+  }
+
+  .diagram__nodes .dg-label,
+  .diagram__nodes .dg-label--start,
+  .diagram__nodes .dg-label--drum {
+    position: relative;
+    top: auto;
+    left: auto;
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0 0 0 2rem;
+    font-size: 0.95rem;
+    text-align: left;
+  }
+
+  .diagram__nodes .dg-label::before {
+    content: attr(data-no);
+    position: absolute;
+    top: 0.2em;
+    left: 0;
+    font: 400 10px/1 var(--bp-mono);
+    letter-spacing: 0.06em;
+    color: rgb(var(--bp-accent));
+  }
+
+  .diagram__nodes .dg-label > .split-ink {
+    position: static;
+    display: block;
+    padding: 0;
+  }
+
+  .diagram__nodes .dg-label > .split-wire {
+    inset: 0 0 0 2rem;
+    display: block;
+    padding: 0;
+  }
+}
+
+/* ---------- The run (film-runs.ts) ---------- */
+
+.diagram__scan {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1000 / 560;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+html.dark .diagram__scan {
+  mix-blend-mode: screen;
+}
+
+/* The scanner: a bright core over its glow, as on the other sheets. */
+.dg-scan__core,
+.dg-scan__glow {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+}
+
+.dg-scan__core {
+  stroke-width: 1.25;
+}
+
+.dg-scan__glow {
+  stroke-width: 6;
+  stroke-opacity: 0.75;
+}
+
+/* Its light, trailing over what it has just inked. */
+.dg-scan__light-near {
+  stop-color: rgb(var(--bp-accent));
+  stop-opacity: 0.2;
+}
+
+.dg-scan__light-far {
+  stop-color: rgb(var(--bp-accent));
+  stop-opacity: 0;
+}
+
+.dg-scan__pulse {
+  fill: rgb(var(--bp-accent));
+  filter: drop-shadow(0 0 6px rgb(var(--bp-accent)));
+}
+
+.dg-scan__pulse--packet {
+  fill: hsl(var(--background));
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 3;
+}
+
+/* The run's tag rides with it, knocked out of what it passes over. */
+.diagram__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  padding: 0.25rem 0.45rem;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: rgb(var(--bp-accent));
+  background: var(--film-paper, hsl(var(--background)));
+  pointer-events: none;
+  visibility: hidden;
+}
+
+html:not(.bp-motion) .diagram__scan,
+html:not(.bp-motion) .diagram__tag {
+  display: none;
+}

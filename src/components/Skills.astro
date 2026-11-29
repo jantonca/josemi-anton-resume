@@ -1,66 +1,105 @@
 ---
-import NumberedHeading from './NumberedHeading.astro'
-import { cn } from '../lib/utils/utils'
+// Skills & Technologies, drawn as the stack in layers: each group of skills
+// is a sheet of drafting film carrying one layer, a diagram of how those
+// skills work together. On desktop the sheet pins and the films hang one
+// behind another down the stage, seen from the side; the scroll swings the
+// camera square to them and dives through the stack, each film rendering
+// in the way of its layer as it arrives, and stands back at the end to see
+// the stack from the other side, inked (stack-motion.ts). Elsewhere the
+// films stack down the page and render as they come up it.
+import Sheet from './blueprint/Sheet.astro'
+import Film from './blueprint/skills/Film.astro'
+import BuildGraph from './blueprint/skills/BuildGraph.astro'
+import CiPipeline from './blueprint/skills/CiPipeline.astro'
+import RasterMesh from './blueprint/skills/RasterMesh.astro'
+import RequestRoute from './blueprint/skills/RequestRoute.astro'
+import type { RunKind } from './blueprint/skills/film-runs'
 import { skillsContent } from '@/content/skills'
+import './blueprint/skills/stack.css'
 
-const DURATION = 18000
+const { headingNumber, headingText, description, groups } = skillsContent
 
-const random = (min: number, max: number): number =>
-  Math.floor(Math.random() * (max - min)) + min
+/** Each group's drawing, by group id: how it renders, the command that stands for it, and its caption. */
+const DRAWINGS: Record<string, { Drawing: typeof BuildGraph; run: RunKind; command: string; caption: string }> = {
+  frontend: { Drawing: BuildGraph, run: 'build', command: 'pnpm build', caption: 'dependency graph' },
+  quality: { Drawing: CiPipeline, run: 'ci', command: 'ci run', caption: 'every change, checked' },
+  visual: { Drawing: RasterMesh, run: 'raster', command: 'renderer.render()', caption: 'geodesic sphere' },
+  platform: { Drawing: RequestRoute, run: 'request', command: 'curl /wp-json', caption: 'one request, end to end' },
+}
 
-// The loop keyframes shift by -50%, so each row renders its tags twice.
-// Short groups are pre-doubled so one loop segment always spans the container.
-const groups = skillsContent.groups.map(({ label, tags }, i) => ({
-  label,
-  duration: random(DURATION - 5000, DURATION + 5000),
-  reverse: i % 2 === 0,
-  tags: tags.length < 10 ? [...tags, ...tags] : tags,
-}))
+const total = String(groups.length).padStart(2, '0')
+const films = groups.map((group, index) => {
+  const drawing = DRAWINGS[group.id]
+  if (!drawing) throw new Error(`No drawing for skill group "${group.id}"; add one to DRAWINGS in Skills.astro`)
+  return { ...group, ...drawing, no: String(index + 1).padStart(2, '0') }
+})
 ---
 
-<section
+<Sheet
   id='skills'
-  class='scroll-mt-16 py-8 lg:py-32'
+  number={headingNumber}
+  title={headingText}
+  class='sheet--stack sheet--pinned'
 >
-  <div class={cn('container mx-auto px-4 lg:max-w-[900px]')}>
-    <NumberedHeading
-      number='04.'
-      title='Skills & Technologies'
-    />
-    <div>
+  <div
+    class='stack'
+    data-stack
+  >
+    <div
+      class='stack__stage'
+      data-stack-stage
+    >
       <div
-        class='lg:max-w-[48rem] flex flex-shrink-0 flex-col gap-y-8 relative py-12 overflow-hidden'
+        class='stack__table bp-paper'
+        aria-hidden='true'
       >
-        {
-          groups.map(({ label, duration, reverse, tags }) => (
-            <div>
-              <p class='font-mono text-sm text-pacific mb-4 text-center'>{label}</p>
-              <div
-                class='loop-slider'
-                style={`--duration: ${duration}ms; --direction: ${reverse ? 'reverse' : 'normal'};`}
+      </div>
+      <div class='stack__notes'>
+        <p class='stack__intro'>{description}</p>
+        <ol
+          class='stack__index'
+          aria-hidden='true'
+        >
+          {
+            films.map((film) => (
+              <li
+                class='stack__index-item'
+                data-stack-index
               >
-                <div class='inner flex w-fit'>
-                  {[...tags, ...tags].map((tag) => (
-                    <div
-                      class={cn(
-                        'tag flex items-center py-[0.7rem] rounded-md px-6 mr-6 shadow-md whitespace-nowrap',
-                        'bg-[hsl(var(--background))] text-[hsl(var(--foreground))]',
-                        'shadow-[0_0.1rem_0.2rem_hsl(var(--foreground)/0.2),0_0.1rem_0.5rem_hsl(var(--foreground)/0.3),0_0.2rem_1.5rem_hsl(var(--foreground)/0.4)]'
-                      )}
-                    >
-                      <span class='text-[hsl(var(--primary))]'>#</span> {tag}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+                <span>{film.no}</span>
+                <span>{film.label}</span>
+                <span>{String(film.tags.length).padStart(2, '0')}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <ol class='stack__films'>
+        {
+          films.map((film) => (
+            <Film
+              id={film.id}
+              no={film.no}
+              total={total}
+              label={film.label}
+              count={film.tags.length}
+              run={film.run}
+              command={film.command}
+              caption={film.caption}
+            >
+              <film.Drawing
+                label={film.label}
+                tags={film.tags}
+              />
+            </Film>
           ))
         }
-        <div
-          class='pointer-events-none absolute inset-0 bg-gradient-to-r from-[hsl(var(--background))] via-transparent to-[hsl(var(--background))]'
-        >
-        </div>
-      </div>
+      </ol>
     </div>
   </div>
-</section>
+</Sheet>
+
+<script>
+  import './blueprint/skills/stack-motion'
+</script>

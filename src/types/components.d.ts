@@ -91,11 +91,16 @@ export interface JobsContent {
 }
 
 export interface SkillGroup {
+  /** Names the group's drawing in the Skills sheet. */
+  id: string
   label: string
   tags: string[]
 }
 
 export interface Skills {
+  headingNumber: string
+  headingText: string
+  description: string
   groups: SkillGroup[]
 }
 
