@@ -1,15 +1,20 @@
-// A block shown in both of its states at once, split at a vertical edge: the
+// A block shown in both of its states at once, split at an edge: the
 // finished ink to the left of the edge and the drawing to its right. Moving
 // the edge from 0 to 1 renders the block left to right, and back un-renders
-// it. Text blocks get their drawing made for them (grey bars on the copy's own
-// line boxes); other blocks bring their own .split-ink and .split-wire layers.
+// it. Split across instead, ink is above the edge and the drawing below, for a
+// block rendered top to bottom. Text blocks get their drawing made for them
+// (grey bars on the copy's own line boxes); other blocks bring their own
+// .split-ink and .split-wire layers.
 // A block with data-note also gets drafting notes in its drawing.
 import { annotate } from './sheet-notes'
 
+/** Down the block (x, the edge moves left to right) or across it (y, top to bottom). */
+export type Axis = 'x' | 'y'
+
 export interface Split {
   block: HTMLElement
-  /** Where the edge is, as a share of the block's width from its left. */
-  set(share: number): void
+  /** Where the edge is, as a share of the block's width from its left, or of its height from its top. */
+  set(share: number, axis?: Axis): void
 }
 
 /** Only the edge cuts: glyphs, strokes and notes beyond the block's other sides stay whole. */
@@ -25,17 +30,24 @@ export function split(block: HTMLElement): Split {
 
   annotate(block, wire)
   block.classList.add('is-split')
-  let current = Number.NaN
-  const set = (share: number) => {
+  let current = ''
+  const set = (share: number, axis: Axis = 'x') => {
     const edge = Math.min(1, Math.max(0, share))
-    if (edge === current) return
-    current = edge
+    const key = `${axis}${edge}`
+    if (key === current) return
+    current = key
     const at = (edge * 100).toFixed(3)
+    const rest = (100 - edge * 100).toFixed(3)
+    const cut = edge > 0 && edge < 1
     ink.style.visibility = edge > 0 ? '' : 'hidden'
     wire.style.visibility = edge < 1 ? '' : 'hidden'
-    ink.style.clipPath =
-      edge > 0 && edge < 1 ? `inset(${SPILL_Y} ${(100 - edge * 100).toFixed(3)}% ${SPILL_Y} ${SPILL_X})` : ''
-    wire.style.clipPath = edge > 0 && edge < 1 ? `inset(${SPILL_Y} ${SPILL_X} ${SPILL_Y} ${at}%)` : ''
+    if (axis === 'x') {
+      ink.style.clipPath = cut ? `inset(${SPILL_Y} ${rest}% ${SPILL_Y} ${SPILL_X})` : ''
+      wire.style.clipPath = cut ? `inset(${SPILL_Y} ${SPILL_X} ${SPILL_Y} ${at}%)` : ''
+    } else {
+      ink.style.clipPath = cut ? `inset(${SPILL_Y} ${SPILL_X} ${rest}% ${SPILL_X})` : ''
+      wire.style.clipPath = cut ? `inset(${at}% ${SPILL_X} ${SPILL_Y} ${SPILL_X})` : ''
+    }
   }
   set(0)
   return { block, set }
