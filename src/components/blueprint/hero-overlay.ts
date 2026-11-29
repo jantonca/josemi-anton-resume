@@ -5,7 +5,7 @@
 import { POSTER_QUERY } from './motion-queries'
 import { placeGlyphs, type PlacedGlyph } from './name-plot'
 import { annotatePlace, type PlaceMarks } from './place-overlay'
-import { drawn, label, line2 } from './svg-marks'
+import { drawn, family, label, line2 } from './svg-marks'
 
 export interface Box {
   x: number
@@ -243,6 +243,3 @@ function inkHeight(style: CSSStyleDeclaration, letter: string, fallbackEm: numbe
   return ctx.measureText(letter).actualBoundingBoxAscent || fallback
 }
 
-function family(style: CSSStyleDeclaration): string {
-  return style.fontFamily.split(',')[0].replace(/["']/g, '').trim()
-}

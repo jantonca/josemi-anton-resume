@@ -1,5 +1,6 @@
-// Drawing primitives for the hero's annotation overlay: lines, boxes and
-// labels appended to an SVG laid over the sheet, in sheet coordinates.
+// Drawing primitives for the sheets' annotations: lines, boxes and labels
+// appended to an SVG laid over the sheet, in sheet coordinates, and the type
+// names the labels quote.
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -46,4 +47,9 @@ export function label(
   const el = svgEl(svg, 'text', { x, y, class: LABEL_CLASS[kind], 'text-anchor': anchor })
   el.textContent = text
   return el
+}
+
+/** The first family in a computed font stack, as a spec label names it. */
+export function family(style: CSSStyleDeclaration): string {
+  return style.fontFamily.split(',')[0].replace(/["']/g, '').trim()
 }
