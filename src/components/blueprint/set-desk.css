@@ -1,0 +1,253 @@
+/* The Selected Work desk, on desktop with motion (html.bp-pinned). The sheet
+   fills the viewport and the stage under its title is a drafting desk seen
+   from above at an angle: grid-ruled, drawings lying on it, drafting tools
+   lying about and over them. Script lays the desk and each drawing under
+   one view (set-camera.ts) and lifts a drawing off it to face the reader;
+   the scrim dims the desk behind a lifted drawing. --set-w and --set-h, the
+   size of a drawing, are set by script. */
+
+html.bp-pinned .sheet--set .sheet__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+html.bp-pinned .set {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(var(--bp-inset) - var(--site-gutter)) var(--bp-inset);
+}
+
+html.bp-pinned .set__stage {
+  --set-margin: clamp(14px, 1.4vw, 26px);
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* A lamp over the middle of the desk. */
+  background: radial-gradient(ellipse 65% 70% at 58% 42%, var(--set-lamp), var(--set-desk));
+}
+
+html.bp-pinned .set-desk {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  display: block;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+html.bp-pinned .set-desk--tools {
+  z-index: 5;
+}
+
+/* The desk's own grid, coarser than the paper's so it reads at a distance,
+   fading out before its edges show. */
+.set-desk__surface {
+  --bp-grid-minor: 48px;
+  --bp-grid-major: 240px;
+
+  position: absolute;
+  top: calc(var(--set-h) * -2.4);
+  left: calc(var(--set-w) * -2.4);
+  width: calc(var(--set-w) * 4.8);
+  height: calc(var(--set-h) * 4.8);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+}
+
+/* ---------- The drawings on the desk ---------- */
+
+html.bp-pinned .set__sheets {
+  display: block;
+}
+
+html.bp-pinned .set-sheet {
+  --lift: 0;
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: calc(100% - var(--set-margin) * 2);
+  height: calc(100% - var(--set-margin) * 2);
+  container-type: size;
+  transform-origin: 0 0;
+  box-shadow:
+    0 0.15rem 0.4rem var(--set-shadow),
+    0 calc(0.6rem + 2.4rem * var(--lift)) calc(1.4rem + 3.6rem * var(--lift)) var(--set-shadow);
+  pointer-events: none;
+}
+
+html.bp-pinned .set-sheet.is-up {
+  pointer-events: auto;
+}
+
+html.bp-pinned .set-face {
+  height: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.75rem, 4cqw, 4.5rem);
+  padding: clamp(1.5rem, 4.5cqh, 3rem) clamp(1.75rem, 3.5cqw, 3.5rem) clamp(3rem, 8cqh, 4.5rem);
+  box-shadow: none;
+}
+
+/* The drawing as large as the sheet allows beside its notes. */
+html.bp-pinned .set-face__figure {
+  width: min(52cqw, calc((100cqh - 9rem) * 4 / 3));
+}
+
+html.bp-pinned .set-face__copy {
+  max-height: 100%;
+}
+
+html.bp-pinned .set-title {
+  font-size: clamp(2rem, min(5.4cqw, 9cqh), 4.5rem);
+}
+
+html.bp-pinned .set-description {
+  margin-top: clamp(0.9rem, 2.4cqh, 1.4rem);
+  padding-top: clamp(0.8rem, 2.2cqh, 1.25rem);
+  font-size: clamp(0.9rem, 2.4cqh, 1.05rem);
+}
+
+html.bp-pinned .set-specs,
+html.bp-pinned .set-links {
+  margin-top: clamp(0.9rem, 2.6cqh, 1.5rem);
+}
+
+/* ---------- The set's notes, over the desk ---------- */
+
+html.bp-pinned .set__notes {
+  position: absolute;
+  top: clamp(1.25rem, 4cqh, 2.75rem);
+  left: clamp(1.25rem, 2.4vw, 2.75rem);
+  z-index: 6;
+  width: min(21rem, 24%);
+  pointer-events: none;
+}
+
+html.bp-pinned .set__intro {
+  margin: 0 0 1.5rem;
+  font-size: 1rem;
+}
+
+html.bp-pinned .set__index {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 1.1rem 0 0;
+  border-top: 1px solid rgb(var(--bp-ink) / 0.36);
+  list-style: none;
+  font: 400 11px/1.3 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.set__index-item {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  color: rgb(var(--bp-ink) / 0.6);
+  transition: color 0.3s ease;
+}
+
+.set__index-item > :first-child {
+  color: rgb(var(--bp-accent) / 0.7);
+}
+
+.set__index-item.is-current {
+  color: rgb(var(--bp-ink));
+}
+
+.set__index-item.is-inked > :first-child::after {
+  content: ' ✓';
+}
+
+html.bp-pinned .set__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: block;
+  background-color: var(--set-desk);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- The tools, drawn from above ---------- */
+
+.set-tool {
+  position: absolute;
+  display: block;
+  height: auto;
+  overflow: visible;
+  translate: -50% -50%;
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.6);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.set-tool * {
+  vector-effect: non-scaling-stroke;
+}
+
+.set-tool text {
+  font: 400 18px/1 var(--bp-mono);
+  letter-spacing: 0.06em;
+  fill: rgb(var(--bp-ink) / 0.6);
+  stroke: none;
+}
+
+.set-tool__thin {
+  stroke: rgb(var(--bp-ink) / 0.4);
+}
+
+/* Acrylic and painted faces: a little of the desk shows through. */
+.set-tool__face {
+  fill: rgb(var(--bp-ink) / 0.07);
+}
+
+.set-tool__lead {
+  fill: rgb(var(--bp-ink) / 0.7);
+  stroke: none;
+}
+
+.set-tool--roll {
+  top: calc(var(--set-h) * -1.14);
+  left: calc(var(--set-w) * -1.04);
+  width: calc(var(--set-w) * 0.72);
+  rotate: -6deg;
+}
+
+.set-tool--rule {
+  top: calc(var(--set-h) * -1.17);
+  left: calc(var(--set-w) * 0.22);
+  width: calc(var(--set-w) * 0.95);
+  rotate: 2deg;
+}
+
+.set-tool--square {
+  top: calc(var(--set-h) * 1.02);
+  left: calc(var(--set-w) * -0.98);
+  width: calc(var(--set-w) * 0.56);
+  rotate: 12deg;
+}
+
+.set-tool--compass {
+  top: calc(var(--set-h) * -0.3);
+  left: calc(var(--set-w) * 1.2);
+  width: calc(var(--set-h) * 0.27);
+  rotate: 28deg;
+}
+
+.set-tool--pencil {
+  top: calc(var(--set-h) * 1.18);
+  left: calc(var(--set-w) * 0.86);
+  width: calc(var(--set-w) * 0.62);
+  rotate: -14deg;
+}

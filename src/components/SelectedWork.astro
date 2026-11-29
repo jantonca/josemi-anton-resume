@@ -1,50 +1,216 @@
 ---
-import NumberedHeading from './NumberedHeading.astro'
+// Selected Work, drawn as a set of drawings on a drafting desk: one sheet
+// per project, its drawing beside its notes, with the drafting tools lying
+// about. On desktop the sheet pins and the desk is seen from above at an
+// angle, every drawing a blueprint; the scroll lifts each in turn to face
+// the reader, renders it in the way of its work, and lays it back down inked
+// (set-motion.ts). Elsewhere the drawings stack and render as they come up
+// the page. Once rendered, a drawing acts out the work.
+import Sheet from './blueprint/Sheet.astro'
+import SetTools from './blueprint/SetTools.astro'
+import CortexPlate from './blueprint/plates/CortexPlate.astro'
+import JaivinPlate from './blueprint/plates/JaivinPlate.astro'
+import MadridPlate from './blueprint/plates/MadridPlate.astro'
+import TurntablePlate from './blueprint/plates/TurntablePlate.astro'
+import type { RevealKind } from './blueprint/set-reveals'
 import { selectedWorkContent } from '@/content/selectedWork'
-import { Icon } from 'astro-icon/components'
+import './blueprint/set-sheet.css'
+import './blueprint/set-desk.css'
 
-const { description, items } = selectedWorkContent
+const { headingNumber, headingText, description, projects } = selectedWorkContent
+
+/** Each project's drawing, by project id, how it renders, and its caption. */
+const DRAWINGS: Record<string, { Drawing: typeof CortexPlate; reveal: RevealKind; caption: string; note: string }> = {
+  cortex: { Drawing: CortexPlate, reveal: 'print', caption: 'tiered memory', note: 'hot · warm · cold' },
+  jaivin: { Drawing: JaivinPlate, reveal: 'peel', caption: 'the open book', note: 'plan' },
+  madrid: { Drawing: MadridPlate, reveal: 'radial', caption: 'from km 0', note: 'radial · √ km' },
+  configurators: { Drawing: TurntablePlate, reveal: 'turn', caption: 'the turntable', note: '36 frames · plan' },
+}
+
+const total = String(projects.length).padStart(2, '0')
+const sheets = projects.map((project, index) => {
+  const drawing = DRAWINGS[project.id]
+  if (!drawing) throw new Error(`No drawing for project "${project.id}"; add one to DRAWINGS in SelectedWork.astro`)
+  return { ...project, ...drawing, no: String(index + 1).padStart(2, '0') }
+})
+const year = new Date().getFullYear()
 ---
 
-<section
+<Sheet
   id='selected-work'
-  class='scroll-mt-16 py-8 lg:py-32'
-  aria-label='Selected work'
+  number={headingNumber}
+  title={headingText}
+  class='sheet--set sheet--pinned'
 >
-  <div class='container mx-auto px-4 lg:max-w-[900px]'>
-    <NumberedHeading
-      number={selectedWorkContent.headingNumber}
-      title={selectedWorkContent.headingText}
-    />
-    <p class='max-w-2xl text-lg text-muted-foreground font-extralight mb-12'>
-      {description}
-    </p>
-    <ul class='space-y-10'>
-      {
-        items.map((item) => (
-          <li class='max-w-2xl'>
-            <h3 class='text-xl font-heading mb-2'>{item.title}</h3>
-            <p class='text-muted-foreground font-extralight mb-4'>
-              {item.description}
-            </p>
-            <a
-              href={item.url}
-              target='_blank'
-              rel='noopener noreferrer'
-              aria-label={item.linkLabel}
-              class='inline-flex items-center gap-2 font-mono text-sm text-(--links) hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pacific focus-visible:ring-offset-2'
+  <div
+    class='set'
+    data-set
+  >
+    <div
+      class='set__stage'
+      data-set-stage
+    >
+      <div
+        class='set-desk'
+        aria-hidden='true'
+        data-set-desk
+      >
+        <div class='set-desk__surface bp-paper'></div>
+      </div>
+
+      <div class='set__notes'>
+        <p class='set__intro'>{description}</p>
+        <ol
+          class='set__index'
+          aria-hidden='true'
+        >
+          {
+            sheets.map((sheet) => (
+              <li
+                class='set__index-item'
+                data-set-index
+              >
+                <span>{sheet.no}</span>
+                <span>{sheet.title}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <ol class='set__sheets'>
+        {
+          sheets.map((sheet) => (
+            <li
+              class='set-sheet'
+              id={`work-${sheet.id}`}
+              data-set-sheet
+              data-reveal={sheet.reveal}
             >
-              <Icon
-                name='web'
-                class='h-4 w-4'
-                aria-hidden='true'
-                focusable='false'
-              />
-              {item.linkText}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+              <article
+                class='set-face'
+                aria-labelledby={`work-${sheet.id}-title`}
+                data-set-ink
+              >
+                <figure class='set-face__figure'>
+                  <sheet.Drawing />
+                  <figcaption
+                    class='sheet-caption'
+                    aria-hidden='true'
+                  >
+                    <span>
+                      fig. {sheet.no} — {sheet.caption}
+                    </span>
+                    <span>{sheet.note}</span>
+                  </figcaption>
+                </figure>
+
+                <div class='set-face__copy'>
+                  <p class='set-kicker'>
+                    <span
+                      class='set-kicker__no'
+                      aria-hidden='true'
+                    >
+                      {sheet.no} / {total}
+                    </span>
+                    <span data-wire>{sheet.kind}</span>
+                  </p>
+                  <h3
+                    class='set-title font-heading'
+                    id={`work-${sheet.id}-title`}
+                    data-wire
+                  >
+                    {sheet.title}
+                  </h3>
+                  <p
+                    class='set-summary'
+                    data-wire
+                  >
+                    {sheet.summary}
+                  </p>
+                  <p
+                    class='set-description'
+                    data-wire
+                  >
+                    {sheet.description}
+                  </p>
+                  <dl class='set-specs'>
+                    {sheet.specs.map((spec) => (
+                      <div class='set-specs__row'>
+                        <dt>{spec.term}</dt>
+                        <dd data-wire>{spec.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <ul class='set-links'>
+                    {sheet.links.map((link) => (
+                      <li>
+                        <a
+                          class='set-link'
+                          href={link.url}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          aria-label={link.label}
+                        >
+                          <span data-wire>{link.text}</span>
+                          <span
+                            class='set-link__arrow'
+                            aria-hidden='true'
+                          >
+                            ↗
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div
+                  class='set-face__block'
+                  aria-hidden='true'
+                >
+                  <span class='set-face__cell'>
+                    <span>dwg</span>
+                    <span>{sheet.id}</span>
+                  </span>
+                  <span class='set-face__cell'>
+                    <span>sheet</span>
+                    <span>
+                      {sheet.no} of {total}
+                    </span>
+                  </span>
+                  <span class='set-face__cell'>
+                    <span>scale</span>
+                    <span>1:1</span>
+                  </span>
+                  <span class='set-face__cell'>
+                    <span>date</span>
+                    <span>{year}</span>
+                  </span>
+                </div>
+              </article>
+            </li>
+          ))
+        }
+      </ol>
+
+      <div
+        class='set-desk set-desk--tools'
+        aria-hidden='true'
+        data-set-desk
+      >
+        <SetTools />
+      </div>
+      <div
+        class='set__scrim'
+        aria-hidden='true'
+        data-set-scrim
+      >
+      </div>
+    </div>
   </div>
-</section>
+</Sheet>
+
+<script>
+  import './blueprint/set-motion'
+</script>

@@ -133,17 +133,35 @@ export interface SocialLinks {
   socialLinks: socialLink[]
 }
 
-export interface SelectedWorkItem {
-  title: string
-  description: string
+export interface SelectedWorkLink {
   url: string
-  linkText: string
-  linkLabel: string
+  /** The link's visible text. */
+  text: string
+  /** What the link opens, for assistive tech. */
+  label: string
+}
+
+export interface SelectedWorkSpec {
+  term: string
+  value: string
+}
+
+export interface SelectedWorkProject {
+  /** Names the project's drawing (its plate id) and its sheet's anchor. */
+  id: string
+  title: string
+  /** The kind of work, set small above the title. */
+  kind: string
+  /** One line under the title. */
+  summary: string
+  description: string
+  specs: SelectedWorkSpec[]
+  links: SelectedWorkLink[]
 }
 
 export interface SelectedWorkContent {
   headingNumber: string
   headingText: string
   description: string
-  items: SelectedWorkItem[]
+  projects: SelectedWorkProject[]
 }
