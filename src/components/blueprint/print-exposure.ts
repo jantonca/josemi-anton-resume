@@ -6,9 +6,11 @@
 // the scroll, evenly over the whole print, and from the pointer, which
 // develops the print under it like a lamp held over the paper. Once the print
 // is fully developed, the pointer becomes a lens onto the colour photograph.
+// Scrolling back takes the light away again, the lamp's included, so the print
+// rewinds to blank paper by the start of its range.
 //
-// The figure gets `is-developing` until the print is done, then `is-developed`,
-// and `is-pointing` while the pointer is over it. It carries the pointer as
+// The figure has `is-developing` while the print is coming up, `is-developed`
+// once it is done, and `is-pointing` while the pointer is over it. It carries the pointer as
 // --lamp-x and --lamp-y and the lamp's radius as --lamp-r, for the CSS.
 
 /** Canvas pixels per CSS pixel. Lower means less work; the canvas is scaled smoothly. */
@@ -66,7 +68,7 @@ export function createExposure(
 
   const paint = () => {
     paintFrame = 0
-    if (!ctx || !image || developed) return
+    if (!ctx || !image) return
     const [red, green, blue] = paperColour(figure)
     const alpha = Math.round(255 * PAPER_ALPHA)
     const data = image.data
@@ -83,13 +85,16 @@ export function createExposure(
     ctx.putImageData(image, 0, 0)
 
     const share = thresholds.length ? exposed / thresholds.length : 0
-    if (share >= 1) {
-      // Fully developed: the paper is gone for good and the lamp turns lens.
-      developed = true
-      canvas.remove()
-      figure.classList.replace('is-developing', 'is-developed')
-    }
+    setDeveloped(share >= 1)
     onChange(share)
+  }
+  // Fully developed, the lamp turns lens; scrolled back, it develops again.
+  const setDeveloped = (done: boolean) => {
+    if (done === developed) return
+    developed = done
+    figure.classList.toggle('is-developed', done)
+    figure.classList.toggle('is-developing', !done)
+    if (!done) startLamp()
   }
   const schedule = () => {
     paintFrame ||= window.requestAnimationFrame(paint)
@@ -119,7 +124,12 @@ export function createExposure(
     const radius = LAMP_RADIUS * width
     addLight(lampLight, width, height, pointer.x * RESOLUTION, pointer.y * RESOLUTION, radius, LAMP_RATE * step)
     paint()
-    lampFrame = window.requestAnimationFrame(shine)
+    lampFrame ||= window.requestAnimationFrame(shine)
+  }
+  const startLamp = () => {
+    if (!pointer.inside || developed) return
+    lastTime = 0
+    lampFrame ||= window.requestAnimationFrame(shine)
   }
 
   print.addEventListener('pointermove', (event) => {
@@ -132,8 +142,7 @@ export function createExposure(
     if (!pointer.inside) {
       pointer.inside = true
       figure.classList.add('is-pointing')
-      lastTime = 0
-      lampFrame ||= window.requestAnimationFrame(shine)
+      startLamp()
     }
   })
   print.addEventListener('pointerleave', () => {
@@ -146,7 +155,13 @@ export function createExposure(
 
   return {
     setScroll(light) {
-      if (developed || light === scrollLight) return
+      if (light === scrollLight) return
+      // The lamp's light shrinks in step with the scroll's on the way back,
+      // so patches it developed fade with the rest and are gone at 0.
+      if (light < scrollLight) {
+        const keep = light / scrollLight
+        for (let i = 0; i < lampLight.length; i++) lampLight[i] *= keep
+      }
       scrollLight = light
       schedule()
     },
