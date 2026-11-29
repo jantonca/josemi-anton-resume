@@ -33,8 +33,9 @@ reason.
 - Deploy: `pnpm deploy` (`pnpm build && pnpm exec wrangler deploy` → Cloudflare Workers)
 - Assets: `pnpm run assets:sync` / `pnpm run assets:status` /
   `pnpm run dev:images:pull`
-- Test: `pnpm test` (`node --test` — asset processor + Worker helper units;
-  no browser/E2E framework)
+- Test: `pnpm test` (`node --test` — asset processor + Worker helper units
+  in `lib/assets/test/`, blueprint geometry in `test/`; no browser/E2E
+  framework)
 
 ## Architecture constraints
 - **R2 asset pipeline:** source images go in `public/images/`. Run
@@ -74,7 +75,7 @@ reason.
 ## Verification requirements
 `pnpm build` must pass before declaring done (it runs `astro check` first,
 so it covers typecheck + diagnostics). `pnpm test` covers the asset
-pipeline and Worker helper units; there is no standalone linter beyond
+pipeline, Worker helper units and the About gear train's geometry; there is no standalone linter beyond
 `astro check`.
 
 ## Precedence

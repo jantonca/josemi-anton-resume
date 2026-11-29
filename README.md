@@ -92,7 +92,7 @@ pnpm lint
 # Clean build files
 pnpm clean
 
-# Unit tests (asset pipeline + Worker helpers)
+# Unit tests (asset pipeline, Worker helpers, gear-train geometry)
 pnpm test
 
 # Build and deploy to Cloudflare Workers

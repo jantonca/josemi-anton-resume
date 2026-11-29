@@ -11,7 +11,7 @@
     "clean": "rm -rf dist .astro .vite-cache",
     "type-check": "astro check && tsc --noEmit",
     "lint": "astro check",
-    "test": "node --test \"lib/assets/test/*.test.js\"",
+    "test": "node --test \"lib/assets/test/*.test.js\" \"test/**/*.test.js\"",
     "deploy": "pnpm build && pnpm exec wrangler deploy",
     "assets:sync": "node lib/assets/cli/sync.js",
     "assets:status": "node lib/assets/cli/status.js",
