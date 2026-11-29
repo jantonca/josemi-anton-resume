@@ -95,10 +95,6 @@ function start(stage: HTMLElement) {
   root.classList.add('bp-ready')
   trackPointer(p, carriage, reveal)
 
-  // Keyboard focus on the hero link shows the finished sheet immediately.
-  p.finished.addEventListener('focusin', () => root.classList.add('bp-force-render'))
-  p.finished.addEventListener('focusout', () => root.classList.remove('bp-force-render'))
-
   // Measurements depend on the viewport, so redraw them when the sheet resizes.
   // Pinning changes the width by a rounding pixel; that must not end the intro.
   let width = stage.clientWidth

@@ -1,10 +1,11 @@
 // Measures the drawing sheet and draws its annotations: the name's outlines
 // and type guides, each letter's width, element specs read from the live
-// computed styles, and the avatar's compass construction. Every number shown
-// is measured, so it changes with the viewport.
+// computed styles, the avatar's compass construction and the location plan.
+// Every number shown is measured, so it changes with the viewport.
 import { POSTER_QUERY } from './motion-queries'
 import { placeGlyphs, type PlacedGlyph } from './name-plot'
-import { drawn, label, line2, rect } from './svg-marks'
+import { annotatePlace, type PlaceMarks } from './place-overlay'
+import { drawn, label, line2 } from './svg-marks'
 
 export interface Box {
   x: number
@@ -36,6 +37,8 @@ export interface OverlayMarks {
   compass: Compass | null
   /** Typed in one character at a time. */
   labels: SVGTextElement[]
+  /** The location plan: its coast, graticule and target. */
+  place: PlaceMarks | null
 }
 
 type Measure = (el: Element) => Box
@@ -69,6 +72,7 @@ export function drawOverlay(
     centres: [],
     compass: null,
     labels: [],
+    place: null,
   }
 
   const name = part('name')
@@ -78,7 +82,7 @@ export function drawOverlay(
   annotateGlyphs(svg, marks, poster)
   annotateNameSpec(svg, name, marks)
   if (poster) annotateSpecBelow(svg, 'h2', part('tagline'), rel, marks)
-  annotateBlock(svg, 'p', part('desc'), rel, marks)
+  marks.place = annotatePlace(svg, part('place'), rel, marks, poster)
   annotateAvatar(svg, part('avatar'), frame, rel, marks)
 
   return marks
@@ -171,21 +175,6 @@ function annotateSpecBelow(svg: SVGSVGElement, tag: string, el: HTMLElement, rel
       `${tag} · ${family(style)} ${style.fontWeight} · ${Math.round(parseFloat(style.fontSize))}px`,
       'strong'
     )
-  )
-}
-
-/** A bounding box with its spec above and its measured size below. */
-function annotateBlock(svg: SVGSVGElement, tag: string, el: HTMLElement, rel: Measure, marks: OverlayMarks) {
-  const style = getComputedStyle(el)
-  const box = rel(el)
-  const pad = 10
-  const size = Math.round(parseFloat(style.fontSize))
-  const leading = Math.round(parseFloat(style.lineHeight))
-
-  marks.strokes.push(drawn(rect(svg, box.x - pad, box.y - pad, box.w + pad * 2, box.h + pad * 2)))
-  marks.labels.push(
-    label(svg, box.x - pad, box.y - pad - 8, `${tag} · ${family(style)} ${style.fontWeight} · ${size}/${leading}`, 'strong'),
-    label(svg, box.x + box.w + pad, box.y + box.h + pad + 16, `${Math.round(box.w)} × ${Math.round(box.h)}`, 'plain', 'end')
   )
 }
 

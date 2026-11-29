@@ -69,13 +69,6 @@
   box-decoration-break: clone;
 }
 
-.bp-layer--drawing .bp-link {
-  background-image: linear-gradient(
-    rgb(var(--bp-accent) / 0.6),
-    rgb(var(--bp-accent) / 0.6)
-  );
-}
-
 .bp-probe {
   display: inline-block;
   width: 0;
@@ -135,6 +128,11 @@
 
 .bp-mark--accent {
   stroke: rgb(var(--bp-accent) / 0.85);
+}
+
+/* Cross hairs on the location plan's target: the accent, softened. */
+.bp-mark--target {
+  stroke: rgb(var(--bp-accent) / 0.55);
 }
 
 .bp-mark--drawn {

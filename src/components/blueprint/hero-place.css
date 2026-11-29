@@ -1,0 +1,247 @@
+/* The hero's location plan: an inset map of Australia with Sydney marked, a
+   leader line from Sydney to the caption, and the caption itself. Its place
+   in the poster grid is set in blueprint-sheet.css. */
+
+.bp-place {
+  --bp-map-h: clamp(7.5rem, 36vw, 12rem);
+  --bp-map-w: calc(var(--bp-map-h) * var(--bp-place-ratio));
+  --bp-place-gap: clamp(1.25rem, 2.6vw, 2.75rem);
+  --bp-city-size: clamp(1.125rem, 1.5vw, 1.625rem);
+  --bp-pulse-cycle: 6s;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--bp-map-w) minmax(0, 1fr);
+  column-gap: var(--bp-place-gap);
+  align-items: start;
+}
+
+.bp-place__map {
+  position: relative;
+  width: var(--bp-map-w);
+  height: var(--bp-map-h);
+}
+
+.bp-place__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ---------- Caption, with the city on the leader's line ---------- */
+
+.bp-place__text {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  /* Drops the caption so the middle of the city line sits level with Sydney:
+     the eyebrow and its gap, then half the city's line. */
+  padding-top: max(
+    0px,
+    calc(var(--bp-map-h) * var(--bp-home-y) - 11px - 0.6rem - var(--bp-city-size) * 0.6)
+  );
+}
+
+.bp-place__eyebrow,
+.bp-place__meta {
+  font: 400 11px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bp-place__eyebrow {
+  margin-bottom: 0.6rem;
+  color: rgb(var(--bp-accent));
+}
+
+.bp-place__city {
+  font-size: var(--bp-city-size);
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: hsl(var(--foreground) / 0.92);
+}
+
+.bp-place__meta {
+  margin-top: 0.7rem;
+  line-height: 1.5;
+  color: rgb(var(--bp-ink) / 0.75);
+}
+
+.bp-place__meta + .bp-place__meta {
+  margin-top: 0.15rem;
+}
+
+.bp-place__meta[hidden] {
+  display: none;
+}
+
+/* From the beacon, across the rest of the map and the gap, to the caption. */
+.bp-place__leader {
+  --bp-leader-from: calc(var(--bp-map-w) * var(--bp-home-x) + 10px);
+  position: absolute;
+  top: calc(var(--bp-map-h) * var(--bp-home-y));
+  left: var(--bp-leader-from);
+  width: calc(var(--bp-map-w) + var(--bp-place-gap) - var(--bp-leader-from) - 8px);
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--bp-accent) / 0.9), rgb(var(--bp-accent) / 0.25));
+  transform-origin: 0 50%;
+}
+
+/* ---------- Finished: dots, the beacon and the pulse ---------- */
+
+.bp-place__dots {
+  stroke: rgb(var(--bp-ink) / 0.3);
+}
+
+.bp-place__dots--lit {
+  stroke: rgb(var(--bp-ink));
+}
+
+/* Navy on light cyan needs a little more to read at the same weight. */
+html:not(.dark) .bp-place__dots {
+  stroke: rgb(var(--bp-ink) / 0.4);
+}
+
+/* Once the sheet renders, the continent spreads out from Sydney. Without
+   motion it is simply there. A clip on the box, not an SVG mask, so every
+   browser repaints it. */
+.bp-place__map {
+  clip-path: circle(150% at calc(var(--bp-home-x) * 100%) calc(var(--bp-home-y) * 100%));
+  transition: clip-path 1.6s cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+html.bp-motion .bp:not(.is-rendered) .bp-layer--finished .bp-place__map {
+  clip-path: circle(0% at calc(var(--bp-home-x) * 100%) calc(var(--bp-home-y) * 100%));
+  transition-duration: 0.3s;
+}
+
+/* Then a pulse leaves Sydney with the beacon's ring every cycle and lights
+   the dots as it crosses the continent: a ring-shaped mask over a bright copy
+   of the dots, its radius a registered property so it animates smoothly. */
+@property --bp-wave {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.bp-place__svg--lit {
+  --bp-wave-r: calc(var(--bp-wave) * var(--bp-reach) * var(--bp-map-w));
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: radial-gradient(
+    circle at calc(var(--bp-home-x) * 100%) calc(var(--bp-home-y) * 100%),
+    transparent calc(var(--bp-wave-r) - 3.5rem),
+    #000 calc(var(--bp-wave-r) - 0.5rem),
+    transparent var(--bp-wave-r)
+  );
+  mask-image: radial-gradient(
+    circle at calc(var(--bp-home-x) * 100%) calc(var(--bp-home-y) * 100%),
+    transparent calc(var(--bp-wave-r) - 3.5rem),
+    #000 calc(var(--bp-wave-r) - 0.5rem),
+    transparent var(--bp-wave-r)
+  );
+  animation: bp-place-wave var(--bp-pulse-cycle) cubic-bezier(0.3, 0.5, 0.4, 1) infinite;
+}
+
+@keyframes bp-place-wave {
+  0% {
+    --bp-wave: 0;
+    opacity: 1;
+  }
+  45% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    --bp-wave: 1;
+    opacity: 0;
+  }
+}
+
+.bp-place__pin {
+  position: absolute;
+  top: calc(var(--bp-home-y) * 100%);
+  left: calc(var(--bp-home-x) * 100%);
+}
+
+.bp-place__beacon,
+.bp-place__ring {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.bp-place__beacon {
+  top: -4px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  background: rgb(var(--bp-accent));
+  box-shadow:
+    0 0 0 2px hsl(var(--background)),
+    0 0 14px 3px rgb(var(--bp-accent) / 0.75);
+}
+
+.bp-place__ring {
+  top: -18px;
+  left: -18px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgb(var(--bp-accent));
+  opacity: 0;
+  animation: bp-place-ring var(--bp-pulse-cycle) cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+.bp-place__ring--late {
+  animation-delay: 0.3s;
+}
+
+@keyframes bp-place-ring {
+  0% {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+  28%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* The pulse waits for the render, so its first sweep follows the continent
+   spreading out. */
+html.bp-motion .bp:not(.is-rendered) :is(.bp-place__svg--lit, .bp-place__ring) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-place__svg--lit {
+    animation: none;
+    opacity: 0;
+  }
+
+  .bp-place__ring {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* ---------- Drawing: graticule and coast, plotted by the intro ---------- */
+
+.bp-place__graticule path {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.22);
+  stroke-width: var(--bp-stroke, 1);
+  stroke-dasharray: 1;
+}
+
+.bp-place__coast path {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.95);
+  stroke-width: var(--bp-stroke, 1.2);
+  stroke-linejoin: round;
+}
+
+.bp-layer--drawing .bp-place__leader {
+  background: rgb(var(--bp-ink) / 0.35);
+}

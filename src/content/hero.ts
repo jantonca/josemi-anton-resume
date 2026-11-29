@@ -11,4 +11,11 @@ export const heroContent: HeroContent = {
     url: 'https://www.rotorstudios.com/',
     role: 'building React and TypeScript applications for Toyota, Lexus and Nissan',
   },
+  location: {
+    city: 'Sydney',
+    country: 'Australia',
+    timeZone: 'Australia/Sydney',
+    latitude: -33.8688,
+    longitude: 151.2093,
+  },
 }

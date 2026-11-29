@@ -1,6 +1,8 @@
 // The opening. The sheet is set up (frame, rulers, grid, layout columns, type
-// guides), then a plotter traces the real outline of every letter in the name,
-// a compass draws the avatar's circle, and the specs are typed in.
+// guides, the map's graticule), then a plotter traces the real outline of
+// every letter in the name, a compass draws the avatar's circle, the pen plots
+// Australia's coast from Sydney round and back, and a target locks on home
+// while the specs are typed in.
 //
 // Every starting state is set explicitly up front and the timeline only uses
 // to() tweens. GSAP defers from()/fromTo() start values to the next frame and
@@ -9,7 +11,8 @@
 import { gsap } from '@/lib/motion/scroll'
 import type { Carriage } from './carriage'
 import type { Box, Compass, OverlayMarks } from './hero-overlay'
-import type { Point } from './plot-path'
+import type { Target } from './place-overlay'
+import type { Contour, Point } from './plot-path'
 
 export interface IntroParts {
   stage: HTMLElement
@@ -30,6 +33,8 @@ export const DRAWN = 'drawn'
 
 /** Time the pen spends drawing the whole name, whatever its size. */
 const PLOT_SECONDS = 1.4
+/** Time the pen spends drawing the coast and islands, whatever their size. */
+const COAST_SECONDS = 1.2
 /** Pen-up move between two outlines. */
 const TRAVEL = 0.04
 
@@ -62,6 +67,7 @@ export function buildIntro(p: IntroParts, marks: OverlayMarks, carriage: Carriag
     )
     .to(p.columns, { scaleY: 1, duration: 0.9, stagger: 0.035, ease: 'expo.out' }, 0.35)
     .to(marks.guides, { scaleX: 1, duration: 1, stagger: 0.06, ease: 'expo.out' }, 0.5)
+    .to(marks.place?.graticule ?? [], { strokeDashoffset: 0, duration: 1.2, stagger: 0.05, ease: 'power2.inOut' }, 0.6)
     .to(p.texts, { backgroundSize: '100% 36%', duration: 0.8, stagger: 0.08, ease: 'power2.out' }, 1.1)
 
   // The carriage starts at the sheet's origin and the pen does the rest.
@@ -72,11 +78,20 @@ export function buildIntro(p: IntroParts, marks: OverlayMarks, carriage: Carriag
     move()
   }, undefined, 0.5)
 
-  const plotted = addPlot(tl, marks, pen, move, 0.6)
+  const plotted = addPlot(
+    tl,
+    marks.glyphs.map((glyph) => glyph.contours),
+    PLOT_SECONDS,
+    { pen, move, at: 0.6 },
+    (index, time) => tl.to(marks.glyphMarks[index], { opacity: 1, duration: 0.3 }, time)
+  )
   tl.to(marks.centres, { scale: 1, duration: 0.9, stagger: 0.08, ease: 'expo.out' }, plotted - 0.1)
-  const drawn = addCompass(tl, marks.compass, pen, move, plotted)
+  const circled = addCompass(tl, marks.compass, pen, move, plotted)
+  const place = marks.place
+  const mapped = place ? addPlot(tl, [place.coast], COAST_SECONDS, { pen, move, at: circled }) : circled
+  const drawn = place ? addTarget(tl, place.target, place.leader, pen, move, mapped) : mapped
 
-  tl.to(p.avatarPaths, { strokeDashoffset: 0, duration: 0.7, stagger: { amount: 0.5 }, ease: 'power2.inOut' }, drawn - 0.45)
+  tl.to(p.avatarPaths, { strokeDashoffset: 0, duration: 0.7, stagger: { amount: 0.5 }, ease: 'power2.inOut' }, circled - 0.45)
     .to(marks.strokes, { strokeDashoffset: 0, duration: 0.8, stagger: 0.05, ease: 'power2.inOut' }, plotted)
   typeLabels(tl, marks.labels, plotted + 0.1)
   tl.addLabel(DRAWN, drawn)
@@ -112,21 +127,43 @@ function hideForIntro(p: IntroParts, marks: OverlayMarks) {
   gsap.set([...p.avatarPaths, ...marks.strokes], { strokeDashoffset: 1 })
   gsap.set(marks.labels, { opacity: 0 })
   gsap.set(p.cueInner, { opacity: 0, y: 8 })
+  if (marks.place) {
+    const { coast, graticule, target, leader } = marks.place
+    coast.forEach((contour) => gsap.set(contour.path, { strokeDashoffset: contour.length + 2 }))
+    gsap.set([...graticule, ...target.hairs], { strokeDashoffset: 1 })
+    gsap.set(target.reticle, { opacity: 0, scale: 2.4, rotate: -45, transformOrigin: '50% 50%' })
+    gsap.set(target.labels, { opacity: 0 })
+    if (leader) gsap.set(leader, { scaleX: 0 })
+  }
 }
 
-/** Traces every outline in turn at one pen speed, with pen-up moves between them. */
-function addPlot(tl: gsap.core.Timeline, marks: OverlayMarks, pen: Point, move: Move, at: number): number {
-  const total = marks.glyphs.reduce(
-    (sum, glyph) => sum + glyph.contours.reduce((length, contour) => length + contour.pixels, 0),
-    0
-  )
+interface Pen {
+  pen: Point
+  move: Move
+  /** When the pen sets off. */
+  at: number
+}
+
+/**
+ * Traces each group of outlines in turn at one pen speed, so the whole set
+ * takes `seconds`, with pen-up moves between them. `afterGroup` runs when a
+ * group is finished. Returns when the pen lifts off the last one.
+ */
+function addPlot(
+  tl: gsap.core.Timeline,
+  groups: Contour[][],
+  seconds: number,
+  { pen, move, at }: Pen,
+  afterGroup?: (index: number, time: number) => void
+): number {
+  const total = groups.flat().reduce((length, contour) => length + contour.pixels, 0)
   if (!total) return at
 
-  const speed = total / PLOT_SECONDS
+  const speed = total / seconds
   let time = at
 
-  marks.glyphs.forEach((glyph, index) => {
-    glyph.contours.forEach((contour) => {
+  groups.forEach((contours, index) => {
+    contours.forEach((contour) => {
       const start = contour.at(0)
       const travel = time === at ? 0.35 : TRAVEL
       tl.to(pen, { x: start.x, y: start.y, duration: travel, ease: 'power2.inOut', onUpdate: move }, time)
@@ -150,7 +187,7 @@ function addPlot(tl: gsap.core.Timeline, marks: OverlayMarks, pen: Point, move: 
       )
       time += duration
     })
-    tl.to(marks.glyphMarks[index], { opacity: 1, duration: 0.3 }, time)
+    afterGroup?.(index, time)
   })
 
   return time
@@ -185,6 +222,23 @@ function addCompass(tl: gsap.core.Timeline, compass: Compass | null, pen: Point,
     )
 
   return at + 1.1
+}
+
+/** The pen returns home, the cross hairs run out to the frame and the reticle locks on. */
+function addTarget(
+  tl: gsap.core.Timeline,
+  target: Target,
+  leader: HTMLElement | null,
+  pen: Point,
+  move: Move,
+  at: number
+): number {
+  tl.to(pen, { x: target.x, y: target.y, duration: 0.3, ease: 'power3.inOut', onUpdate: move }, at)
+    .to(target.hairs, { strokeDashoffset: 0, duration: 0.6, ease: 'expo.out' }, at + 0.25)
+    .to(target.reticle, { opacity: 1, scale: 1, rotate: 0, duration: 0.55, ease: 'back.out(2.2)' }, at + 0.3)
+  if (leader) tl.to(leader, { scaleX: 1, duration: 0.6, ease: 'expo.out' }, at + 0.45)
+  typeLabels(tl, target.labels, at + 0.45)
+  return at + 0.7
 }
 
 /** Types each label in, one character at a time, in a quick cascade. */

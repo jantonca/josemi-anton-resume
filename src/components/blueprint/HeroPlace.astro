@@ -1,0 +1,132 @@
+---
+// Where I live, as the sheet's location plan. Finished, Australia is a field
+// of dots with a beacon on Sydney and a pulse that sweeps the continent from
+// it. The drawing copy has the same geometry but plots the coast over a
+// graticule instead; the overlay adds the target, scale and labels.
+import { heroContent } from '@/content/hero'
+import { formatCoordinates, placeMap } from './australia-map'
+import './hero-place.css'
+
+interface Props {
+  drawing: boolean
+}
+
+const { drawing } = Astro.props
+const { location } = heroContent
+const map = placeMap(location)
+const coordinates = formatCoordinates(location)
+const view = `0 0 ${map.width} ${map.height}`
+
+// The beacon, the leader, the city line and the pulse's reach (as a share of
+// the map's width) are placed from these in CSS.
+const placeStyle = [
+  `--bp-place-ratio: ${(map.width / map.height).toFixed(4)}`,
+  `--bp-home-x: ${(map.home.x / map.width).toFixed(4)}`,
+  `--bp-home-y: ${(map.home.y / map.height).toFixed(4)}`,
+  `--bp-reach: ${((map.reach + map.dotPitch) / map.width).toFixed(4)}`,
+].join('; ')
+---
+
+<div
+  class='bp-place'
+  data-bp-part='place'
+  style={placeStyle}
+>
+  <div class='bp-place__map'>
+    {
+      drawing ? (
+        <svg
+          class='bp-place__svg'
+          viewBox={view}
+          aria-hidden='true'
+          focusable='false'
+          data-bp-map
+          data-units-per-km={map.unitsPerKm}
+          data-home={`${map.home.x} ${map.home.y}`}
+          data-home-name={location.city}
+          data-home-coordinates={coordinates}
+        >
+          <g class='bp-place__graticule'>
+            {map.graticule.map((line) => (
+              <path
+                d={line.d}
+                pathLength='1'
+                data-label={line.label}
+                data-edge={line.edge}
+                data-at={line.at}
+              />
+            ))}
+          </g>
+          <g class='bp-place__coast'>
+            {map.coast.map((d) => (
+              <path d={d} />
+            ))}
+          </g>
+        </svg>
+      ) : (
+        <>
+          <svg
+            class='bp-place__svg'
+            viewBox={view}
+            aria-hidden='true'
+            focusable='false'
+          >
+            <defs>
+              <path
+                id='bp-place-dots'
+                d={map.dots}
+                fill='none'
+                stroke-width={map.dotPitch * 0.45}
+                stroke-linecap='round'
+                stroke-dasharray={`0 ${map.dotPitch}`}
+              />
+            </defs>
+            <use
+              class='bp-place__dots'
+              href='#bp-place-dots'
+            />
+          </svg>
+          <svg
+            class='bp-place__svg bp-place__svg--lit'
+            viewBox={view}
+            aria-hidden='true'
+            focusable='false'
+          >
+            <use
+              class='bp-place__dots bp-place__dots--lit'
+              href='#bp-place-dots'
+            />
+          </svg>
+          <span
+            class='bp-place__pin'
+            aria-hidden='true'
+          >
+            <span class='bp-place__ring' />
+            <span class='bp-place__ring bp-place__ring--late' />
+            <span class='bp-place__beacon' />
+          </span>
+        </>
+      )
+    }
+  </div>
+
+  <span
+    class='bp-place__leader'
+    aria-hidden='true'></span>
+
+  <p class='bp-place__text'>
+    <span class='bp-place__eyebrow'><span class='bp-text'>Based in</span></span>
+    <span class='bp-place__city'><span class='bp-text'>{location.city}, {location.country}</span></span>
+    <span class='bp-place__meta'><span class='bp-text'>{coordinates}</span></span>
+    <span
+      class='bp-place__meta bp-place__meta--clock'
+      data-bp-clock={location.timeZone}
+      hidden><span class='bp-text'></span></span>
+  </p>
+</div>
+
+<script>
+  import { startClocks } from './place-clock'
+
+  startClocks()
+</script>

@@ -16,6 +16,15 @@ export interface HeroContent {
     url: string
     role: string
   }
+  /** Where I live: shown as the location plan on the blueprint hero. */
+  location: {
+    city: string
+    country: string
+    /** IANA time zone for the live local time. */
+    timeZone: string
+    latitude: number
+    longitude: number
+  }
 }
 
 export interface HeroProps {

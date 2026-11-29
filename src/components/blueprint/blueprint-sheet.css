@@ -66,13 +66,6 @@ html.bp-motion .bp-layer--drawing {
   will-change: transform;
 }
 
-/* A keyboard user reaching the hero link sees the finished sheet at once. */
-html.bp-force-render .bp-layer--drawing,
-html.bp-force-render .bp-scan,
-html.bp-force-render .bp-lens {
-  visibility: hidden;
-}
-
 /* The grainy afterimages the avatar leaves on its way to the header, drawn
    by script. They sit under the header. */
 .bp-blaze {
@@ -142,15 +135,9 @@ html.bp-force-render .bp-lens {
   color: hsl(var(--foreground) / 0.82);
 }
 
-.bp-desc {
+.bp-place {
   grid-row: 6;
-  max-width: 46ch;
-  margin: clamp(1.25rem, 3svh, 2rem) 0 0;
-  font-size: clamp(1rem, 1.05vw, 1.125rem);
-  font-weight: 300;
-  line-height: 1.65;
-  text-wrap: pretty;
-  color: hsl(var(--foreground) / 0.8);
+  margin-top: clamp(1.5rem, 4svh, 2.5rem);
 }
 
 .bp-avatar__art,
@@ -161,7 +148,7 @@ html.bp-force-render .bp-lens {
 }
 
 /* From tablets up the name runs across the whole sheet on one line, the
-   avatar sits on it, and the role and description share the row below. */
+   avatar sits on it, and the role and the location plan share the row below. */
 @media (min-width: 768px) {
   .bp-sheet__grid {
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -212,10 +199,13 @@ html.bp-force-render .bp-lens {
     font-size: clamp(1.5rem, 2.6vw, 3.25rem);
   }
 
-  .bp-desc {
+  .bp-place {
+    /* Tall enough to read on wide sheets, but never wider than about 40% of
+       its half of the sheet (cqi is the sheet grid's width), so the caption
+       keeps its room on tablets. */
+    --bp-map-h: min(clamp(9rem, 25svh, 19rem), 20cqi);
     grid-row: 4;
     grid-column: 7 / -1;
-    max-width: 52ch;
     margin-top: clamp(2rem, 6svh, 4.5rem);
   }
 }
