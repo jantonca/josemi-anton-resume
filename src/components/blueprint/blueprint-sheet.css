@@ -15,6 +15,10 @@
   /* The grain of the avatar's afterimages, and how strongly they show. */
   --bp-grain: 202 240 248;
   --bp-grain-strength: 0.35;
+  /* The stage a pinned sheet's drawings sit on: the page's own blue in
+     shadow at the edges and under a lamp in the middle, never another hue. */
+  --bp-desk: color-mix(in srgb, hsl(var(--background)) 58%, black);
+  --bp-lamp: color-mix(in srgb, hsl(var(--background)) 90%, black);
 }
 
 /* Grid paper: major squares ruled over minor ones. */
@@ -45,6 +49,8 @@ html:not(.dark) .sheet {
   --bp-link: 2 62 138;
   --bp-grain: 3 4 94;
   --bp-grain-strength: 0.3;
+  --bp-desk: color-mix(in srgb, hsl(var(--background)) 82%, rgb(var(--bp-ink)));
+  --bp-lamp: color-mix(in srgb, hsl(var(--background)) 70%, white);
 }
 
 html.bp-motion:not(.bp-ready) .bp {

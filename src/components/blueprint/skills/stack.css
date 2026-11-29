@@ -8,14 +8,12 @@
   --film-paper: color-mix(in srgb, hsl(var(--background)) 88%, rgb(var(--bp-ink)));
   --film-edge: rgb(var(--bp-ink) / 0.36);
   --film-mark: rgb(var(--bp-accent) / 0.85);
-  --stack-table: color-mix(in srgb, hsl(var(--background)) 55%, black);
-  --stack-lamp: color-mix(in srgb, hsl(var(--background)) 62%, rgb(var(--bp-accent)));
+  --stack-table: var(--bp-desk);
+  --stack-lamp: var(--bp-lamp);
 }
 
 html:not(.dark) .sheet--stack {
   --film-paper: color-mix(in srgb, hsl(var(--background)) 35%, white);
-  --stack-table: color-mix(in srgb, hsl(var(--background)) 80%, rgb(var(--bp-ink)));
-  --stack-lamp: color-mix(in srgb, hsl(var(--background)) 40%, white);
 }
 
 .stack__intro {

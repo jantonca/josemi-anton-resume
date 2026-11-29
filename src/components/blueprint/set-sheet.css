@@ -6,15 +6,13 @@
 
 .sheet--set {
   --set-paper: hsl(var(--background));
-  --set-desk: color-mix(in srgb, hsl(var(--background)) 58%, black);
-  --set-lamp: color-mix(in srgb, var(--set-desk) 84%, rgb(var(--bp-ink)));
+  --set-desk: var(--bp-desk);
+  --set-lamp: var(--bp-lamp);
   --set-shadow: rgb(0 0 12 / 0.6);
 }
 
 html:not(.dark) .sheet--set {
   --set-paper: color-mix(in srgb, hsl(var(--background)) 30%, white);
-  --set-desk: color-mix(in srgb, hsl(var(--background)) 82%, rgb(var(--bp-ink)));
-  --set-lamp: color-mix(in srgb, hsl(var(--background)) 70%, white);
   --set-shadow: rgb(3 4 94 / 0.3);
 }
 
