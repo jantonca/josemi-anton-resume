@@ -1,0 +1,208 @@
+---
+// Made Agency: a design built to the pixel. A page laid out in a browser at
+// one third scale, ruled in design pixels along the top and left, with the
+// redlines a developer builds to: container, margin, gutter, hero height and
+// the headline's type spec.
+import Plate from './Plate.astro'
+import { dimension } from './plate-marks'
+
+/** Plate units per design pixel: 1440 px across 480 units. */
+const PX = 1 / 3
+const FRAME = { x: 80, y: 64, w: 1440 * PX, h: 388 }
+const C = { x: 125, w: 1170 * PX }
+const CARD = { y: 258, h: 86, gutter: 30 * PX }
+const cardW = (C.w - CARD.gutter * 2) / 3
+const cards = [0, 1, 2].map((k) => C.x + k * (cardW + CARD.gutter))
+
+const topTicks = Array.from({ length: 49 }, (_, k) => {
+  const x = FRAME.x + k * 10
+  const tall = k % 10 === 0 ? 10 : k % 5 === 0 ? 7 : 4
+  return `M${x} 52V${52 - tall}`
+}).join('')
+const rulerLabels = [0, 300, 600, 900, 1200].map((px) => ({ px, x: FRAME.x + px * PX }))
+const sideTicks = Array.from({ length: 38 }, (_, k) => {
+  const y = FRAME.y + 18 + k * 10
+  const long = k % 10 === 0 ? 10 : k % 5 === 0 ? 7 : 4
+  return `M68 ${y}H${68 - long}`
+}).join('')
+
+const container = dimension([C.x, 116], [C.x + C.w, 116])
+const margin = dimension([FRAME.x, 300], [C.x, 300])
+const gutter = dimension([cards[0] + cardW, 352], [cards[1], 352], 3)
+const hero = dimension([574, 122], [574, 242])
+const lines = (x: number, y: number, widths: number[], step = 10) =>
+  widths.map((w, k) => `M${x} ${y + k * step}h${w}`).join('')
+---
+
+<Plate
+  id='layout'
+  label='A web page drawn in a browser at one third scale with pixel rulers and redlines: a 1170 pixel container, 135 pixel margins, 30 pixel gutters, a 360 pixel hero and the headline type spec.'
+>
+  <!-- Rulers in design pixels. -->
+  <path
+    class='pl-thin'
+    d={`M${FRAME.x} 52H${FRAME.x + FRAME.w}${topTicks}`}></path>
+  {
+    rulerLabels.map(({ px, x }) => (
+      <text
+        class='pl-label pl-label--small pl-label--soft'
+        x={x + 3}
+        y='38'
+      >
+        {px}
+      </text>
+    ))
+  }
+  <path
+    class='pl-thin'
+    d={`M68 ${FRAME.y + 18}V${FRAME.y + FRAME.h}${sideTicks}`}></path>
+
+  <!-- The browser and the page in it. -->
+  <rect
+    class='pl-body'
+    x={FRAME.x}
+    y={FRAME.y}
+    width={FRAME.w}
+    height={FRAME.h}
+    rx='3'></rect>
+  <path
+    class='pl-thin'
+    d={`M${FRAME.x} ${FRAME.y + 18}H${FRAME.x + FRAME.w}`}></path>
+  <circle
+    class='pl-thin'
+    cx='92'
+    cy='73'
+    r='2.5'></circle>
+  <circle
+    class='pl-thin'
+    cx='101'
+    cy='73'
+    r='2.5'></circle>
+  <circle
+    class='pl-thin'
+    cx='110'
+    cy='73'
+    r='2.5'></circle>
+  <rect
+    class='pl-thin'
+    x='180'
+    y='68'
+    width='200'
+    height='10'
+    rx='5'></rect>
+
+  <rect
+    class='pl-line'
+    x={C.x}
+    y='94'
+    width='40'
+    height='16'></rect>
+  <path
+    class='pl-thin'
+    d='M403 102h22M435 102h22M467 102h22M499 102h16'></path>
+
+  <rect
+    class='pl-line'
+    x={C.x}
+    y='122'
+    width={C.w}
+    height='120'></rect>
+  <path
+    class='pl-faint'
+    d={`M${C.x} 122L${C.x + C.w} 242M${C.x} 242L${C.x + C.w} 122`}></path>
+  <rect
+    class='pl-body'
+    x='138'
+    y='150'
+    width='212'
+    height='86'></rect>
+  <rect
+    class='pl-swatch'
+    x='148'
+    y='158'
+    width='190'
+    height='12'
+    style='--tone: 0.55'></rect>
+  <rect
+    class='pl-swatch'
+    x='148'
+    y='176'
+    width='136'
+    height='12'
+    style='--tone: 0.55'></rect>
+  <path
+    class='pl-thin'
+    d={lines(148, 200, [170, 150])}></path>
+  <rect
+    class='pl-accent'
+    x='148'
+    y='218'
+    width='60'
+    height='12'
+    rx='6'></rect>
+
+  {
+    cards.map((x) => (
+      <g>
+        <rect
+          class='pl-line'
+          x={x}
+          y={CARD.y}
+          width={cardW}
+          height='52'
+        />
+        <path
+          class='pl-faint'
+          d={`M${x} ${CARD.y}L${x + cardW} ${CARD.y + 52}M${x} ${CARD.y + 52}L${x + cardW} ${CARD.y}`}
+        />
+        <path
+          class='pl-thin'
+          d={lines(x, CARD.y + 64, [cardW * 0.8, cardW * 0.6])}
+        />
+      </g>
+    ))
+  }
+
+  <path
+    class='pl-thin'
+    d={lines(C.x, 374, [190, 190, 190, 120]) + lines(C.x + 200, 374, [190, 190, 160])}></path>
+  <path
+    class='pl-faint'
+    d={`M${C.x} 424H${C.x + C.w}`}></path>
+  <path
+    class='pl-thin'
+    d={`M${C.x} 438h40M${C.x + C.w - 120} 438h120`}></path>
+
+  <!-- Redlines. -->
+  <g>
+    <path
+      class='pl-accent'
+      d={container.d + margin.d + gutter.d + hero.d}></path>
+    <path
+      class='pl-accent pl-dotted'
+      d='M560 122H580M560 242H580'></path>
+    <text
+      class='pl-label pl-label--dim pl-label--accent'
+      x={container.mid.x}
+      y={container.mid.y + 3.5}>1170</text>
+    <text
+      class='pl-label pl-label--dim pl-label--accent'
+      x={margin.mid.x}
+      y={margin.mid.y + 3.5}>135</text>
+    <text
+      class='pl-label pl-label--small pl-label--accent pl-label--middle'
+      x={gutter.mid.x}
+      y={gutter.mid.y + 13}>30</text>
+    <text
+      class='pl-label pl-label--accent'
+      x='582'
+      y={hero.mid.y + 3.5}>360</text>
+    <path
+      class='pl-accent'
+      d='M338 164L392 140H470'></path>
+    <text
+      class='pl-label pl-label--accent'
+      x='396'
+      y='135'>h1 · 48/56</text>
+  </g>
+</Plate>

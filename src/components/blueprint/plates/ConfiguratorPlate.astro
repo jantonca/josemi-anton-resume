@@ -1,0 +1,299 @@
+---
+// Rotor Studios: a vehicle configurator. A crossover in side elevation on a
+// turntable orbit (the 360° showroom), its paint and wheel options called
+// out, and the three screens the configurators ship to.
+import Plate from './Plate.astro'
+import { dimension, headOf, poly, r1, type Pt } from './plate-marks'
+
+const GROUND = 330
+const WHEELS = [189, 446].map((x) => ({ x, y: GROUND - 34 }))
+const ORBIT = { cx: 320, cy: 322, rx: 296, ry: 54 }
+
+const onOrbit = (degrees: number, out = 0): Pt => {
+  const a = (degrees * Math.PI) / 180
+  return [ORBIT.cx + (ORBIT.rx + out) * Math.cos(a), ORBIT.cy + (ORBIT.ry + out * 0.2) * Math.sin(a)]
+}
+const ticks = Array.from({ length: 24 }, (_, k) => poly([onOrbit(k * 15), onOrbit(k * 15, k % 6 ? 6 : 12)]))
+
+// The arrow showing which way the turntable turns, along the near side.
+const turn = Array.from({ length: 9 }, (_, k) => onOrbit(62 + k * 4, -14))
+
+const spokes = (count: number, inner: number, outer: number, cx = 0, cy = 0) =>
+  Array.from({ length: count }, (_, k) => {
+    const a = (k * 2 * Math.PI) / count - Math.PI / 2
+    return `M${r1(cx + inner * Math.cos(a))} ${r1(cy + inner * Math.sin(a))}L${r1(cx + outer * Math.cos(a))} ${r1(cy + outer * Math.sin(a))}`
+  }).join('')
+
+const length = dimension([98, 146], [540, 146])
+const height = dimension([586, 167], [586, GROUND])
+const wheelbase = dimension([WHEELS[0].x, 346], [WHEELS[1].x, 346])
+
+const paint = [0.92, 0.6, 0.32, 0.12].map((tone, k) => ({ x: 368 + k * 22, tone }))
+const rims = [5, 6, 10].map((count, k) => ({ x: 70 + k * 36, count }))
+---
+
+<Plate
+  id='configurator'
+  label='A crossover drawn in side elevation on a 360° turntable, with its paint and wheel options called out, over the web, kiosk and tablet screens the configurators run on.'
+>
+  <!-- The turntable: the orbit the 360° camera travels, behind the car. -->
+  <ellipse
+    class='pl-thin'
+    cx={ORBIT.cx}
+    cy={ORBIT.cy}
+    rx={ORBIT.rx}
+    ry={ORBIT.ry}></ellipse>
+  <path
+    class='pl-thin'
+    d={ticks.join('')}></path>
+  <path
+    class='pl-accent'
+    d={poly(turn)}></path>
+  <path
+    class='pl-solid pl-solid--accent'
+    d={headOf(turn, 8)}></path>
+  <path
+    class='pl-faint'
+    d={`M40 ${GROUND}H600`}></path>
+
+  <!-- Camera on the orbit, looking at the car. -->
+  <path
+    class='pl-accent pl-dotted'
+    d='M70 352L104 300M70 352L250 264'></path>
+  <path
+    class='pl-glow'
+    d='M70 352L104 300L250 264Z'></path>
+  <rect
+    class='pl-body pl-accent'
+    x='56'
+    y='346'
+    width='20'
+    height='13'
+    rx='2'></rect>
+  <path
+    class='pl-accent'
+    d='M76 350L84 346V359L76 355'></path>
+  <text
+    class='pl-label pl-label--accent'
+    x='40'
+    y='380'>360° showroom</text>
+
+  <!-- Body. -->
+  <path
+    class='pl-body'
+    d='M104 312C99 300 96 282 98 268C99 259 104 254 114 251C160 244 200 239 232 235C254 214 280 188 304 178C360 168 430 167 476 173C502 181 520 196 530 213C537 232 540 252 540 278L538 312L487 312A44 44 0 1 0 405 312L230 312A44 44 0 1 0 148 312Z'
+  ></path>
+  <!-- Glass, pillars, roof rails. -->
+  <path
+    class='pl-line pl-fill'
+    d='M246 238C266 216 286 196 306 188L468 184C488 189 504 201 514 216L516 234Z'></path>
+  <path
+    class='pl-line pl-swatch'
+    d='M350 187L360 187L358 236L348 236Z'
+    style='--tone: 0.5'></path>
+  <path
+    class='pl-thin'
+    d='M444 185L450 235M322 174L330 169L452 167L460 172'></path>
+  <!-- Panels: doors, crease, rocker, handles, mirror, lamps. -->
+  <path
+    class='pl-thin'
+    d='M240 241L236 306M354 237L352 306M448 237C446 252 430 262 414 266M238 252C330 249 430 246 536 243M232 304L403 304'
+  ></path>
+  <path
+    class='pl-line'
+    d='M322 254H338M418 252H434'></path>
+  <path
+    class='pl-body'
+    d='M252 238L258 228L272 230L270 239Z'></path>
+  <path
+    class='pl-line pl-fill'
+    d='M100 264C112 258 126 255 140 254L136 262C124 264 110 266 100 268Z'></path>
+  <path
+    class='pl-line pl-fill'
+    d='M530 216L540 236L540 248L527 241Z'></path>
+  <path
+    class='pl-thin'
+    d='M106 296H132'></path>
+
+  <!-- Wheels: tyre, rim, spokes, the disc behind them, centre lines. -->
+  {
+    WHEELS.map(({ x, y }) => (
+      <g>
+        <circle
+          class='pl-body'
+          cx={x}
+          cy={y}
+          r='34'
+        />
+        <circle
+          class='pl-thin'
+          cx={x}
+          cy={y}
+          r='24'
+        />
+        <circle
+          class='pl-hidden'
+          cx={x}
+          cy={y}
+          r='17'
+        />
+        <path
+          class='pl-line'
+          d={spokes(5, 8, 23, x, y)}
+        />
+        <circle
+          class='pl-line pl-fill'
+          cx={x}
+          cy={y}
+          r='7'
+        />
+        <path
+          class='pl-centre'
+          d={`M${x - 46} ${y}H${x + 46}M${x} ${y - 46}V${y + 58}`}
+        />
+      </g>
+    ))
+  }
+
+  <!-- Dimensions: overall length, height, wheelbase. -->
+  <path
+    class='pl-faint'
+    d={`M98 262V140M540 272V140M546 167H592M546 ${GROUND}H592`}></path>
+  <path
+    class='pl-thin'
+    d={length.d + height.d + wheelbase.d}></path>
+  <text
+    class='pl-label pl-label--dim'
+    x={length.mid.x}
+    y={length.mid.y + 3.5}>L</text>
+  <text
+    class='pl-label pl-label--dim'
+    x={height.mid.x}
+    y={height.mid.y + 3.5}>H</text>
+  <text
+    class='pl-label pl-label--dim'
+    x={wheelbase.mid.x}
+    y={wheelbase.mid.y + 3.5}>WB</text>
+
+  <!-- Options: paint over the roof, wheels by the front wheel. -->
+  <text
+    class='pl-label pl-label--soft'
+    x='357'
+    y='62'>paint</text>
+  {
+    paint.map(({ x, tone }) => (
+      <circle
+        class='pl-line pl-swatch'
+        cx={x}
+        cy='84'
+        r='8'
+        style={`--tone: ${tone}`}
+      />
+    ))
+  }
+  <path
+    class='pl-thin'
+    d='M401 96L401 166'></path>
+  <circle
+    class='pl-solid'
+    cx='401'
+    cy='168'
+    r='2'></circle>
+
+  <text
+    class='pl-label pl-label--soft'
+    x='55'
+    y='62'>wheels</text>
+  {
+    rims.map(({ x, count }) => (
+      <g>
+        <circle
+          class='pl-line'
+          cx={x}
+          cy='84'
+          r='13'
+        />
+        <circle
+          class='pl-thin'
+          cx={x}
+          cy='84'
+          r='9'
+        />
+        <path
+          class='pl-thin'
+          d={spokes(count, 3, 9, x, 84)}
+        />
+      </g>
+    ))
+  }
+  <path
+    class='pl-thin'
+    d='M106 98L176 270'></path>
+  <circle
+    class='pl-solid'
+    cx='176'
+    cy='272'
+    r='2'></circle>
+
+  <!-- What it ships to. -->
+  <text
+    class='pl-label pl-label--big pl-label--accent'
+    x='40'
+    y='432'>40+ models</text>
+  <text
+    class='pl-label pl-label--soft'
+    x='40'
+    y='452'>toyota · lexus · nissan</text>
+  <g transform='translate(300 404)'>
+    <rect
+      class='pl-line'
+      x='0'
+      y='0'
+      width='78'
+      height='48'
+      rx='2'></rect>
+    <path
+      class='pl-thin'
+      d='M0 9H78M6 4.5H6.5M11 4.5H11.5M16 4.5H16.5'></path>
+    <text
+      class='pl-label pl-label--small pl-label--soft'
+      x='0'
+      y='66'>web</text>
+  </g>
+  <g transform='translate(410 396)'>
+    <rect
+      class='pl-line'
+      x='0'
+      y='0'
+      width='34'
+      height='50'
+      rx='2'></rect>
+    <path
+      class='pl-thin'
+      d='M17 50V60M7 60H27'></path>
+    <text
+      class='pl-label pl-label--small pl-label--soft'
+      x='0'
+      y='74'>kiosk</text>
+  </g>
+  <g transform='translate(476 408)'>
+    <rect
+      class='pl-line'
+      x='0'
+      y='0'
+      width='64'
+      height='44'
+      rx='5'></rect>
+    <rect
+      class='pl-thin'
+      x='5'
+      y='5'
+      width='54'
+      height='34'
+      rx='1'></rect>
+    <text
+      class='pl-label pl-label--small pl-label--soft'
+      x='0'
+      y='62'>tablet</text>
+  </g>
+</Plate>

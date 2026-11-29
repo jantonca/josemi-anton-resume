@@ -1,0 +1,247 @@
+---
+// The Intermedia Group: an article taken apart into its Gutenberg blocks, an
+// exploded isometric view with each block lifted off its slot on the page,
+// numbered against a parts list. The two custom blocks are inked in the
+// accent; the corner counts the installations they went into.
+import Plate from './Plate.astro'
+import { isometric, poly } from './plate-marks'
+
+const PAGE = { w: 150, l: 240 }
+const THICK = 5
+const view = isometric(300, 232)
+
+interface Block {
+  part: string
+  y1: number
+  y2: number
+  z: number
+  custom?: boolean
+}
+const BLOCKS: Block[] = [
+  { part: 'core/heading', y1: 14, y2: 36, z: 150 },
+  { part: 'core/image', y1: 46, y2: 116, z: 112 },
+  { part: 'core/paragraph', y1: 126, y2: 160, z: 78 },
+  { part: 'ad-slot', y1: 170, y2: 194, z: 48, custom: true },
+  { part: 'sponsored', y1: 204, y2: 228, z: 20, custom: true },
+]
+const X1 = 12
+const X2 = PAGE.w - 12
+
+const blocks = BLOCKS.map((block, index) => {
+  const { y1, y2, z } = block
+  const top = z
+  const under = z - THICK
+  const right = poly([view.at(X2, y1, top), view.at(X2, y1, under), view.at(X2, y2, under), view.at(X2, y2, top)])
+  const front = poly([view.at(X1, y2, top), view.at(X1, y2, under), view.at(X2, y2, under), view.at(X2, y2, top)])
+  const drops = [view.at(X1, y2, under), view.at(X2, y1, under)].map((p, k) =>
+    poly([p, view.at(k ? X2 : X1, k ? y1 : y2, 0)])
+  )
+  const [cx, cy] = view.at(X2, (y1 + y2) / 2, top)
+  return {
+    ...block,
+    no: index + 1,
+    plane: view.plane(z),
+    sides: `${right}Z${front}Z`,
+    drops: drops.join(''),
+    balloon: { x: cx + 34, y: cy - 10 },
+    leader: poly([
+      [cx + 2, cy - 1],
+      [cx + 25, cy - 7],
+    ]),
+  }
+})
+
+const pageSides = `${poly([view.at(PAGE.w, 0), view.at(PAGE.w, 0, -3), view.at(PAGE.w, PAGE.l, -3), view.at(PAGE.w, PAGE.l)])}Z${poly([view.at(0, PAGE.l), view.at(0, PAGE.l, -3), view.at(PAGE.w, PAGE.l, -3), view.at(PAGE.w, PAGE.l)])}Z`
+
+/** Forty installations and counting: a site per square. */
+const SITES = Array.from({ length: 40 }, (_, k) => ({ x: 24 + (k % 10) * 11, y: 404 + Math.floor(k / 10) * 9 }))
+---
+
+<Plate
+  id='blocks'
+  label='An exploded isometric drawing of an article page taken apart into five Gutenberg blocks: heading, image, paragraph, and the custom ad-slot and sponsored blocks, with a count of forty-plus sites they were built for.'
+>
+  <!-- The page, with an empty slot where each block sits. -->
+  <path
+    class='pl-body'
+    d={pageSides}></path>
+  <g transform={view.plane()}>
+    <rect
+      class='pl-body'
+      x='0'
+      y='0'
+      width={PAGE.w}
+      height={PAGE.l}></rect>
+    {
+      BLOCKS.map(({ y1, y2 }) => (
+        <rect
+          class='pl-hidden'
+          x={X1}
+          y={y1}
+          width={X2 - X1}
+          height={y2 - y1}
+        />
+      ))
+    }
+  </g>
+
+  <!-- The blocks, back to front, each lifted off its slot. -->
+  {
+    blocks.map((block) => (
+      <g>
+        <path
+          class='pl-hidden'
+          d={block.drops}
+        />
+        <path
+          class:list={['pl-body', block.custom && 'pl-accent']}
+          d={block.sides}
+        />
+        <g transform={block.plane}>
+          <rect
+            class:list={['pl-body', block.custom && 'pl-accent']}
+            x={X1}
+            y={block.y1}
+            width={X2 - X1}
+            height={block.y2 - block.y1}
+          />
+          {block.part === 'core/heading' && (
+            <>
+              <rect
+                class='pl-swatch'
+                x='20'
+                y='19'
+                width='96'
+                height='6'
+                style='--tone: 0.6'
+              />
+              <rect
+                class='pl-swatch'
+                x='20'
+                y='28'
+                width='62'
+                height='4'
+                style='--tone: 0.6'
+              />
+            </>
+          )}
+          {block.part === 'core/image' && (
+            <>
+              <rect
+                class='pl-thin'
+                x='20'
+                y='52'
+                width='110'
+                height='58'
+              />
+              <path
+                class='pl-faint'
+                d='M20 52L130 110M20 110L130 52'
+              />
+            </>
+          )}
+          {block.part === 'core/paragraph' && (
+            <path
+              class='pl-thin'
+              d='M20 133H130M20 140H130M20 147H130M20 154H96'
+            />
+          )}
+          {block.part === 'ad-slot' && (
+            <text
+              class='pl-label pl-label--accent pl-label--middle'
+              x='75'
+              y='186'
+            >
+              ad · 728×90
+            </text>
+          )}
+          {block.part === 'sponsored' && (
+            <>
+              <text
+                class='pl-label pl-label--small pl-label--accent'
+                x='20'
+                y='214'
+              >
+                sponsored
+              </text>
+              <path
+                class='pl-thin'
+                d='M20 220H120'
+              />
+            </>
+          )}
+        </g>
+        <path
+          class='pl-thin'
+          d={block.leader}
+        />
+        <circle
+          class:list={['pl-body', block.custom && 'pl-accent']}
+          cx={block.balloon.x}
+          cy={block.balloon.y}
+          r='9'
+        />
+        <text
+          class='pl-label pl-label--middle'
+          x={block.balloon.x}
+          y={block.balloon.y + 3.5}
+        >
+          {block.no}
+        </text>
+      </g>
+    ))
+  }
+
+  <!-- Parts list. -->
+  <text
+    class='pl-label pl-label--small pl-label--soft'
+    x='470'
+    y='52'>blocks</text>
+  <path
+    class='pl-faint'
+    d='M470 60H620'></path>
+  {
+    blocks.map((block, index) => (
+      <g>
+        <text
+          class='pl-label pl-label--small pl-label--soft'
+          x='470'
+          y={78 + index * 18}
+        >
+          {String(block.no).padStart(2, '0')}
+        </text>
+        <text
+          class:list={['pl-label', block.custom && 'pl-label--accent']}
+          x='494'
+          y={78 + index * 18}
+        >
+          {block.part}
+        </text>
+      </g>
+    ))
+  }
+  <path
+    class='pl-faint'
+    d='M470 164H620'></path>
+  <text
+    class='pl-label pl-label--small pl-label--accent'
+    x='470'
+    y='180'>custom · react · 2018</text>
+
+  <!-- The installations. -->
+  {
+    SITES.map(({ x, y }) => (
+      <rect
+        class='pl-thin'
+        x={x}
+        y={y}
+        width='8'
+        height='6'
+      />
+    ))
+  }
+  <text
+    class='pl-label pl-label--big pl-label--accent'
+    x='24'
+    y='462'>40+ sites</text>
+</Plate>

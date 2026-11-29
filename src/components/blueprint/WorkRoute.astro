@@ -1,0 +1,128 @@
+---
+// The Experience sheet's route: my working years as a line map along a time
+// axis. Jobs held one after another run along the main line; work that ran
+// alongside them has its own line under it, which the main line branches off.
+// Each job is a station; on desktop a target follows the plate on show.
+import { along, isoMonth, yearOf, type Month } from './work-dates'
+import './work-route.css'
+
+export interface RouteJob {
+  id: string
+  /** The plate's number, "01". */
+  no: string
+  company: string
+  from: Month
+  to: Month
+  alongside: boolean
+}
+
+interface Props {
+  jobs: RouteJob[]
+  now: Month
+}
+
+const { jobs, now } = Astro.props
+
+const firstYear = yearOf(Math.min(...jobs.map((job) => job.from)))
+const axisFrom = firstYear * 12
+// A little past now, so the line's end and its arrow have room.
+const axisTo = now + 4
+const at = (month: Month) => along(month, axisFrom, axisTo)
+const pct = (share: number) => `${(share * 100).toFixed(3)}%`
+
+const years = Array.from({ length: yearOf(now) - firstYear + 1 }, (_, k) => firstYear + k)
+const main = jobs.filter((job) => !job.alongside)
+// Main-line names alternate above and below the line so neighbours never meet.
+const above = new Set(main.filter((_, index) => index % 2 === 1).map((job) => job.id))
+const side = jobs.filter((job) => job.alongside)
+const mainFrom = Math.min(...main.map((job) => job.from))
+const sideFrom = side.length ? Math.min(...side.map((job) => job.from)) : mainFrom
+// The branch leaves the side line this many months before the main line starts.
+const BRANCH = 7
+---
+
+<nav
+  class='work-route'
+  aria-label='Jobs by year'
+  data-work-route
+>
+  <div
+    class='work-route__map'
+    aria-hidden='true'
+  >
+    {
+      years.map((year) => (
+        <span
+          class='work-route__year'
+          style={`left: ${pct(at(year * 12))}`}
+          data-year={year}
+        />
+      ))
+    }
+    <span
+      class='work-route__line work-route__line--main'
+      style={`left: ${pct(at(mainFrom))}; right: ${pct(1 - at(now))}`}></span>
+    {
+      side.length > 0 && (
+        <>
+          <span
+            class='work-route__line work-route__line--side'
+            style={`left: ${pct(at(sideFrom))}; right: ${pct(1 - at(now))}`}
+          />
+          <svg
+            class='work-route__branch'
+            style={`left: ${pct(at(mainFrom - BRANCH))}; width: ${pct(at(mainFrom) - at(mainFrom - BRANCH))}`}
+            viewBox='0 0 10 10'
+            preserveAspectRatio='none'
+            focusable='false'
+          >
+            <line
+              x1='0'
+              y1='10'
+              x2='10'
+              y2='0'
+            />
+          </svg>
+        </>
+      )
+    }
+    <span
+      class='work-route__now'
+      style={`left: ${pct(at(now))}`}>now</span>
+    <span
+      class='work-route__cursor'
+      data-route-cursor></span>
+  </div>
+
+  <ol class='work-route__stations'>
+    {
+      jobs.map((job) => (
+        <li
+          class:list={[
+            'work-route__station',
+            job.alongside && 'work-route__station--side',
+            above.has(job.id) && 'work-route__station--above',
+          ]}
+          style={`left: ${pct(at(job.from))}; --span: ${pct(at(job.to) - at(job.from))}`}
+          data-station
+          data-x={at(job.from).toFixed(5)}
+          data-row={job.alongside ? 1 : 0}
+        >
+          <a
+            class='work-route__link'
+            href={`#job-${job.id}`}
+          >
+            <span class='work-route__no'>{job.no}</span>
+            <span class='work-route__name'>{job.company}</span>
+            <time
+              class='sr-only'
+              datetime={isoMonth(job.from)}
+            >
+              {` from ${yearOf(job.from)}`}
+            </time>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>

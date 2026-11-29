@@ -1,186 +1,192 @@
 ---
-import NumberedHeading from './NumberedHeading.astro'
+// Where I've Worked, drawn as a set of plates along a route. Each job is a
+// plate, a drawing of what I built there beside its notes, in the order the
+// jobs began; the route under them maps the years. On desktop the sheet pins
+// and the scroll feeds the plates under a scan bar, which cuts each one in
+// over the last; elsewhere they stack and render as they come up the page.
+import Sheet from './blueprint/Sheet.astro'
+import WorkRoute from './blueprint/WorkRoute.astro'
+import BlocksPlate from './blueprint/plates/BlocksPlate.astro'
+import ConfiguratorPlate from './blueprint/plates/ConfiguratorPlate.astro'
+import LayoutPlate from './blueprint/plates/LayoutPlate.astro'
+import MigrationPlate from './blueprint/plates/MigrationPlate.astro'
+import PipelinePlate from './blueprint/plates/PipelinePlate.astro'
 import { jobsContent } from '@/content/jobs'
-import type { JobsContent } from '@/types/components'
+import { formatMonth, isoMonth, monthOf, parseMonth, tenure } from './blueprint/work-dates'
+import './blueprint/work-sheet.css'
 
-const jobs: JobsContent['jobs'] = jobsContent.jobs
-const initialActiveTab = 0
+/** Each job's drawing, by job id, and the caption under it. */
+const FIGURES: Record<string, { Drawing: typeof ConfiguratorPlate; title: string; note: string }> = {
+  bobelia: { Drawing: PipelinePlate, title: 'asset pipeline', note: 'avif · webp · r2' },
+  made: { Drawing: LayoutPlate, title: 'built to the design', note: 'scale 1:3' },
+  intermedia: { Drawing: BlocksPlate, title: 'blocks, exploded', note: 'isometric' },
+  pedestrian: { Drawing: MigrationPlate, title: 'platform migration', note: '7 publications' },
+  rotor: { Drawing: ConfiguratorPlate, title: 'vehicle configurator', note: '360° · 3 targets' },
+}
+
+const now = monthOf(new Date())
+const jobs = jobsContent.jobs
+  .map((job) => ({ ...job, from: parseMonth(job.start), to: job.end ? parseMonth(job.end) : now }))
+  .sort((a, b) => a.from - b.from)
+  .map((job, index) => {
+    const figure = FIGURES[job.id]
+    if (!figure) throw new Error(`No drawing for job "${job.id}"; add one to FIGURES in Experience.astro`)
+    return { ...job, no: String(index + 1).padStart(2, '0'), figure }
+  })
+const total = String(jobs.length).padStart(2, '0')
+
+/** Light streaks the scan bar trails, placed once so every build draws the same. */
+const STREAKS = Array.from({ length: 16 }, (_, k) => {
+  const unit = (n: number) => (Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1
+  const rand = (n: number) => Math.abs(unit(n))
+  return {
+    left: (rand(1) * 82).toFixed(1),
+    width: (6 + rand(2) * 22).toFixed(1),
+    lift: (2 + rand(3) * 54).toFixed(1),
+    strength: (0.35 + rand(4) * 0.65).toFixed(2),
+  }
+})
 ---
 
-<section
+<Sheet
   id='experience'
-  class='scroll-mt-16 py-8 lg:py-32'
+  number='02.'
+  title="Where I've Worked"
+  class='sheet--work sheet--pinned'
 >
-  <div class='container mx-auto px-4 max-w-[1200px]'>
-    <NumberedHeading
-      number='02.'
-      title="Where I've Worked"
+  <div
+    class='work'
+    data-work
+  >
+    <WorkRoute
+      jobs={jobs.map((job) => ({
+        id: job.id,
+        no: job.no,
+        company: job.company,
+        from: job.from,
+        to: job.to,
+        alongside: job.alongside === true,
+      }))}
+      now={now}
     />
 
-    <div class='flex flex-col md:grid md:grid-cols-[max-content_1fr] gap-4'>
-      {/* Tabs list */}
-      <div
-        role='tablist'
-        aria-label='Job experiences'
-        class='flex flex-wrap gap-4 md:flex-col md:border-b-0 md:border-l md:border-border'
-      >
+    <div
+      class='work__stage'
+      data-work-stage
+    >
+      <ol class='work__jobs'>
         {
-          jobs.map((job, index) => (
-            <button
-              role='tab'
-              aria-selected={index === initialActiveTab}
-              aria-controls={`panel-${index}`}
-              id={`tab-${index}`}
-              tabindex={index === initialActiveTab ? 0 : -1}
-              class:list={[
-                'experience-tab px-5 py-2 text-left font-mono text-lg relative transition-colors duration-300 border md:border-0',
-                index === initialActiveTab
-                  ? 'text-(--links) font-semibold text-lg bg-pacific border-pacific md:bg-transparent md:border-l-2 md:border-pacific'
-                  : 'text-muted-foreground border-border',
-                'md:hover:text-pacific md:hover:bg-pacific/5',
-              ]}
-              data-index={index}
+          jobs.map((job) => (
+            <li
+              class='work-job'
+              id={`job-${job.id}`}
+              data-work-job
             >
-              {job.company}
-            </button>
+              <figure class='work-job__figure'>
+                <job.figure.Drawing />
+                <figcaption
+                  class='sheet-caption'
+                  aria-hidden='true'
+                >
+                  <span>
+                    fig. {job.no} — {job.figure.title}
+                  </span>
+                  <span>{job.figure.note}</span>
+                </figcaption>
+              </figure>
+
+              <div class='work-job__copy'>
+                <p class='work-when'>
+                  <span
+                    class='work-when__no'
+                    aria-hidden='true'
+                  >
+                    {job.no} / {total}
+                  </span>
+                  <span>
+                    <time datetime={isoMonth(job.from)}>{formatMonth(job.from)}</time>
+                    {' — '}
+                    {job.end ? <time datetime={isoMonth(job.to)}>{formatMonth(job.to)}</time> : 'Present'}
+                  </span>
+                  <span class='work-when__span'>{tenure(job.from, job.to)}</span>
+                </p>
+                <h3
+                  class='work-company font-heading'
+                  data-wire
+                >
+                  {job.company}
+                </h3>
+                <p
+                  class='work-role'
+                  data-wire
+                >
+                  {job.title}
+                </p>
+                <ol class='work-notes'>
+                  {job.points.map((point, index) => (
+                    <li class='work-notes__item'>
+                      <span
+                        class='work-notes__no'
+                        aria-hidden='true'
+                      >
+                        {index + 1}
+                      </span>
+                      <span data-wire>{point}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </li>
           ))
         }
+      </ol>
+
+      <div
+        class='work-scan'
+        aria-hidden='true'
+        data-work-scan
+      >
+        <div class='work-scan__bar'>
+          {
+            STREAKS.map((streak) => (
+              <span
+                class='work-scan__streak'
+                style={`left: ${streak.left}%; width: ${streak.width}%; --lift: ${streak.lift}px; --strength: ${streak.strength}`}
+              />
+            ))
+          }
+          <span
+            class='work-scan__tag'
+            data-work-scan-tag></span>
+        </div>
       </div>
-
-      {/* Tab panels */}
-      {
-        jobs.map((job, index) => (
-          <div
-            role='tabpanel'
-            id={`panel-${index}`}
-            aria-labelledby={`tab-${index}`}
-            class:list={[
-              'experience-content',
-              index === initialActiveTab ? 'block' : 'hidden',
-            ]}
-            data-index={index}
-            tabindex='0'
-          >
-            <div class='mb-2'>
-              <h3 class='text-xl font-heading mb-2'>
-                <span>{job.title}</span>{' '}
-                <span class='text-pacific'>@ {job.company}</span>
-              </h3>
-              <p class='font-mono text-sm text-muted-foreground'>{job.date}</p>
-            </div>
-
-            <ul class='space-y-4'>
-              {job.points.map((point) => (
-                <li class="relative pl-6 before:content-['▹'] before:absolute before:left-0 before:text-pacific before:transition-colors before:duration-300">
-                  {point}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
     </div>
+
   </div>
-</section>
+
+  <!-- The hatching the plates fill their sections with. -->
+  <svg
+    class='plate-defs'
+    aria-hidden='true'
+    focusable='false'
+  >
+    <pattern
+      id='plate-hatch'
+      width='5'
+      height='5'
+      patternUnits='userSpaceOnUse'
+      patternTransform='rotate(45)'
+    >
+      <line
+        class='plate-hatch__line'
+        x1='0'
+        y1='0'
+        x2='0'
+        y2='5'></line>
+    </pattern>
+  </svg>
+</Sheet>
 
 <script>
-  // Script on the client side
-  const tabs = document.querySelectorAll<HTMLButtonElement>('[role="tab"]')
-  const panels = document.querySelectorAll('[role="tabpanel"]')
-  let activeTab = 0
-
-  function switchTab(oldIndex: number, newIndex: number) {
-    tabs[oldIndex].setAttribute('aria-selected', 'false')
-    tabs[oldIndex].setAttribute('tabindex', '-1')
-    tabs[oldIndex].classList.remove(
-      'text-(--links)',
-      'font-semibold',
-      'bg-pacific',
-      'border-pacific',
-      'md:bg-transparent',
-      'md:border-l-2',
-      'md:border-pacific'
-    )
-    tabs[oldIndex].classList.add('text-muted-foreground', 'border-border')
-
-    tabs[newIndex].setAttribute('aria-selected', 'true')
-    tabs[newIndex].setAttribute('tabindex', '0')
-    tabs[newIndex].classList.add(
-      'text-(--links)',
-      'font-semibold',
-      'bg-pacific',
-      'border-pacific',
-      'md:bg-transparent',
-      'md:border-l-2',
-      'md:border-pacific'
-    )
-    tabs[newIndex].classList.remove('text-muted-foreground', 'border-border')
-
-    panels[oldIndex].classList.add('hidden')
-    panels[oldIndex].classList.remove('block')
-
-    panels[newIndex].classList.remove('hidden')
-    panels[newIndex].classList.add('block')
-
-    activeTab = newIndex
-  }
-
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', (e) => {
-      const target = e.target as HTMLButtonElement
-      const newIndex = parseInt(target.getAttribute('data-index') || '0')
-      if (newIndex !== activeTab) {
-        switchTab(activeTab, newIndex)
-      }
-    })
-
-    tab.addEventListener('keydown', (e: KeyboardEvent) => {
-      const key = e.key
-
-      let newIndex = activeTab
-
-      if (key === 'ArrowLeft' || key === 'ArrowUp') {
-        newIndex = activeTab === 0 ? tabs.length - 1 : activeTab - 1
-        e.preventDefault()
-      } else if (key === 'ArrowRight' || key === 'ArrowDown') {
-        newIndex = activeTab === tabs.length - 1 ? 0 : activeTab + 1
-        e.preventDefault()
-      }
-
-      if (newIndex !== activeTab) {
-        switchTab(activeTab, newIndex)
-        ;(tabs[newIndex] as HTMLButtonElement).focus()
-      }
-    })
-  })
+  import './blueprint/work-motion'
 </script>
-
-<style>
-  :root {
-    --transition-duration: 300ms;
-    --transition-timing: ease;
-  }
-
-  .experience-content {
-    transition: opacity var(--transition-duration) var(--transition-timing);
-  }
-
-  .experience-content.hidden {
-    opacity: 0;
-  }
-
-  .experience-content.block {
-    opacity: 1;
-  }
-
-  .experience-tab:focus-visible {
-    outline: 2px solid #00b4d8;
-    outline-offset: 2px;
-  }
-
-  /* Content still accessible when hidden */
-  .experience-content.hidden {
-    opacity: 0;
-    display: none;
-  }
-</style>

@@ -1,0 +1,180 @@
+---
+// Pedestrian Group: seven publications moved off one EC2 multisite onto
+// WordPress VIP, drawn as a wiring harness: each site a line from a port on
+// the old rack, gathered through one clamp, out to a port on the new one.
+// Under it, the themes they left for Gutenberg and React blocks.
+import Plate from './Plate.astro'
+import { headOf, poly, type Pt } from './plate-marks'
+
+const SITES = ['pedestrian.tv', 'lifehacker', 'gizmodo', 'kotaku', 'business insider au', 'refinery29', 'vice']
+const PORT_Y = (i: number) => 132 + i * 34
+const BUNDLE_Y = (i: number) => 204 + i * 10
+const OLD = { x: 156, w: 52 }
+const NEW = { x: 552, w: 52 }
+const TOP = PORT_Y(0) - 17
+const BOTTOM = PORT_Y(SITES.length - 1) + 17
+
+const traces = SITES.map((name, i) => {
+  const y = PORT_Y(i)
+  const b = BUNDLE_Y(i)
+  const rise = Math.abs(y - b)
+  const outX = OLD.x + OLD.w
+  const inX = NEW.x
+  const points: Pt[] = [
+    [outX, y],
+    [232, y],
+    [232 + rise, b],
+    [512 - rise, b],
+    [512, y],
+    [inX - 1, y],
+  ]
+  return { name, y, d: poly(points), head: headOf(points, 7) }
+})
+
+const units = (x: number, w: number) =>
+  SITES.slice(1)
+    .map((_, i) => `M${x} ${PORT_Y(i) + 17}h${w}`)
+    .join('')
+---
+
+<Plate
+  id='migration'
+  label='A wiring diagram of seven publications, Pedestrian.TV, Lifehacker, Gizmodo, Kotaku, Business Insider AU, Refinery29 and Vice, each a line running from an AWS EC2 multisite through one clamp to WordPress VIP, over a sketch of a classic theme becoming Gutenberg React blocks.'
+>
+  <!-- The old rack and the new. -->
+  {
+    [
+      { rack: OLD, title: 'aws ec2', sub: 'multisite' },
+      { rack: NEW, title: 'wordpress vip', sub: 'managed' },
+    ].map(({ rack, title, sub }) => (
+      <g>
+        <text
+          class='pl-label pl-label--middle'
+          x={rack.x + rack.w / 2}
+          y={TOP - 14}
+        >
+          {title}
+        </text>
+        <rect
+          class='pl-body'
+          x={rack.x}
+          y={TOP}
+          width={rack.w}
+          height={BOTTOM - TOP}
+        />
+        <path
+          class='pl-thin'
+          d={units(rack.x, rack.w)}
+        />
+        <text
+          class='pl-label pl-label--small pl-label--soft pl-label--middle'
+          x={rack.x + rack.w / 2}
+          y={BOTTOM + 18}
+        >
+          {sub}
+        </text>
+      </g>
+    ))
+  }
+  <path
+    class='pl-faint'
+    d={`M${OLD.x + 10} ${TOP}V${BOTTOM}M${NEW.x + NEW.w - 10} ${TOP}V${BOTTOM}`}></path>
+
+  <!-- The sites, port to port. -->
+  {
+    traces.map(({ name, y, d, head }) => (
+      <g>
+        <text
+          class='pl-label pl-label--end'
+          x={OLD.x - 8}
+          y={y + 3.5}
+        >
+          {name}
+        </text>
+        <path
+          class='pl-line'
+          d={d}
+        />
+        <path
+          class='pl-solid'
+          d={head}
+        />
+        <circle
+          class='pl-body'
+          cx={OLD.x + OLD.w}
+          cy={y}
+          r='3'
+        />
+      </g>
+    ))
+  }
+
+  <!-- One clamp gathers them: the move. -->
+  <rect
+    class='pl-body pl-accent'
+    x='356'
+    y={BUNDLE_Y(0) - 10}
+    width='34'
+    height={BUNDLE_Y(SITES.length - 1) - BUNDLE_Y(0) + 20}
+    rx='3'></rect>
+  <path
+    class='pl-accent'
+    d={`M373 ${BUNDLE_Y(0) - 10}V${BUNDLE_Y(0) - 24}`}></path>
+  <text
+    class='pl-label pl-label--accent pl-label--middle'
+    x='373'
+    y={BUNDLE_Y(0) - 30}>migrate · 7 sites</text>
+
+  <!-- Under it: themes to blocks. -->
+  <rect
+    class='pl-line'
+    x='236'
+    y='392'
+    width='50'
+    height='62'></rect>
+  <path
+    class='pl-thin'
+    d='M244 402h34M244 412h26M244 422h34M244 432h20M244 442h30'></path>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle'
+    x='261'
+    y='472'>theme</text>
+  <path
+    class='pl-accent'
+    d='M300 423H380'></path>
+  <path
+    class='pl-solid pl-solid--accent'
+    d={headOf(
+      [
+        [300, 423],
+        [386, 423],
+      ],
+      8
+    )}></path>
+  <rect
+    class='pl-accent'
+    x='398'
+    y='392'
+    width='72'
+    height='16'></rect>
+  <rect
+    class='pl-line'
+    x='398'
+    y='414'
+    width='72'
+    height='18'></rect>
+  <rect
+    class='pl-line'
+    x='398'
+    y='438'
+    width='72'
+    height='16'></rect>
+  <text
+    class='pl-label pl-label--small pl-label--accent'
+    x='404'
+    y='403'>react</text>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle'
+    x='434'
+    y='472'>gutenberg</text>
+</Plate>

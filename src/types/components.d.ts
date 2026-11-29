@@ -72,10 +72,17 @@ export interface AboutContent {
 }
 
 export interface JobContent {
+  /** Short slug, used for the job's anchor and to pick its drawing. */
+  id: string
   company: string
   title: string
   url: string
-  date: string
+  /** First month, as YYYY-MM. */
+  start: string
+  /** Last month, as YYYY-MM; absent while the job is current. */
+  end?: string
+  /** Ran alongside the other jobs rather than between them, as freelance work does. */
+  alongside?: boolean
   points: string[]
 }
 

@@ -1,0 +1,41 @@
+---
+// One job's drawing, on a 640 × 480 plate. The inked drawing is the slot; a
+// second layer re-uses its lines in pencil, faint and dashed, as the plate
+// looked before it was inked. Script splits the two like any other block
+// (split.ts); without it only the ink shows.
+import './plates.css'
+
+interface Props {
+  /** Unique on the page: names the drawing so the pencil layer can re-use it. */
+  id: string
+  /** What the drawing shows, for assistive tech. */
+  label: string
+}
+
+const { id, label } = Astro.props
+const art = `plate-art-${id}`
+---
+
+<div
+  class='plate'
+  role='img'
+  aria-label={label}
+  data-plate
+>
+  <svg
+    class='plate__layer split-ink'
+    viewBox='0 0 640 480'
+    aria-hidden='true'
+    focusable='false'
+  >
+    <g id={art}><slot /></g>
+  </svg>
+  <svg
+    class='plate__layer plate__pencil split-wire'
+    viewBox='0 0 640 480'
+    aria-hidden='true'
+    focusable='false'
+  >
+    <use href={`#${art}`}></use>
+  </svg>
+</div>
