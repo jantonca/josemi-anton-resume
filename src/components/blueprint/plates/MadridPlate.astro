@@ -1,0 +1,225 @@
+---
+// The Shortest History of Madrid: the city measured from Kilómetro Cero in
+// the Puerta del Sol. The six radial roads leave it towards the cities they
+// reach, and the site's seven stops lie on a route across the city, each at
+// its true bearing from Km 0 and at the square root of its distance, so the
+// centre has room. In motion, a walker takes the route stop by stop while
+// the roads pulse outwards (madrid-motion.ts).
+import Plate from './Plate.astro'
+import { headOf, poly, r1, type Pt } from './plate-marks'
+
+const KM0 = { lat: 40.4167, lng: -3.7038 }
+const CENTRE: Pt = [330, 214]
+/** Plate units for the square root of a kilometre. */
+const ROOT_KM = 76
+const EDGE = { left: 20, top: 18, right: 620, bottom: 462 }
+
+/** Where a place lies from Km 0: true bearing, square-root distance. */
+const project = (lat: number, lng: number): Pt => {
+  const dx = (lng - KM0.lng) * 111.32 * Math.cos((KM0.lat * Math.PI) / 180)
+  const dy = (lat - KM0.lat) * 110.57
+  const km = Math.hypot(dx, dy)
+  const scale = km ? (ROOT_KM * Math.sqrt(km)) / km : 0
+  return [r1(CENTRE[0] + dx * scale), r1(CENTRE[1] - dy * scale)]
+}
+
+/** The bearing from Km 0 to a far city, in degrees clockwise from north. */
+const bearing = (lat: number, lng: number) => {
+  const mid = (((lat + KM0.lat) / 2) * Math.PI) / 180
+  return r1(((Math.atan2((lng - KM0.lng) * Math.cos(mid), lat - KM0.lat) * 180) / Math.PI + 360) % 360)
+}
+
+/** From the centre along `degrees` to the edge of the plate. */
+const toEdge = (degrees: number): Pt => {
+  const a = (degrees * Math.PI) / 180
+  const [dx, dy] = [Math.sin(a), -Math.cos(a)]
+  const reach = Math.min(
+    dx > 0 ? (EDGE.right - CENTRE[0]) / dx : dx < 0 ? (EDGE.left - CENTRE[0]) / dx : Infinity,
+    dy > 0 ? (EDGE.bottom - CENTRE[1]) / dy : dy < 0 ? (EDGE.top - CENTRE[1]) / dy : Infinity
+  )
+  return [r1(CENTRE[0] + dx * reach), r1(CENTRE[1] + dy * reach)]
+}
+
+// The radial motorways, A-1 to A-6, and where each label sits.
+const roads = [
+  { id: 'A-1', city: 'Burgos', lat: 42.3439, lng: -3.6969, label: [338, 32], anchor: 'start' },
+  { id: 'A-2', city: 'Barcelona', lat: 41.3851, lng: 2.1734, label: [614, 140], anchor: 'end' },
+  { id: 'A-3', city: 'Valencia', lat: 39.4699, lng: -0.3763, label: [614, 340], anchor: 'end' },
+  { id: 'A-4', city: 'Cádiz', lat: 36.5271, lng: -6.2886, label: [212, 456], anchor: 'start' },
+  { id: 'A-5', city: 'Badajoz', lat: 38.8794, lng: -6.9706, label: [28, 422], anchor: 'start' },
+  { id: 'A-6', city: 'A Coruña', lat: 43.3623, lng: -8.4115, label: [92, 34], anchor: 'end' },
+].map((road) => {
+  const degrees = bearing(road.lat, road.lng)
+  return { ...road, degrees, end: toEdge(degrees) }
+})
+
+// The site's seven stops, in route order, and where each number sits.
+const stops = [
+  { lat: 40.4231, lng: -3.7128, label: [282, 156], anchor: 'start' },
+  { lat: 40.4084, lng: -3.701, label: [358, 292], anchor: 'start' },
+  { lat: 40.3783, lng: -3.7479, label: [218, 366], anchor: 'start' },
+  { lat: 40.381, lng: -3.7549, label: [184, 336], anchor: 'end' },
+  { lat: 40.4136, lng: -3.6821, label: [440, 225], anchor: 'start' },
+  { lat: 40.4167, lng: -3.7136, label: [250, 211], anchor: 'end' },
+  { lat: 40.4143, lng: -3.7111, label: [262, 248], anchor: 'end' },
+].map((stop, k) => ({ ...stop, no: String(k + 1).padStart(2, '0'), at: project(stop.lat, stop.lng) }))
+
+/** The route as one smooth leg per pair of stops (Catmull-Rom through them). */
+const legs = stops.slice(0, -1).map((_, k) => {
+  const p = (j: number) => stops[Math.max(0, Math.min(stops.length - 1, j))].at
+  const [a, b, c, d] = [p(k - 1), p(k), p(k + 1), p(k + 2)]
+  const c1: Pt = [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6]
+  const c2: Pt = [c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6]
+  return `M${b[0]} ${b[1]}C${r1(c1[0])} ${r1(c1[1])} ${r1(c2[0])} ${r1(c2[1])} ${c[0]} ${c[1]}`
+})
+
+// Rings at whole kilometres, labelled to the south-east where nothing else is.
+const rings = [1, 2, 4, 6].map((km) => {
+  const r = r1(ROOT_KM * Math.sqrt(km))
+  return { km, r, label: [r1(CENTRE[0] + r * 0.707), r1(CENTRE[1] + r * 0.707)] }
+})
+
+const north: Pt[] = [
+  [52, 92],
+  [52, 54],
+]
+---
+
+<Plate
+  id='madrid'
+  label='A plan of Madrid measured from Kilómetro Cero in the Puerta del Sol: the six radial roads leaving it, and a route across the city through seven numbered stops.'
+>
+  <!-- Distance rings, a kilometre and more out from Km 0. -->
+  {
+    rings.map(({ km, r, label }) => (
+      <>
+        <circle
+          class='pl-faint pl-dotted'
+          cx={CENTRE[0]}
+          cy={CENTRE[1]}
+          r={r}
+        />
+        <text
+          class='pl-label pl-label--soft pl-label--small pl-label--dim'
+          x={label[0]}
+          y={label[1] + 3}
+        >
+          {km} km
+        </text>
+      </>
+    ))
+  }
+
+  <!-- The radial roads, and their pulses. -->
+  <g data-roads={roads.map(({ degrees }) => degrees).join(' ')}>
+    {
+      roads.map(({ id, city, end, label, anchor }) => (
+        <>
+          <path
+            class='pl-line'
+            d={poly([CENTRE, end])}
+          />
+          <path
+            class='pl-accent'
+            d={poly([CENTRE, end])}
+            data-road-pulse
+          />
+          <text
+            class:list={['pl-label pl-label--small', anchor === 'end' && 'pl-label--end']}
+            x={label[0]}
+            y={label[1]}
+          >
+            {id} {city}
+          </text>
+        </>
+      ))
+    }
+  </g>
+
+  <!-- The route through the stops. -->
+  {
+    legs.map((d) => (
+      <path
+        class='pl-accent pl-dotted'
+        d={d}
+        data-leg
+      />
+    ))
+  }
+  {
+    stops.map(({ at, no, label, anchor }) => (
+      <>
+        <circle
+          class='pl-body'
+          cx={at[0]}
+          cy={at[1]}
+          r='5'
+          data-stop
+        />
+        <text
+          class:list={['pl-label pl-label--small', anchor === 'end' && 'pl-label--end']}
+          x={label[0]}
+          y={label[1]}
+          data-stop-no
+        >
+          {no}
+        </text>
+      </>
+    ))
+  }
+  <circle
+    class='pl-solid pl-solid--accent'
+    cx={stops[0].at[0]}
+    cy={stops[0].at[1]}
+    r='4.5'
+    data-walker></circle>
+
+  <!-- Km 0: the plaque's rings. -->
+  <g
+    data-origin={CENTRE.join(' ')}
+    data-root-km={ROOT_KM}
+  >
+    <circle
+      class='pl-body'
+      cx={CENTRE[0]}
+      cy={CENTRE[1]}
+      r='15'></circle>
+    <circle
+      class='pl-line'
+      cx={CENTRE[0]}
+      cy={CENTRE[1]}
+      r='10'></circle>
+    <circle
+      class='pl-solid pl-solid--accent'
+      cx={CENTRE[0]}
+      cy={CENTRE[1]}
+      r='5'></circle>
+  </g>
+  <path
+    class='pl-thin'
+    d={poly([
+      [341, 203],
+      [436, 124],
+      [444, 124],
+    ])}></path>
+  <text
+    class='pl-label pl-label--accent pl-label--small'
+    x='448'
+    y='127'>km 0 · puerta del sol</text>
+
+  <!-- North, and the scale. -->
+  <path
+    class='pl-line'
+    d={poly(north)}></path>
+  <path
+    class='pl-solid'
+    d={headOf(north, 9)}></path>
+  <text
+    class='pl-label pl-label--middle'
+    x='52'
+    y='108'>N</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='26'
+    y='452'>scale: √ km from km 0</text>
+</Plate>

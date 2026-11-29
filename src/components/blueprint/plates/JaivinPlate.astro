@@ -1,0 +1,163 @@
+---
+// Linda Jaivin's site: an author's open book, drawn in plan from above, its
+// type measured, over a shelf of her books. In motion, the pages turn and the
+// folios count on, and a book is taken from the shelf (jaivin-motion.ts).
+import Plate from './Plate.astro'
+import { dimension, r1 } from './plate-marks'
+
+const SPINE = 320
+const PAGE = { width: 210, top: 74, bottom: 334 }
+const TEXT = { inset: 28, gap: 24, first: 98, leading: 12.5, rows: 18 }
+
+/** One page's outline: its top and foot sag a little into the gutter. `side` is -1 for the left page. */
+const pageOutline = (side: number) => {
+  const edge = SPINE + side * PAGE.width
+  const near = (share: number) => r1(SPINE + side * PAGE.width * share)
+  return `M${edge} ${PAGE.top - 10}C${near(0.55)} ${PAGE.top - 16} ${near(0.15)} ${PAGE.top - 12} ${SPINE} ${PAGE.top}V${PAGE.bottom}C${near(0.15)} ${PAGE.bottom - 14} ${near(0.55)} ${PAGE.bottom - 10} ${edge} ${PAGE.bottom - 6}Z`
+}
+
+/** A page of text lines, paragraphs ending short; `side` is -1 for the left page. */
+const pageText = (side: number) => {
+  const [a, b] = side < 0 ? [SPINE - PAGE.width + TEXT.inset, SPINE - TEXT.gap] : [SPINE + TEXT.gap, SPINE + PAGE.width - TEXT.inset]
+  return Array.from({ length: TEXT.rows }, (_, k) => {
+    const y = r1(TEXT.first + k * TEXT.leading)
+    const end = k % 6 === 5 ? a + (b - a) * 0.45 : k % 6 === 0 && k ? null : b
+    const start = k % 6 === 0 && k ? null : a + (k % 6 === 1 && k > 1 ? 14 : 0)
+    return start === null || end === null ? '' : `M${r1(start)} ${y}H${r1(end)}`
+  }).join('')
+}
+
+/** The block of page edges along each outer side. */
+const edges = [-1, 1]
+  .map((side) =>
+    [3, 6, 9]
+      .map((step) => {
+        const x = SPINE + side * (PAGE.width + step)
+        return `M${x} ${PAGE.top - 10 + step}V${PAGE.bottom - 6 - step * 0.5}`
+      })
+      .join('')
+  )
+  .join('')
+
+const measure = dimension([SPINE + TEXT.gap, 40], [SPINE + PAGE.width - TEXT.inset, 40])
+
+// Books on the shelf, worked out once so every build draws the same.
+const SHELF = 450
+const books = Array.from({ length: 15 }, (_, k) => {
+  const unit = (n: number) => Math.abs((Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1)
+  return { width: r1(11 + unit(1) * 9), height: r1(46 + unit(2) * 22), band: r1(8 + unit(3) * 10) }
+})
+let x = 104
+const shelf = books.map((book) => {
+  const placed = { ...book, x }
+  x += book.width + 1.5
+  return placed
+})
+const PICKED = 9
+---
+
+<Plate
+  id='jaivin'
+  label='An open book drawn in plan from above, its type measured, over a shelf of books.'
+>
+  <!-- The cover boards under the pages. -->
+  <rect
+    class='pl-thin'
+    x={SPINE - PAGE.width - 16}
+    y={PAGE.top - 20}
+    width={(PAGE.width + 16) * 2}
+    height={PAGE.bottom - PAGE.top + 30}
+    rx='5'></rect>
+
+  <!-- The two pages, their edges and the gutter. -->
+  <path
+    class='pl-body'
+    d={pageOutline(-1)}></path>
+  <path
+    class='pl-body'
+    d={pageOutline(1)}></path>
+  <path
+    class='pl-thin'
+    d={edges}></path>
+  <path
+    class='pl-centre'
+    d={`M${SPINE} ${PAGE.top - 30}V${PAGE.bottom + 18}`}></path>
+  <path
+    class='pl-thin'
+    d={pageText(-1)}></path>
+  <path
+    class='pl-thin'
+    d={pageText(1)}></path>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x={SPINE - PAGE.width + TEXT.inset}
+    y={PAGE.bottom - 14}
+    data-folio='left'>12</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small pl-label--end'
+    x={SPINE + PAGE.width - TEXT.inset}
+    y={PAGE.bottom - 14}
+    data-folio='right'>13</text>
+
+  <!-- The page that turns, lying on the right page until it does. -->
+  <g
+    data-turning={SPINE}
+    opacity='0'
+  >
+    <path
+      class='pl-body'
+      d={pageOutline(1)}></path>
+    <path
+      class='pl-thin'
+      d={pageText(1)}></path>
+  </g>
+
+  <!-- The ribbon marking the place. -->
+  <path
+    class='pl-accent pl-glow'
+    d={`M${SPINE + 6} ${PAGE.bottom - 4}C${SPINE + 2} ${PAGE.bottom + 14} ${SPINE + 18} ${PAGE.bottom + 20} ${SPINE + 12} ${PAGE.bottom + 38}L${SPINE + 18} ${PAGE.bottom + 33}L${SPINE + 21} ${PAGE.bottom + 41}C${SPINE + 26} ${PAGE.bottom + 22} ${SPINE + 12} ${PAGE.bottom + 14} ${SPINE + 15} ${PAGE.bottom - 4}`}
+  ></path>
+
+  <!-- Measured: the line length on the right page. -->
+  <path
+    class='pl-faint'
+    d={`M${SPINE + TEXT.gap} 46V${TEXT.first - 4}M${SPINE + PAGE.width - TEXT.inset} 46V${TEXT.first - 4}`}></path>
+  <path
+    class='pl-thin'
+    d={measure.d}
+    data-measure></path>
+  <text
+    class='pl-label pl-label--dim pl-label--small'
+    x={measure.mid.x}
+    y={measure.mid.y + 3.5}>measure</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x={SPINE - PAGE.width - 16}
+    y='30'>plan · open at the ribbon</text>
+
+  <!-- The shelf. -->
+  <path
+    class='pl-line'
+    d={`M96 ${SHELF}H544M96 ${SHELF + 6}H544`}></path>
+  {
+    shelf.map((book, k) => (
+      <g data-book={k === PICKED ? 'picked' : undefined}>
+        <rect
+          class:list={[k === PICKED ? 'pl-accent pl-glow' : 'pl-body']}
+          x={book.x}
+          y={SHELF - book.height}
+          width={book.width}
+          height={book.height}
+        />
+        <path
+          class='pl-thin'
+          d={`M${book.x} ${SHELF - book.height + book.band}h${book.width}M${book.x} ${SHELF - 8}h${book.width}`}
+        />
+      </g>
+    ))
+  }
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x={x + 12}
+    y={SHELF - 6}>the works</text>
+</Plate>

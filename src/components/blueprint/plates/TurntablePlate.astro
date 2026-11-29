@@ -1,0 +1,243 @@
+---
+// The vehicle configurators: a 360° turntable drawn in plan, a crossover
+// (the NX) on its platter, a ute (the HiLux) waiting in its place, and a
+// fixed camera taking a frame every 10°. Beside it, the options the
+// configurators offer. In motion, the platter turns the car past the camera,
+// frame by frame, the paint changes, and each full turn brings on the other
+// model (turntable-motion.ts).
+import Plate from './Plate.astro'
+import { r1, viewCone, type Pt } from './plate-marks'
+
+const C: Pt = [250, 244]
+const BASE = 196
+const PLATTER = 182
+const FRAMES = 36
+
+const ticks = Array.from({ length: FRAMES }, (_, k) => {
+  const a = (k * 2 * Math.PI) / FRAMES
+  const inner = k % 9 ? PLATTER - 9 : PLATTER - 18
+  const [cos, sin] = [Math.cos(a), Math.sin(a)]
+  return `M${r1(C[0] + inner * cos)} ${r1(C[1] + inner * sin)}L${r1(C[0] + PLATTER * cos)} ${r1(C[1] + PLATTER * sin)}`
+}).join('')
+
+const camera: Pt = [28, C[1]]
+const cone = viewCone([40, C[1]], C, 11, 0.42)
+
+/** A wheel under the body, seen from above: a hidden outline. */
+const wheel = (x: number, y: number, length: number, width: number) =>
+  `M${x - length / 2} ${y - width / 2}h${length}v${width}h${-length}Z`
+
+// The two models, each drawn about the platter's centre, nose to the right.
+const NX = {
+  body: 'M140 0C140 -30 136 -48 124 -54L60 -58C20 -60 -60 -60 -110 -57C-128 -55 -138 -46 -139 -30L-139 30C-138 46 -128 55 -110 57C-60 60 20 60 60 58L124 54C136 48 140 30 140 0Z',
+  glass: 'M52 -46C56 -20 56 20 52 46L14 42C16 14 16 -14 14 -42ZM-92 -40L-116 -36C-120 -14 -120 14 -116 36L-92 40Z',
+  roof: 'M14 -42L-92 -40M14 42L-92 40M6 -35L-86 -34M6 35L-86 34',
+  lines: 'M56 -30L122 -24M56 30L122 24M128 -48L112 -52L108 -40L126 -36ZM128 48L112 52L108 40L126 36ZM-134 -44L-124 -54L-118 -48L-128 -38ZM-134 44L-124 54L-118 48L-128 38Z',
+  mirrors: 'M54 -58L46 -70L36 -69L40 -58ZM54 58L46 70L36 69L40 58Z',
+  wheels: [82, -79].flatMap((x) => [wheel(x, -48, 44, 13), wheel(x, 48, 44, 13)]).join(''),
+}
+const HILUX = {
+  body: 'M150 0C150 -34 147 -50 136 -54L40 -56L-150 -56L-150 56L40 56L136 54C147 50 150 34 150 0Z',
+  glass: 'M44 -46C48 -20 48 20 44 46L14 43C16 14 16 -14 14 -43Z',
+  roof: 'M14 -43H-34V43H14M-38 -30V30',
+  lines:
+    'M-44 -50H-144V50H-44ZM48 -34L136 -30M48 34L136 30M140 -46L124 -51L121 -40L138 -37ZM140 46L124 51L121 40L138 37Z',
+  ribs: 'M-64 -50V50M-84 -50V50M-104 -50V50M-124 -50V50',
+  mirrors: 'M46 -56L40 -72L28 -71L32 -56ZM46 56L40 72L28 71L32 56Z',
+  wheels: [98, -76].flatMap((x) => [wheel(x, -44, 46, 15), wheel(x, 44, 46, 15)]).join(''),
+}
+
+const paints = [0.92, 0.62, 0.36, 0.14]
+const centred = `translate(${C[0]} ${C[1]})`
+---
+
+<Plate
+  id='configurators'
+  label='A 360° turntable drawn in plan, a crossover on its platter and a ute in its place, a fixed camera beside it, and the model, paint and spin options the configurators offer.'
+>
+  <!-- The base, which stays put, and its index mark at the camera. -->
+  <circle
+    class='pl-line'
+    cx={C[0]}
+    cy={C[1]}
+    r={BASE}></circle>
+  <path
+    class='pl-solid pl-solid--accent'
+    d={`M${C[0] - BASE + 9} ${C[1]}l-11 -6v12Z`}></path>
+  <path
+    class='pl-centre'
+    d={`M${C[0] - BASE - 10} ${C[1]}H${C[0] + BASE + 10}M${C[0]} ${C[1] - BASE - 10}V${C[1] + BASE + 10}`}></path>
+
+  <!-- The platter: it turns, and the car with it. -->
+  <g
+    data-platter={C.join(' ')}
+    data-origin={C.join(' ')}
+  >
+    <circle
+      class='pl-thin'
+      cx={C[0]}
+      cy={C[1]}
+      r={PLATTER}></circle>
+    <path
+      class='pl-thin'
+      d={ticks}></path>
+    <g
+      transform={centred}
+      data-model='nx'
+    >
+      <path
+        class='pl-hidden'
+        d={NX.wheels}></path>
+      <path
+        class='pl-body'
+        d={NX.body}></path>
+      <path
+        class='pl-coat'
+        d={NX.body}
+        data-coat></path>
+      <path
+        class='pl-line pl-fill'
+        d={NX.glass}></path>
+      <path
+        class='pl-thin'
+        d={NX.roof + NX.lines}></path>
+      <path
+        class='pl-body'
+        d={NX.mirrors}></path>
+    </g>
+    <g
+      transform={centred}
+      data-model='hilux'
+      opacity='0'
+    >
+      <path
+        class='pl-hidden'
+        d={HILUX.wheels}></path>
+      <path
+        class='pl-body'
+        d={HILUX.body}></path>
+      <path
+        class='pl-coat'
+        d={HILUX.body}
+        data-coat></path>
+      <path
+        class='pl-line pl-fill'
+        d={HILUX.glass}></path>
+      <path
+        class='pl-thin'
+        d={HILUX.roof + HILUX.lines}></path>
+      <path
+        class='pl-faint'
+        d={HILUX.ribs}></path>
+      <path
+        class='pl-body'
+        d={HILUX.mirrors}></path>
+    </g>
+  </g>
+  <circle
+    class='pl-line pl-fill'
+    cx={C[0]}
+    cy={C[1]}
+    r='5'></circle>
+
+  <!-- The camera, fixed, and what it sees. -->
+  <path
+    class='pl-accent pl-dotted'
+    d={cone.lines}></path>
+  <path
+    class='pl-glow'
+    d={cone.wedge}></path>
+  <g transform={`translate(${camera[0]} ${camera[1]})`}>
+    <rect
+      class='pl-body pl-accent'
+      x='-10'
+      y='-7'
+      width='20'
+      height='14'
+      rx='2'></rect>
+    <path
+      class='pl-accent'
+      d='M10 -3L17 -7V7L10 3'></path>
+  </g>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='18'
+    y={C[1] + 28}>camera</text>
+  <text
+    class='pl-label pl-label--accent pl-label--small'
+    x='18'
+    y='462'
+    data-frame>frame 01 / 36</text>
+
+  <!-- The options. -->
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='470'
+    y='72'>model</text>
+  <rect
+    class='pl-line'
+    x='470'
+    y='82'
+    width='62'
+    height='28'
+    data-choice='nx'></rect>
+  <text
+    class='pl-label pl-label--middle'
+    x='501'
+    y='100'
+    data-choice-label='nx'>NX</text>
+  <rect
+    class='pl-line'
+    x='540'
+    y='82'
+    width='76'
+    height='28'
+    data-choice='hilux'></rect>
+  <text
+    class='pl-label pl-label--middle'
+    x='578'
+    y='100'
+    data-choice-label='hilux'>HiLux</text>
+
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='470'
+    y='150'>paint</text>
+  {
+    paints.map((tone, k) => (
+      <>
+        <circle
+          class='pl-line pl-swatch'
+          cx={482 + k * 36}
+          cy='176'
+          r='11'
+          style={`--tone: ${tone}`}
+        />
+        <circle
+          class='pl-accent'
+          cx={482 + k * 36}
+          cy='176'
+          r='16'
+          data-paint={tone}
+        />
+      </>
+    ))
+  }
+
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='470'
+    y='232'>spin</text>
+  <text
+    class='pl-label pl-label--small'
+    x='470'
+    y='252'>36 frames · 10°</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='470'
+    y='292'>view</text>
+  <text
+    class='pl-label pl-label--small'
+    x='470'
+    y='312'>plan · from above</text>
+</Plate>

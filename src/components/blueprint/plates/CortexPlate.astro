@@ -1,0 +1,272 @@
+---
+// Cortex TMS: the tiered memory an AI coding agent reads. The agent reads
+// the HOT docs always, the WARM ones on demand and leaves the COLD archive
+// alone; under the tiers the git log measures how far the docs have fallen
+// behind the code. In motion, code commits land until a doc goes stale, a
+// validate pass finds it and a doc commit brings it up to date
+// (cortex-motion.ts).
+import Plate from './Plate.astro'
+import { dimension, headOf, poly, type Pt } from './plate-marks'
+
+const DOC = { width: 44, height: 56, fold: 11 }
+
+/** A document with its top right corner folded, and a few lines of text in it. */
+const doc = (x: number, y: number) => {
+  const { width, height, fold } = DOC
+  return {
+    outline: `M${x} ${y}H${x + width - fold}L${x + width} ${y + fold}V${y + height}H${x}Z`,
+    fold: `M${x + width - fold} ${y}V${y + fold}H${x + width}`,
+    lines: [20, 28, 36, 44]
+      .map((dy, k) => `M${x + 8} ${y + dy}H${x + width - (k % 2 ? 16 : 9)}`)
+      .join(''),
+    label: x + width / 2,
+  }
+}
+
+const hot = ['NEXT-TASKS', 'CLAUDE', 'PROMPTS'].map((name, k) => ({ name, ...doc(214 + k * 124, 70) }))
+const warm = ['ARCHITECTURE', 'PATTERNS', 'DOMAIN-LOGIC', 'DECISIONS'].map((name, k) => ({
+  name,
+  ...doc(208 + k * 100, 198),
+}))
+
+const readHot: Pt[] = [
+  [138, 208],
+  [160, 208],
+  [160, 98],
+  [196, 98],
+]
+const readWarm: Pt[] = [
+  [138, 226],
+  [196, 226],
+]
+
+const GIT = 420
+const commits = [270, 310, 350, 390, 430, 470, 510, 550]
+const age = dimension([226, GIT + 22], [310, GIT + 22])
+---
+
+<Plate
+  id='cortex'
+  label='An AI coding agent reading tiered documentation: HOT docs always, WARM docs on demand and a COLD archive it ignores, over a git log that measures how far the docs have fallen behind the code.'
+>
+  <!-- The agent, a terminal. -->
+  <rect
+    class='pl-body'
+    x='34'
+    y='188'
+    width='104'
+    height='76'
+    rx='4'></rect>
+  <path
+    class='pl-thin'
+    d='M34 202H138'></path>
+  <path
+    class='pl-thin'
+    d='M44 195h.01M52 195h.01M60 195h.01'
+    stroke-width='4'></path>
+  <text
+    class='pl-label pl-label--small'
+    x='44'
+    y='224'>$ cortex-tms</text>
+  <rect
+    class='pl-solid pl-solid--accent'
+    x='44'
+    y='234'
+    width='7'
+    height='12'
+    data-caret></rect>
+  <text
+    class='pl-label pl-label--soft pl-label--middle'
+    x='86'
+    y='286'>agent</text>
+
+  <!-- What it reads, and what it leaves alone. -->
+  <path
+    class='pl-accent'
+    d={poly(readHot)}
+    data-read-hot></path>
+  <path
+    class='pl-solid pl-solid--accent'
+    d={headOf(readHot)}></path>
+  <path
+    class='pl-thin pl-dotted'
+    d={poly(readWarm)}></path>
+  <path
+    class='pl-solid'
+    d={headOf(readWarm)}></path>
+  <path
+    class='pl-faint pl-dotted'
+    d='M138 246H160V336H178'></path>
+  <path
+    class='pl-thin'
+    d='M180 331l10 10M190 331l-10 10'></path>
+  <circle
+    class='pl-solid pl-solid--accent'
+    cx='138'
+    cy='208'
+    r='3.5'
+    data-pulse></circle>
+
+  <!-- HOT: always read. -->
+  <rect
+    class='pl-thin'
+    x='190'
+    y='36'
+    width='416'
+    height='114'></rect>
+  <text
+    class='pl-label pl-label--accent pl-label--small'
+    x='202'
+    y='54'>hot · always read</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small pl-label--end'
+    x='594'
+    y='54'>&lt; 200 lines</text>
+  {
+    hot.map((file) => (
+      <g data-hot>
+        <path
+          class='pl-body'
+          d={file.outline}
+        />
+        <path
+          class='pl-thin'
+          d={file.fold + file.lines}
+        />
+        <text
+          class='pl-label pl-label--small pl-label--middle'
+          x={file.label}
+          y='142'
+        >
+          {file.name}
+        </text>
+      </g>
+    ))
+  }
+
+  <!-- WARM: read on demand. -->
+  <rect
+    class='pl-thin'
+    x='190'
+    y='166'
+    width='416'
+    height='116'></rect>
+  <text
+    class='pl-label pl-label--small'
+    x='202'
+    y='184'>warm · on demand</text>
+  {
+    warm.map((file) => (
+      <g data-warm={file.name}>
+        <path
+          class='pl-body'
+          d={file.outline}
+        />
+        <path
+          class='pl-thin'
+          d={file.fold + file.lines}
+        />
+        <text
+          class='pl-label pl-label--small pl-label--middle'
+          x={file.label}
+          y='272'
+        >
+          {file.name}
+        </text>
+      </g>
+    ))
+  }
+  <g data-stale-tag>
+    <rect
+      class='pl-body pl-accent'
+      x='338'
+      y='186'
+      width='46'
+      height='15'></rect>
+    <text
+      class='pl-label pl-label--accent pl-label--small pl-label--middle'
+      x='361'
+      y='197'>stale</text>
+  </g>
+
+  <!-- COLD: the archive. -->
+  <rect
+    class='pl-thin'
+    x='190'
+    y='298'
+    width='416'
+    height='76'></rect>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='202'
+    y='316'>cold · archive</text>
+  <path
+    class='pl-faint'
+    d='M236 334V324H262L268 330V334M244 334V328H272L278 334'></path>
+  <path
+    class='pl-thin pl-hatch'
+    d='M226 334H290V362H226Z'></path>
+  <path
+    class='pl-thin'
+    d='M222 334H294'></path>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='306'
+    y='352'>docs/archive/</text>
+
+  <!-- The git log: the docs' last commit, then the code's. -->
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='190'
+    y='402'>git log</text>
+  <path
+    class='pl-thin'
+    d={`M190 ${GIT}H606`}></path>
+  <rect
+    class='pl-body pl-accent'
+    x='221'
+    y={GIT - 5}
+    width='10'
+    height='10'></rect>
+  {
+    commits.map((x) => (
+      <circle
+        class='pl-body'
+        cx={x}
+        cy={GIT}
+        r='4.5'
+        data-commit
+      />
+    ))
+  }
+  <rect
+    class='pl-body pl-accent'
+    x='585'
+    y={GIT - 5}
+    width='10'
+    height='10'
+    data-doc-commit></rect>
+  <path
+    class='pl-thin'
+    d={age.d}
+    data-age={`226 ${GIT + 22}`}></path>
+  <text
+    class='pl-label pl-label--dim pl-label--small'
+    x={age.mid.x}
+    y={age.mid.y + 3.5}
+    data-age-label>Δ 10 d</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='190'
+    y={GIT + 26}>docs</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small pl-label--end'
+    x='606'
+    y={GIT - 12}>code</text>
+
+  <!-- The validate pass, across the tiers. -->
+  <path
+    class='pl-accent'
+    d='M190 30V380'
+    data-validate></path>
+</Plate>
