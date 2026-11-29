@@ -1,4 +1,4 @@
-# Personal Website/Resume - Josemi Anton
+# Personal Website/Resume - Josemi Antón
 
 ## Overview
 
@@ -224,7 +224,7 @@ pnpm exec wrangler deployments list
 
 MIT License
 
-Copyright (c) 2024 Josemi Anton
+Copyright (c) 2024 Josemi Antón
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -250,4 +250,4 @@ You can reach out to me through various channels:
 
 - **Personal Website**: [josemianton.com](https://josemianton.com)
 - **GitHub**: [@jantonca](https://github.com/jantonca)
-- **LinkedIn**: [Josemi Anton](https://linkedin.com/in/josemiantoncasado)
+- **LinkedIn**: [Josemi Antón](https://linkedin.com/in/josemiantoncasado)

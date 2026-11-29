@@ -24,7 +24,7 @@ export const aboutContent: AboutContent = {
     'Frontend standards',
   ],
   profileImage: {
-    alt: 'Josemi Anton',
+    alt: 'Josemi Antón',
   },
   currentWork: {
     company: 'Rotor Studios',
