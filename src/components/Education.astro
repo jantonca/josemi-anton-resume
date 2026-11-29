@@ -1,38 +1,177 @@
 ---
-import NumberedHeading from './NumberedHeading.astro'
+// Education, drawn as the way I came: two diplomas in Bilbao ten years
+// apart, then a third in Sydney, nearly on the other side of the world. One
+// drawing, turned through the three views of a technical drawing: the plan
+// (where), an isometric view in which the years rise out of the map (both),
+// and an elevation (when). On desktop the sheet pins: a scan crosses the
+// stage, rendering the notes and printing the map, then the scroll turns
+// the drawing while a gridded plane rises through the years as the scanner,
+// inking the path below it (passage-motion.ts). Elsewhere it is drawn in
+// the isometric view, printed and risen once as it comes up the page.
+import Sheet from './blueprint/Sheet.astro'
+import PassageChart from './blueprint/education/PassageChart.astro'
+import { PLACES, arcDegrees, distanceKm, formatKm } from './blueprint/education/chart'
+import type { SceneData } from './blueprint/education/scene'
+import land from './blueprint/education/chart-land.json'
+import australia from './blueprint/australia-coast.json'
 import { educationContent } from '@/content/education'
+import './blueprint/education/passage.css'
 
-const { items, languages } = educationContent
+const { headingNumber, headingText, description, items, languages, citizenship } = educationContent
+const now = new Date()
+const data: SceneData = {
+  dots: land.dots as SceneData['dots'],
+  spain: land.spain as SceneData['spain'],
+  australia: australia.rings as SceneData['australia'],
+  stations: items.map(({ year, place }) => ({ year: Number(year), place })),
+  today: now.getFullYear() + now.getMonth() / 12,
+}
+const km = formatKm(distanceKm(PLACES.bilbao.at, PLACES.sydney.at))
+const arc = Math.round(arcDegrees(PLACES.bilbao.at, PLACES.sydney.at))
+const pad = (n: number) => String(n).padStart(2, '0')
 ---
 
-<section
+<Sheet
   id='education'
-  class='scroll-mt-16 py-8 lg:py-32'
+  number={headingNumber}
+  title={headingText}
+  class='sheet--passage sheet--pinned'
 >
-  <div class='container mx-auto px-4 max-w-[1200px]'>
-    <NumberedHeading
-      number='05.'
-      title='Education'
-    />
-    <div class='space-y-8'>
-      {
-        items.map((item) => (
-          <div>
-            <h3 class='text-xl font-heading mb-1'>{item.degree}</h3>
-            <p class='font-mono text-sm text-muted-foreground'>
-              {item.institution} &middot; {item.year}
-            </p>
-            {item.detail && (
-              <p class='text-lg font-extralight text-muted-foreground'>
-                {item.detail}
+  <div
+    class='passage'
+    data-passage
+    data-today={data.today.toFixed(3)}
+    data-stations={JSON.stringify(data.stations)}
+  >
+    <span
+      class='passage__paper bp-paper'
+      aria-hidden='true'></span>
+    <span
+      class='passage__scan'
+      aria-hidden='true'
+      data-passage-scan
+    >
+      <span
+        class='passage__scan-tag'
+        data-passage-scan-tag></span>
+    </span>
+
+    <div class='passage__notes'>
+      <p
+        class='passage__intro'
+        data-passage-scanned
+      >
+        {description}
+      </p>
+      <ol class='passage__list'>
+        {
+          items.map((item, k) => (
+            <li
+              class='passage__item'
+              data-passage-item
+            >
+              <p
+                class='passage__when'
+                data-passage-text
+              >
+                <span
+                  class='passage__no'
+                  aria-hidden='true'
+                >
+                  {pad(k + 1)}
+                </span>{' '}
+                {item.year} · {PLACES[item.place].name}, {PLACES[item.place].country}
               </p>
-            )}
-          </div>
-        ))
-      }
+              <h3
+                class='passage__degree font-heading'
+                data-passage-text
+              >
+                {item.degree}
+              </h3>
+              <p
+                class='passage__school'
+                data-passage-text
+              >
+                {item.institution}
+              </p>
+              {item.detail && (
+                <p
+                  class='passage__detail'
+                  data-passage-text
+                >
+                  {item.detail}
+                </p>
+              )}
+              <span
+                class='passage__item-scan'
+                aria-hidden='true'></span>
+            </li>
+          ))
+        }
+      </ol>
     </div>
-    <p class='mt-10 font-mono text-sm text-muted-foreground'>
-      Languages: {languages.map(({ name, level }) => `${name} — ${level}`).join(' · ')}
-    </p>
+
+    <figure class='passage__figure'>
+      <p
+        class='passage__view'
+        aria-hidden='true'
+        data-passage-view
+      >
+        <span>Isometric</span> · <span lang='es'>Isométrica</span>
+      </p>
+      <div
+        class='passage__plot'
+        data-passage-plot
+      >
+        <PassageChart data={data} />
+        <div
+          class='passage__rulers'
+          aria-hidden='true'
+        >
+          <div class='bp-ruler bp-ruler--x'>
+            <span class='bp-ruler__marker'></span>
+          </div>
+          <div class='bp-ruler bp-ruler--y'>
+            <span class='bp-ruler__marker'></span>
+          </div>
+          <span class='passage__hair passage__hair--x'></span>
+          <span class='passage__hair passage__hair--y'></span>
+        </div>
+      </div>
+      <figcaption class='sr-only'>
+        A map from Bilbao to Sydney with the years rising out of it: ten years over Bilbao, then the crossing of {km} km to
+        Sydney.
+      </figcaption>
+    </figure>
+
+    <dl class='passage__block'>
+      <div>
+        <dt data-passage-scanned>Languages · <span lang='es'>Idiomas</span></dt>
+        <dd data-passage-scanned>
+          {
+            languages.map(({ name, level, lang }, k) => (
+              <>
+                {k > 0 && ' · '}
+                <span lang={lang}>
+                  {name}, {level}
+                </span>
+              </>
+            ))
+          }
+        </dd>
+      </div>
+      <div>
+        <dt data-passage-scanned>Citizenship · <span lang='es'>Ciudadanía</span></dt>
+        <dd data-passage-scanned>{citizenship.join(' · ')}</dd>
+      </div>
+      <div>
+        <dt data-passage-scanned>Bilbao → Sydney</dt>
+        <dd data-passage-scanned>{km} km · {arc}° of 180°</dd>
+      </div>
+    </dl>
   </div>
-</section>
+</Sheet>
+
+<script>
+  import './blueprint/education/passage-motion'
+</script>

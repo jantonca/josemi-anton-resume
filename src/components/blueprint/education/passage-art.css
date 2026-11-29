@@ -1,0 +1,203 @@
+/* The Education drawing's pens (PassageChart.astro). Labels are knocked
+   out of what they cross with a halo of the ground under them. */
+
+.passage__art {
+  --passage-halo: hsl(var(--background));
+}
+
+.passage__art path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pg-grid {
+  stroke: rgb(var(--bp-ink) / 0.1);
+}
+
+.pg-frame {
+  stroke: rgb(var(--bp-ink) / 0.4);
+}
+
+.passage__art .pg-dots {
+  stroke: rgb(var(--bp-ink) / 0.32);
+  stroke-width: 1.8;
+}
+
+.pg-land {
+  stroke: rgb(var(--bp-ink) / 0.5);
+  stroke-dasharray: 3 3;
+}
+
+.passage__art .pg-land--ink {
+  fill: rgb(var(--bp-accent) / 0.16);
+  stroke: rgb(var(--bp-ink) / 0.95);
+  stroke-width: 1.25;
+  stroke-dasharray: none;
+}
+
+.pg-route {
+  stroke: rgb(var(--bp-ink) / 0.5);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 5;
+}
+
+.pg-route--done {
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.75;
+  stroke-dasharray: none;
+}
+
+.pg-drop {
+  stroke: rgb(var(--bp-ink) / 0.45);
+  stroke-dasharray: 1 4;
+}
+
+.pg-leader {
+  stroke: rgb(var(--bp-accent) / 0.4);
+  stroke-dasharray: 1 3;
+}
+
+.pg-ruler {
+  stroke: rgb(var(--bp-ink) / 0.6);
+}
+
+.passage__art .pg-plane__sheet {
+  fill: rgb(var(--bp-accent) / 0.05);
+  stroke: rgb(var(--bp-accent) / 0.35);
+}
+
+.pg-plane__grid {
+  stroke: rgb(var(--bp-accent) / 0.16);
+}
+
+.pg-plane__glow {
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 6;
+  stroke-opacity: 0.7;
+}
+
+.pg-plane__edge {
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.25;
+}
+
+.pg-path {
+  stroke: rgb(var(--bp-ink) / 0.5);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.pg-path--done {
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+.pg-path--glow {
+  stroke-width: 8;
+  stroke-opacity: 0.45;
+}
+
+.pg-seal__pencil {
+  stroke: rgb(var(--bp-ink) / 0.5);
+  stroke-dasharray: 3 3;
+}
+
+.passage__art .pg-seal__ring {
+  fill: rgb(var(--bp-accent) / 0.2);
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 2;
+}
+
+.pg-seal__inner {
+  stroke: rgb(var(--bp-accent));
+}
+
+.pg-label,
+.pg-tag {
+  font: 400 10.5px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: rgb(var(--bp-ink) / 0.75);
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: var(--passage-halo);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.pg-label--place {
+  text-anchor: middle;
+  fill: rgb(var(--bp-ink));
+  font-size: 11.5px;
+}
+
+.pg-label--station {
+  fill: rgb(var(--bp-ink) / 0.95);
+}
+
+.pg-label--west {
+  text-anchor: end;
+}
+
+.pg-label--ruler {
+  text-anchor: end;
+}
+
+.pg-label--today {
+  text-anchor: middle;
+  fill: rgb(var(--bp-accent));
+}
+
+/* The traveller, where the path meets the plane. */
+.pg-now {
+  fill: rgb(var(--bp-accent));
+  filter: drop-shadow(0 0 6px rgb(var(--bp-accent)));
+}
+
+/* The traveller's readout: when, then where. */
+.pg-tag {
+  fill: rgb(var(--bp-accent));
+}
+
+.pg-tag__where {
+  font-size: 9.5px;
+  fill: rgb(var(--bp-ink) / 0.7);
+}
+
+/* The opening scan, where the stage's bar does not cross the drawing. */
+.pg-scan line {
+  stroke: rgb(var(--bp-accent));
+}
+
+.pg-scan__core {
+  stroke-width: 1.5;
+}
+
+.pg-scan__glow {
+  stroke-width: 6;
+  stroke-opacity: 0.7;
+}
+
+/* A narrow drawing (under passage-paint.ts's NARROW): too little room for
+   the distance beside the route, and the seals' labels already give the
+   years the time axis would. */
+@container passage-plot (width < 640px) {
+  .pg-label--dim,
+  .pg-label--ruler {
+    display: none;
+  }
+}
+
+html:not(.bp-motion) .pg-plane,
+html:not(.bp-motion) .pg-scan,
+html:not(.bp-motion) .pg-now,
+html:not(.bp-motion) .pg-tag {
+  display: none;
+}
+
+html.bp-pinned .passage__art {
+  --passage-halo: var(--bp-lamp);
+}

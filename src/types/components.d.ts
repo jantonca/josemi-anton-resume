@@ -108,17 +108,27 @@ export interface EducationItem {
   degree: string
   institution: string
   year: string
+  /** Where it was studied, as a place on the Education chart. */
+  place: 'bilbao' | 'sydney'
   detail?: string
 }
 
+/** A language, named and graded in itself. */
 export interface Language {
   name: string
   level: string
+  /** Its BCP 47 tag, so it is read in its own language. */
+  lang: string
 }
 
 export interface EducationContent {
+  headingNumber: string
+  headingText: string
+  description: string
+  /** In the order they were finished. */
   items: EducationItem[]
   languages: Language[]
+  citizenship: string[]
 }
 
 export interface Contact {

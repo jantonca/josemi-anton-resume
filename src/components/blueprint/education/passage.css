@@ -1,0 +1,310 @@
+/* The Education sheet: the notes and diplomas beside one drawing turned
+   through plan, isometric and elevation (passage-motion.ts), with a title
+   block along its foot. Stacked by default; on desktop with motion the
+   sheet pins and the drawing fills the space beside the notes. */
+
+.passage {
+  position: relative;
+  display: grid;
+  gap: clamp(2rem, 6svh, 3.5rem);
+}
+
+.passage__notes,
+.passage__figure,
+.passage__block {
+  position: relative;
+  z-index: 1;
+}
+
+.passage__intro {
+  max-width: 38rem;
+  margin: 0 0 2rem;
+  font-size: 1.125rem;
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgb(var(--bp-ink) / 0.85);
+}
+
+.passage__list {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passage__item {
+  position: relative;
+  padding-left: 1rem;
+  border-left: 1px solid rgb(var(--bp-ink) / 0.3);
+  transition: border-color 0.3s ease;
+}
+
+.passage__item.is-current {
+  border-left-color: rgb(var(--bp-accent));
+}
+
+.passage__when {
+  margin: 0 0 0.35rem;
+  font: 400 11px/1.4 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.7);
+}
+
+.passage__no {
+  margin-right: 0.6em;
+  color: rgb(var(--bp-accent));
+}
+
+.passage__degree {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.passage__school,
+.passage__detail {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 300;
+  color: rgb(var(--bp-ink) / 0.75);
+}
+
+.passage__figure {
+  position: relative;
+  margin: 0;
+}
+
+/* Which view the drawing is in, named in both languages. */
+.passage__view {
+  margin: 0 0 0.75rem;
+  font: 400 11px/1 var(--bp-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-accent));
+}
+
+.passage__view span[lang] {
+  color: rgb(var(--bp-ink) / 0.6);
+}
+
+/* The drawing, with the hero's rulers along its top and left and the
+   carriage's crosshairs following the traveller (passage-paint.ts). */
+.passage__plot {
+  position: relative;
+  container: passage-plot / inline-size;
+}
+
+/* Too narrow for rulers: the drawing takes their room (passage-paint.ts, NARROW). */
+@container passage-plot (width < 640px) {
+  .passage__plot .bp-ruler {
+    display: none;
+  }
+}
+
+.passage__rulers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.passage__plot .bp-ruler__marker {
+  opacity: var(--riding, 0);
+  transition: none;
+}
+
+.passage__hair {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: calc(var(--riding, 0) * 0.55);
+  will-change: transform;
+}
+
+.passage__hair--x {
+  bottom: 0;
+  width: 1px;
+  background: repeating-linear-gradient(rgb(var(--bp-accent)) 0 4px, transparent 4px 8px);
+}
+
+.passage__hair--y {
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgb(var(--bp-accent)) 0 4px, transparent 4px 8px);
+}
+
+/* A note's scan line, crossing it as it renders. */
+.passage__item-scan {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 1.5px;
+  background: rgb(var(--bp-accent));
+  box-shadow: 0 0 10px 1px rgb(var(--bp-accent) / 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.passage__paper,
+.passage__scan {
+  display: none;
+}
+
+.passage__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 78svh;
+  aspect-ratio: var(--aspect);
+  overflow: visible;
+}
+
+/* The title block, ruled along the foot of the drawing. */
+.passage__block {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 0;
+  border: 1px solid rgb(var(--bp-ink) / 0.36);
+}
+
+.passage__block > div {
+  padding: 0.6rem 0.85rem;
+  border: 0 solid rgb(var(--bp-ink) / 0.36);
+  border-width: 0 1px 1px 0;
+  margin: 0 -1px -1px 0;
+}
+
+.passage__block dt {
+  margin-bottom: 0.3rem;
+  font: 400 10px/1.2 var(--bp-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.6);
+}
+
+.passage__block dd {
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgb(var(--bp-ink) / 0.92);
+}
+
+/* Wide enough, the notes stand beside the drawing, as when pinned. */
+@media (min-width: 900px) {
+  .passage {
+    grid-template-columns: minmax(16rem, 28%) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 3vw, 3.5rem);
+  }
+
+  .passage__notes {
+    grid-row: 1 / span 2;
+  }
+
+  .passage__block {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Pinned: the drawing beside the notes ---------- */
+
+html.bp-pinned .sheet--passage .sheet__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* The stage: the page's blue under a lamp, on grid paper, out to the frame. */
+html.bp-pinned .passage {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(16rem, 26%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem clamp(1.5rem, 3vw, 3.5rem);
+  margin: 0 calc(var(--bp-inset) - var(--site-gutter)) var(--bp-inset);
+  padding: clamp(0.75rem, 2.5svh, 1.75rem) clamp(1.25rem, 2.4vw, 2.75rem);
+  overflow: hidden;
+  background: radial-gradient(ellipse 60% 65% at 60% 45%, var(--bp-lamp), var(--bp-desk));
+}
+
+html.bp-pinned .passage__paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* The opening scan bar, crossing the whole stage, its tag riding at its head. */
+html.bp-pinned .passage__scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: block;
+  width: 2px;
+  background: rgb(var(--bp-accent));
+  box-shadow:
+    0 0 12px 2px rgb(var(--bp-accent) / 0.85),
+    0 0 40px 6px rgb(var(--bp-accent) / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* The light it leaves over what it has just passed. */
+html.bp-pinned .passage__scan::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 2px;
+  width: 9rem;
+  background: linear-gradient(90deg, transparent, rgb(var(--bp-accent) / 0.14));
+}
+
+.passage__scan-tag {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.6rem;
+  padding: 0.2rem 0.4rem;
+  font: 400 10.5px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(var(--bp-accent));
+  background: var(--bp-desk);
+}
+
+html.bp-pinned .passage__notes {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+html.bp-pinned .passage__intro {
+  margin-bottom: 1.5rem;
+  font-size: 1rem;
+}
+
+html.bp-pinned .passage__figure {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+html.bp-pinned .passage__plot {
+  flex: 1;
+  min-height: 0;
+}
+
+html.bp-pinned .passage__art {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+html.bp-pinned .passage__block {
+  grid-column: 2;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
