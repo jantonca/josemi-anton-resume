@@ -146,11 +146,6 @@
   pointer-events: none;
 }
 
-.passage__paper,
-.passage__scan {
-  display: none;
-}
-
 .passage__art {
   display: block;
   width: 100%;
@@ -158,35 +153,6 @@
   max-height: 78svh;
   aspect-ratio: var(--aspect);
   overflow: visible;
-}
-
-/* The title block, ruled along the foot of the drawing. */
-.passage__block {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  margin: 0;
-  border: 1px solid rgb(var(--bp-ink) / 0.36);
-}
-
-.passage__block > div {
-  padding: 0.6rem 0.85rem;
-  border: 0 solid rgb(var(--bp-ink) / 0.36);
-  border-width: 0 1px 1px 0;
-  margin: 0 -1px -1px 0;
-}
-
-.passage__block dt {
-  margin-bottom: 0.3rem;
-  font: 400 10px/1.2 var(--bp-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgb(var(--bp-ink) / 0.6);
-}
-
-.passage__block dd {
-  margin: 0;
-  font-size: 0.95rem;
-  color: rgb(var(--bp-ink) / 0.92);
 }
 
 /* Wide enough, the notes stand beside the drawing, as when pinned. */
@@ -224,55 +190,6 @@ html.bp-pinned .passage {
   padding: clamp(0.75rem, 2.5svh, 1.75rem) clamp(1.25rem, 2.4vw, 2.75rem);
   overflow: hidden;
   background: radial-gradient(ellipse 60% 65% at 60% 45%, var(--bp-lamp), var(--bp-desk));
-}
-
-html.bp-pinned .passage__paper {
-  position: absolute;
-  inset: 0;
-  display: block;
-  pointer-events: none;
-}
-
-/* The opening scan bar, crossing the whole stage, its tag riding at its head. */
-html.bp-pinned .passage__scan {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 2;
-  display: block;
-  width: 2px;
-  background: rgb(var(--bp-accent));
-  box-shadow:
-    0 0 12px 2px rgb(var(--bp-accent) / 0.85),
-    0 0 40px 6px rgb(var(--bp-accent) / 0.3);
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform;
-}
-
-/* The light it leaves over what it has just passed. */
-html.bp-pinned .passage__scan::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 2px;
-  width: 9rem;
-  background: linear-gradient(90deg, transparent, rgb(var(--bp-accent) / 0.14));
-}
-
-.passage__scan-tag {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.6rem;
-  padding: 0.2rem 0.4rem;
-  font: 400 10.5px/1 var(--bp-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: rgb(var(--bp-accent));
-  background: var(--bp-desk);
 }
 
 html.bp-pinned .passage__notes {

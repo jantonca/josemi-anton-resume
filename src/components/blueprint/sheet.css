@@ -85,6 +85,36 @@ html.bp-pinned .sheet--pinned .sheet__head {
   color: rgb(var(--bp-ink) / 0.75);
 }
 
+/* A title block ruled along the foot of a sheet's drawing: labelled cells
+   that wrap onto as many rows as they need. */
+.title-block {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 0;
+  border: 1px solid rgb(var(--bp-ink) / 0.36);
+}
+
+.title-block > div {
+  padding: 0.6rem 0.85rem;
+  border: 0 solid rgb(var(--bp-ink) / 0.36);
+  border-width: 0 1px 1px 0;
+  margin: 0 -1px -1px 0;
+}
+
+.title-block dt {
+  margin-bottom: 0.3rem;
+  font: 400 10px/1.2 var(--bp-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.6);
+}
+
+.title-block dd {
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgb(var(--bp-ink) / 0.92);
+}
+
 /* A block shown as ink and drawing at once, split at an edge (split.ts). The
    drawing lies over the ink at the same size; script clips the two. Text's
    drawing is its own copy with wireframe bars on the line boxes. */

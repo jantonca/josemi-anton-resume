@@ -15,6 +15,7 @@ import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
 import { PINNED_QUERY } from '../motion-queries'
 import { playOnPass, whenMotion, wipe } from '../sheet-motion'
 import { split, type Split } from '../split'
+import { createStageScan } from '../stage-scan'
 import australia from '../australia-coast.json'
 import { FLOOR_YEAR, WINDOW } from './chart'
 import land from './chart-land.json'
@@ -100,43 +101,28 @@ if (passage && art) {
     const items = [...passage.querySelectorAll<HTMLElement>('[data-passage-item]')]
     const notes = items.map(noteOf)
     const scanned = [...passage.querySelectorAll<HTMLElement>('[data-passage-scanned]')].map((block) => split(block))
-    const bar = passage.querySelector<HTMLElement>('[data-passage-scan]')
-    const barTag = passage.querySelector<HTMLElement>('[data-passage-scan-tag]')
     const mm = gsap.matchMedia()
 
     mm.add(PINNED_QUERY, () => {
       const sequence = createRouteSequence({ scan: 0, view: PLAN, year: FLOOR_YEAR }, stepsFor(stations, today))
-      // Where things sit across the stage, measured when the pin refreshes.
-      let width = 0
+      // Where the drawing sits across the stage, measured when the pin refreshes.
+      const bar = createStageScan(passage, scanned)
       let artLeft = 0
-      let spans: { left: number; width: number }[] = []
       const measure = () => {
-        const origin = passage.getBoundingClientRect().left
-        width = passage.clientWidth
-        artLeft = art.getBoundingClientRect().left - origin
-        spans = scanned.map(({ block }) => {
-          const rect = block.getBoundingClientRect()
-          return { left: rect.left - origin, width: rect.width }
-        })
+        bar.measure()
+        artLeft = art.getBoundingClientRect().left - passage.getBoundingClientRect().left
         painter.measure()
       }
 
       const render = (progress: number) => {
         const { scan, view, year } = sequence.at(progress)
-        // The bar starts just off the stage's left edge and leaves past its right.
-        const x = -12 + scan * (width + 24)
-        const crossing = scan > 0 && scan < 1
+        const x = bar.set(scan)
         const drawing = paint({ view, year, printed: scan >= 1 ? Infinity : x - artLeft, scanLine: false })
-        scanned.forEach((block, k) => block.set(clamp01((x - spans[k].left) / Math.max(1, spans[k].width))))
-        if (bar) {
-          bar.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`
-          bar.style.opacity = crossing ? '1' : '0'
-        }
-        if (barTag && drawing && crossing) {
+        if (bar.tag && drawing && scan > 0 && scan < 1) {
           // Over the chart, seen in plan, the bar is a meridian.
           const across = (x - artLeft - drawing.floor.left) / (drawing.floor.right - drawing.floor.left)
           const lon = WINDOW.west + across * (WINDOW.east - WINDOW.west)
-          barTag.textContent = across >= 0 && across <= 1 ? `${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}` : 'scan'
+          bar.tag.textContent = across >= 0 && across <= 1 ? `${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}` : 'scan'
         }
         const current = stations.findLastIndex((station) => year >= station.year)
         notes.forEach((note, k) => note.set(clamp01((year - stations[k].year) / NOTE)))
@@ -159,8 +145,7 @@ if (passage && art) {
       return () => {
         items.forEach((item) => item.classList.remove('is-current'))
         notes.forEach((note) => note.set(1))
-        scanned.forEach((block) => block.set(1))
-        if (bar) bar.style.opacity = '0'
+        bar.set(1)
         paint(finished)
       }
     })

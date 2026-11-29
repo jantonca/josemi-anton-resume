@@ -15,6 +15,7 @@ import type { SceneData } from './blueprint/education/scene'
 import land from './blueprint/education/chart-land.json'
 import australia from './blueprint/australia-coast.json'
 import { educationContent } from '@/content/education'
+import './blueprint/stage.css'
 import './blueprint/education/passage.css'
 
 const { headingNumber, headingText, description, items, languages, citizenship } = educationContent
@@ -44,16 +45,16 @@ const pad = (n: number) => String(n).padStart(2, '0')
     data-stations={JSON.stringify(data.stations)}
   >
     <span
-      class='passage__paper bp-paper'
+      class='stage-paper bp-paper'
       aria-hidden='true'></span>
     <span
-      class='passage__scan'
+      class='stage-scan'
       aria-hidden='true'
-      data-passage-scan
+      data-stage-scan
     >
       <span
-        class='passage__scan-tag'
-        data-passage-scan-tag></span>
+        class='stage-scan__tag'
+        data-stage-scan-tag></span>
     </span>
 
     <div class='passage__notes'>
@@ -144,7 +145,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
       </figcaption>
     </figure>
 
-    <dl class='passage__block'>
+    <dl class='title-block passage__block'>
       <div>
         <dt data-passage-scanned>Languages · <span lang='es'>Idiomas</span></dt>
         <dd data-passage-scanned>

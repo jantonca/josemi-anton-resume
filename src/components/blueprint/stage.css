@@ -1,0 +1,57 @@
+/* A pinned sheet's stage: grid paper out to its edges and the scan bar that
+   crosses it first, rendering the notes and printing the drawing as it
+   passes (stage-scan.ts). Neither shows unless the sheet pins. */
+
+.stage-paper,
+.stage-scan {
+  display: none;
+}
+
+html.bp-pinned .stage-paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* The bar crosses the whole stage, its tag riding at its head. */
+html.bp-pinned .stage-scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: block;
+  width: 2px;
+  background: rgb(var(--bp-accent));
+  box-shadow:
+    0 0 12px 2px rgb(var(--bp-accent) / 0.85),
+    0 0 40px 6px rgb(var(--bp-accent) / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* The light it leaves over what it has just passed. */
+html.bp-pinned .stage-scan::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 2px;
+  width: 9rem;
+  background: linear-gradient(90deg, transparent, rgb(var(--bp-accent) / 0.14));
+}
+
+.stage-scan__tag {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.6rem;
+  padding: 0.2rem 0.4rem;
+  font: 400 10.5px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(var(--bp-accent));
+  background: var(--bp-desk);
+}
