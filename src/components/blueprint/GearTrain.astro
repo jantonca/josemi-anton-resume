@@ -1,0 +1,276 @@
+---
+// The stack drawn as a gear train: one spur gear per technology, meshing
+// with Frontend Architecture as the driver, each marked with a numbered
+// balloon that matches the parts list. Three layers at one size: the inked
+// gears, the construction lines under them (pitch, tip and root circles,
+// centre lines), and the balloons. Script splits ink from construction and
+// turns the gears; without it the inked drawing shows. Decorative: the parts
+// list carries the content.
+import { beyondTips, bounds, layoutTrain, toothOutline, type Gear } from './gear-train'
+import { BALLOON_GAP, BALLOON_R, STACK_MODULE as MODULE, STACK_TRAIN as TRAIN } from './stack-train'
+
+interface Props {
+  parts: string[]
+  class?: string
+}
+
+const { parts, class: className } = Astro.props
+
+const covered = TRAIN.map((spec) => spec.part).sort((a, b) => a - b)
+if (covered.length !== parts.length || covered.some((part, index) => part !== index)) {
+  throw new Error(`GearTrain draws ${TRAIN.length} parts but was given ${parts.length}; update STACK_TRAIN`)
+}
+
+const gears = layoutTrain(TRAIN, MODULE)
+const r2 = (value: number) => Math.round(value * 100) / 100
+const polar = (gear: Gear, radius: number, degrees: number) => {
+  const a = (degrees * Math.PI) / 180
+  return { x: r2(gear.x + radius * Math.cos(a)), y: r2(gear.y + radius * Math.sin(a)) }
+}
+const ring = (outer: number, inner: number) =>
+  `M${outer} 0A${outer} ${outer} 0 1 1 ${-outer} 0A${outer} ${outer} 0 1 1 ${outer} 0Z` +
+  `M${inner} 0A${inner} ${inner} 0 1 0 ${-inner} 0A${inner} ${inner} 0 1 0 ${inner} 0Z`
+
+const drawn = gears.map((gear, index) => {
+  const spec = TRAIN[index]
+  const hub = Math.max(gear.root * 0.3, 2.2 * MODULE)
+  const bore = hub * 0.48
+  const rim = gear.root - 1.6 * MODULE
+  const webbed = gear.teeth >= 18
+  const holeCount = gear.teeth >= 30 ? 6 : 5
+  const holes = webbed
+    ? Array.from({ length: holeCount }, (_, k) => {
+        const a = (2 * Math.PI * k) / holeCount
+        const at = (rim + hub) / 2
+        return { x: r2(at * Math.cos(a)), y: r2(at * Math.sin(a)), r: r2((rim - hub) * 0.3) }
+      })
+    : []
+  const pastTips = (beyond: number) => {
+    const point = beyondTips(gear, spec.note, beyond)
+    return { x: r2(point.x), y: r2(point.y) }
+  }
+  const balloon = pastTips(BALLOON_GAP)
+  const leaderFrom = polar(gear, hub + 4, spec.note)
+  const leaderTo = pastTips(BALLOON_GAP - BALLOON_R)
+  return {
+    gear,
+    part: spec.part,
+    number: String(spec.part + 1).padStart(2, '0'),
+    outline: toothOutline(gear.teeth, MODULE),
+    hubRing: ring(r2(hub), r2(bore)),
+    bore: r2(bore),
+    keyway: { w: r2(bore * 0.5), d: r2(bore * 0.35) },
+    rim: webbed ? r2(rim) : 0,
+    holes,
+    cross: r2(hub + 6),
+    balloon,
+    leaderFrom,
+    leaderTo,
+  }
+})
+
+// The driver's turning arrow, over the free arc at its top.
+const driver = gears[0]
+const arrowR = driver.tip + 12
+const arrowFrom = polar(driver, arrowR, 248)
+const arrowTo = polar(driver, arrowR, 290)
+const tip = (290 * Math.PI) / 180
+const head = [
+  arrowTo,
+  { x: r2(arrowTo.x - 7 * -Math.sin(tip) + 3.5 * Math.cos(tip)), y: r2(arrowTo.y - 7 * Math.cos(tip) + 3.5 * Math.sin(tip)) },
+  { x: r2(arrowTo.x - 7 * -Math.sin(tip) - 3.5 * Math.cos(tip)), y: r2(arrowTo.y - 7 * Math.cos(tip) - 3.5 * Math.sin(tip)) },
+]
+const arrowLabel = polar(driver, arrowR + 10, 269)
+
+// The view takes in the gears, the balloons and the drive label.
+const box = bounds(gears)
+const balloons = drawn.map((d) => d.balloon)
+const pad = BALLOON_R + 6
+const minX = Math.min(box.minX, ...balloons.map((p) => p.x)) - pad
+const minY = Math.min(box.minY, ...balloons.map((p) => p.y), arrowLabel.y) - pad
+const maxX = Math.max(box.maxX, ...balloons.map((p) => p.x)) + pad
+const maxY = Math.max(box.maxY, ...balloons.map((p) => p.y)) + pad
+const viewBox = [minX, minY, maxX - minX, maxY - minY].map(r2).join(' ')
+const ratio = `${r2(maxX - minX)} / ${r2(maxY - minY)}`
+const note = `svg.gears { aspect-ratio: ${Math.round(maxX - minX)} / ${Math.round(maxY - minY)} }`
+---
+
+<div
+  class:list={['gears', className]}
+  style={`--gears-ratio: ${ratio}`}
+  aria-hidden='true'
+  data-gears
+  data-note={note}
+>
+  <svg
+    class='gears__layer split-ink'
+    viewBox={viewBox}
+    focusable='false'
+  >
+    <defs>
+      <pattern
+        id='gear-hatch'
+        width='4'
+        height='4'
+        patternUnits='userSpaceOnUse'
+        patternTransform='rotate(45)'
+      >
+        <line
+          x1='0'
+          y1='0'
+          x2='0'
+          y2='4'
+          class='gear__hatch'></line>
+      </pattern>
+    </defs>
+    {
+      drawn.map((d) => (
+        <g
+          class='gear'
+          transform={`translate(${r2(d.gear.x)} ${r2(d.gear.y)}) rotate(${r2(d.gear.phase)})`}
+          data-gear
+          data-part={d.part}
+          data-x={r2(d.gear.x)}
+          data-y={r2(d.gear.y)}
+          data-phase={r2(d.gear.phase)}
+          data-ratio={d.gear.ratio}
+        >
+          <path
+            class='gear__teeth'
+            d={d.outline}
+          />
+          {d.rim > 0 && (
+            <circle
+              class='gear__line'
+              r={d.rim}
+            />
+          )}
+          {d.holes.map((hole) => (
+            <circle
+              class='gear__line'
+              cx={hole.x}
+              cy={hole.y}
+              r={hole.r}
+            />
+          ))}
+          <path
+            class='gear__hub'
+            d={d.hubRing}
+            fill-rule='evenodd'
+          />
+          <path
+            class='gear__line'
+            d={`M${-d.keyway.w / 2} ${-d.bore}V${r2(-d.bore - d.keyway.d)}H${d.keyway.w / 2}V${-d.bore}`}
+          />
+        </g>
+      ))
+    }
+    {
+      drawn.map((d) => (
+        <path
+          class='gear__centre'
+          d={`M${r2(d.gear.x - d.cross)} ${r2(d.gear.y)}H${r2(d.gear.x + d.cross)}M${r2(d.gear.x)} ${r2(d.gear.y - d.cross)}V${r2(d.gear.y + d.cross)}`}
+        />
+      ))
+    }
+  </svg>
+
+  <svg
+    class='gears__layer split-wire'
+    viewBox={viewBox}
+    focusable='false'
+  >
+    {
+      drawn.map(({ gear }) => (
+        <g>
+          <circle
+            class='bp-mark bp-mark--faint bp-mark--dashed'
+            cx={r2(gear.x)}
+            cy={r2(gear.y)}
+            r={r2(gear.tip)}
+          />
+          <circle
+            class='bp-mark bp-mark--centre'
+            cx={r2(gear.x)}
+            cy={r2(gear.y)}
+            r={r2(gear.pitch)}
+          />
+          <circle
+            class='bp-mark bp-mark--faint bp-mark--dashed'
+            cx={r2(gear.x)}
+            cy={r2(gear.y)}
+            r={r2(gear.root)}
+          />
+          <path
+            class='bp-mark bp-mark--centre'
+            d={`M${r2(gear.x - gear.tip - 9)} ${r2(gear.y)}H${r2(gear.x + gear.tip + 9)}M${r2(gear.x)} ${r2(gear.y - gear.tip - 9)}V${r2(gear.y + gear.tip + 9)}`}
+          />
+          <text
+            class='gears__spec'
+            x={r2(gear.x + 5)}
+            y={r2(gear.y - 6)}
+          >
+            z{gear.teeth}
+          </text>
+        </g>
+      ))
+    }
+  </svg>
+
+  <svg
+    class='gears__layer gears__notes'
+    viewBox={viewBox}
+    focusable='false'
+  >
+    {
+      drawn.map((d) => (
+        <g
+          class='gear-note'
+          data-part={d.part}
+        >
+          <line
+            class='gear-note__leader'
+            x1={d.leaderFrom.x}
+            y1={d.leaderFrom.y}
+            x2={d.leaderTo.x}
+            y2={d.leaderTo.y}
+          />
+          <circle
+            class='gear-note__dot'
+            cx={d.leaderFrom.x}
+            cy={d.leaderFrom.y}
+            r='1.8'
+          />
+          <circle
+            class='gear-note__balloon'
+            cx={d.balloon.x}
+            cy={d.balloon.y}
+            r={BALLOON_R}
+          />
+          <text
+            class='gear-note__number'
+            x={d.balloon.x}
+            y={r2(d.balloon.y + 3.5)}
+          >
+            {d.number}
+          </text>
+        </g>
+      ))
+    }
+    <path
+      class='gear-note__leader'
+      d={`M${arrowFrom.x} ${arrowFrom.y}A${r2(arrowR)} ${r2(arrowR)} 0 0 1 ${arrowTo.x} ${arrowTo.y}`}
+    />
+    <path
+      class='gear-note__arrow'
+      d={`M${head.map((p) => `${p.x} ${p.y}`).join('L')}Z`}
+    />
+    <text
+      class='gear-note__label'
+      x={arrowLabel.x}
+      y={arrowLabel.y}
+    >
+      drive
+    </text>
+  </svg>
+</div>

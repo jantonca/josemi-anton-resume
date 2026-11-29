@@ -1,8 +1,9 @@
 // Sheets after the hero are drawn as they arrive. A sheet's frame is ruled
-// while it comes up the viewport, and each [data-render] block turns from
-// wireframe bars into text as it passes RENDER_LINE, and back if it passes
-// back below it.
+// while it comes up the viewport, and each [data-render] block is wiped from
+// wireframe bars into text, left to right, as it passes RENDER_LINE, and back
+// if it passes back below it.
 import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
+import { split, type Split } from './split'
 
 /** Where blocks render, as a ScrollTrigger viewport position. */
 export const RENDER_LINE = '80%'
@@ -55,24 +56,15 @@ export function drawSheet(sheet: HTMLElement) {
   })
 }
 
-/**
- * Wraps `block`'s contents so it shows as wireframe bars, and returns a paused
- * timeline that draws the bars and swaps them for the text.
- */
-export function wireframe(block: HTMLElement): gsap.core.Timeline {
-  const ink = document.createElement('span')
-  ink.append(...block.childNodes)
-  const bars = document.createElement('span')
-  bars.className = 'sheet-bars'
-  bars.append(ink)
-  block.append(bars)
-
-  gsap.set(ink, { opacity: 0 })
-  return gsap
-    .timeline({ paused: true })
-    .to(bars, { backgroundSize: '100% 36%', duration: 0.45, ease: 'power2.out' }, 0)
-    .to(ink, { opacity: 1, duration: 0.5, ease: 'power1.out' }, 0.3)
-    .to(bars, { backgroundSize: '100% 0%', duration: 0.35, ease: 'power2.in' }, 0.5)
+/** A paused timeline that renders `block` left to right, drawing to ink. */
+export function wipe(block: Split): gsap.core.Timeline {
+  const edge = { share: 0 }
+  return gsap.timeline({ paused: true }).to(edge, {
+    share: 1,
+    duration: 0.8,
+    ease: 'power2.inOut',
+    onUpdate: () => block.set(edge.share),
+  })
 }
 
 /** Plays `animation` when `trigger` passes the render line, and reverses it if it passes back. */
@@ -90,9 +82,9 @@ export function playOnPass(trigger: Element, animation: gsap.core.Animation, var
   })
 }
 
-/** A wireframe block that renders as it passes the render line. */
+/** A block that renders left to right as it passes the render line. */
 export function renderOnPass(block: HTMLElement): gsap.core.Timeline {
-  const render = wireframe(block)
+  const render = wipe(split(block))
   playOnPass(block, render)
   return render
 }

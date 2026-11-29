@@ -59,16 +59,124 @@ html:not(.dark) .sheet {
   transform-origin: 0 50%;
 }
 
-/* Script wraps each [data-render] block's contents in these: wireframe bars
-   behind the line boxes, and the ink that replaces them. */
-.sheet-bars {
+/* A block shown as ink and drawing at once, split at an edge (split.ts). The
+   drawing lies over the ink at the same size; script clips the two. Text's
+   drawing is its own copy with wireframe bars on the line boxes. */
+.is-split {
+  position: relative;
+}
+
+.split-ink {
+  display: block;
+}
+
+.split-wire {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+.split-bars {
   background-image: linear-gradient(
     rgb(var(--bp-ink) / 0.2),
     rgb(var(--bp-ink) / 0.2)
   );
   background-repeat: no-repeat;
   background-position: 0 62%;
-  background-size: 0% 36%;
+  background-size: 100% 36%;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* Links keep their weight in the copy, so lines break the same, but no ink. */
+.split-bars * {
+  color: transparent;
+  text-decoration-color: transparent;
+}
+
+/* Drafting notes over a block's drawing (sheet-notes.ts): its CSS, its type
+   spec and a dimension line with its width, stacked above it; a square block
+   also gets its height down its right side. */
+.sheet-note {
+  position: absolute;
+  bottom: calc(100% + 0.9rem);
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 0.45rem;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+  color: rgb(var(--bp-ink) / 0.7);
+}
+
+.sheet-note__rule {
+  color: rgb(var(--bp-accent));
+}
+
+.sheet-note__dim {
+  position: relative;
+  display: block;
+  height: 9px;
+  margin-top: 0.2rem;
+  border-inline: 1px solid rgb(var(--bp-ink) / 0.5);
+}
+
+.sheet-note__dim::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgb(var(--bp-ink) / 0.5);
+}
+
+.sheet-note__value {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0 0.5em;
+  translate: -50% -50%;
+  font: 400 10px/1 var(--bp-mono);
+  color: rgb(var(--bp-ink) / 0.85);
+  background: hsl(var(--background));
+}
+
+.sheet-note__dim--side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 0.9rem);
+  width: 9px;
+  height: auto;
+  margin: 0;
+  border-inline: 0;
+  border-block: 1px solid rgb(var(--bp-ink) / 0.5);
+}
+
+.sheet-note__dim--side::before {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  right: auto;
+  width: 1px;
+  height: auto;
+}
+
+.sheet-note__dim--side .sheet-note__value {
+  padding: 0.5em 0;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  translate: -50% -50%;
+}
+
+/* Drawings a component brings with it stay out of sight without motion. */
+html:not(.bp-motion) .split-wire {
+  display: none;
 }

@@ -1,0 +1,77 @@
+/* The scan head over the About roll and the undrawn paper ahead of it, on
+   desktop only (about-scan.ts). The head stays put while the track slides
+   under it; script fades both in once the first panel has passed, and moves
+   the paper's grid with the track. */
+
+.about-scan {
+  display: none;
+}
+
+html.bp-pinned .about {
+  --scan-at: 70%;
+  position: relative;
+}
+
+html.bp-pinned .about__track {
+  position: relative;
+  z-index: 1;
+}
+
+html.bp-pinned .about-scan {
+  display: contents;
+}
+
+.about-scan__paper {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--scan-at);
+  opacity: var(--scan-shown, 0);
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bp-ink) / 0.085) 1px, transparent 1px),
+    linear-gradient(rgb(var(--bp-ink) / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bp-ink) / 0.035) 1px, transparent 1px);
+  background-size:
+    var(--bp-grid-major) var(--bp-grid-major),
+    var(--bp-grid-major) var(--bp-grid-major),
+    var(--bp-grid-minor) var(--bp-grid-minor),
+    var(--bp-grid-minor) var(--bp-grid-minor);
+  background-position-x: var(--paper-x, 0);
+}
+
+.about-scan__head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--scan-at);
+  z-index: 2;
+  width: 1px;
+  opacity: var(--scan-shown, 0);
+  pointer-events: none;
+  background: rgb(var(--bp-accent));
+  box-shadow: 0 0 12px 1px rgb(var(--bp-accent) / 0.7);
+}
+
+/* The glow trails behind the head, over what it has just rendered. */
+.about-scan__head::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 1px;
+  bottom: 0;
+  width: clamp(3rem, 8vw, 7rem);
+  background: linear-gradient(to left, rgb(var(--bp-accent) / 0.12), transparent);
+}
+
+.about-scan__tag {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.6rem;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: rgb(var(--bp-accent));
+}

@@ -43,6 +43,7 @@ const { id, number, title, class: className } = Astro.props
         class='sheet__title font-heading'
         id={`${id}-heading`}
         data-render
+        data-note='h2.sheet__title'
       >
         <span class='sheet__number'>{number}</span>
         {title}

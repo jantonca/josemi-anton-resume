@@ -27,14 +27,28 @@
   margin: 0;
 }
 
-.about-panel__text {
-  max-width: 26rem;
+/* Copy justified into a square block, like the notes on a drawing sheet.
+   Each block sets its own width in em, so its line breaks, and so its shape,
+   hold at every font size. Retune a block's width when its copy changes. */
+.about-square {
+  max-width: 100%;
   margin: 0;
-  font-size: clamp(1rem, 1.05vw, 1.125rem);
   font-weight: 300;
-  line-height: 1.6;
+  text-align: justify;
+  hyphens: auto;
   text-wrap: pretty;
-  color: hsl(var(--foreground) / 0.8);
+}
+
+/* The mono captions under the figures. */
+.about-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  font: 400 11px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.75);
 }
 
 /* ---------- Now: the portrait and what I do ---------- */
@@ -42,6 +56,13 @@
 .about-panel--now {
   display: grid;
   gap: 2.5rem;
+}
+
+/* In one column the lead's drafting notes sit under the portrait's caption. */
+@media (max-width: 767px) {
+  html.bp-motion .about-panel--now {
+    gap: 6rem;
+  }
 }
 
 @media (min-width: 768px) {
@@ -52,14 +73,12 @@
   }
 }
 
+/* A square: 11 lines as tall as they are wide. */
 .about-lead {
-  max-width: 36rem;
-  margin: 0;
+  width: 14.25em;
   font-size: clamp(1.375rem, 2vw, 2.125rem);
-  font-weight: 300;
   line-height: 1.3;
   letter-spacing: -0.015em;
-  text-wrap: pretty;
 }
 
 .about-print {
@@ -147,17 +166,6 @@ html:not(.bp-motion) .about-print:hover {
   opacity: 1;
 }
 
-.about-print__caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.85rem;
-  font: 400 11px/1 var(--bp-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgb(var(--bp-ink) / 0.75);
-}
-
 .about-print__tag {
   color: rgb(var(--bp-accent));
 }
@@ -200,54 +208,18 @@ html:not(.bp-motion) .about-print:hover {
   letter-spacing: -0.035em;
 }
 
-/* ---------- The tools, as a parts list ---------- */
-
-.about-panel--stack {
-  display: grid;
-  gap: 1.75rem;
+/* Undrawn, the words are outlines set between dashed construction lines,
+   cap height and baseline, like lettering laid out on the board. */
+.about-does__name .split-wire {
+  --guide: repeating-linear-gradient(90deg, rgb(var(--bp-ink) / 0.3) 0 6px, transparent 6px 11px);
+  background:
+    var(--guide) 0 8% / 100% 1px no-repeat,
+    var(--guide) 0 86% / 100% 1px no-repeat;
 }
 
-.about-parts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: clamp(1.25rem, 2.5vw, 3rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.about-parts__item {
-  --rule: 1;
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 0.85rem;
-  padding: 0.9rem 0 1.1rem;
-}
-
-.about-parts__item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: rgb(var(--bp-ink) / 0.36);
-  transform: scaleX(var(--rule));
-  transform-origin: 0 50%;
-}
-
-.about-parts__no {
-  font: 400 10px/1 var(--bp-mono);
-  letter-spacing: 0.04em;
-  color: rgb(var(--bp-accent));
-}
-
-.about-parts__name {
-  display: inline-block;
-  font-size: clamp(1.25rem, 2.2vw, 2.25rem);
-  font-weight: 300;
-  letter-spacing: -0.02em;
+.about-does__name .split-bars {
+  background: none;
+  -webkit-text-stroke: 1px rgb(var(--bp-ink) / 0.6);
 }
 
 /* ---------- Where I came from ---------- */
@@ -297,7 +269,7 @@ html.bp-pinned .about__track {
   height: 100%;
   gap: clamp(7rem, 11vw, 13rem);
   padding-bottom: var(--foot);
-  padding-right: calc(var(--site-gutter) + 8vw);
+  padding-right: var(--site-gutter);
   will-change: transform;
 }
 
@@ -306,7 +278,7 @@ html.bp-pinned .about-panel {
 }
 
 html.bp-pinned .about-panel--now {
-  grid-template-columns: auto min(34rem, 36vw);
+  grid-template-columns: auto auto;
   align-items: end;
   gap: clamp(2.5rem, 4.5vw, 5rem);
 }
@@ -315,8 +287,8 @@ html.bp-pinned .about-print {
   width: calc(var(--field) * 0.8);
 }
 
-/* The caption hangs below the row's shared bottom line. */
-html.bp-pinned .about-print__caption {
+/* Captions hang below the row's shared bottom line. */
+html.bp-pinned .about-caption {
   position: absolute;
   top: calc(100% + 0.85rem);
   left: 0;
@@ -324,7 +296,8 @@ html.bp-pinned .about-print__caption {
   margin: 0;
 }
 
-html.bp-pinned .about-print {
+html.bp-pinned .about-print,
+html.bp-pinned .about-gears {
   position: relative;
 }
 
@@ -340,18 +313,7 @@ html.bp-pinned .about-does__name {
   white-space: nowrap;
 }
 
-html.bp-pinned .about-panel--stack {
-  width: min(50vw, 56rem);
-}
-
-html.bp-pinned .about-parts__item:nth-last-child(-n + 2) {
-  padding-bottom: 0;
-}
-
-html.bp-pinned .about-panel--history {
-  width: min(48vw, 46rem);
-}
-
 html.bp-pinned .about-origin {
+  width: min(36vw, 40rem);
   font-size: min(4.4vw, calc(var(--field) * 0.1));
 }

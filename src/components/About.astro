@@ -1,17 +1,27 @@
 ---
 // About, the sheet after the hero, drawn as a roll of panels: who I am and
-// what I do now, the things I do in large type, the tools, and where I came
-// from. On desktop the sheet pins and the scroll unrolls the panels sideways;
-// elsewhere they stack. The portrait is a cyanotype you develop with the
-// pointer.
+// what I do now, the things I do in large type, the stack as a gear train
+// over its parts list, where I came from, and the drawing's title block. On
+// desktop the sheet pins and the scroll feeds the roll sideways under a scan
+// head that renders it; elsewhere the panels stack. Blocks with data-note
+// carry drafting notes in their drawing. The portrait is a cyanotype you
+// develop with the pointer.
 import Sheet from './blueprint/Sheet.astro'
+import GearTrain from './blueprint/GearTrain.astro'
 import R2Image from './R2Image.astro'
 import { aboutContent } from '@/content/about'
+import { heroContent } from '@/content/hero'
+import './blueprint/blueprint-drawing.css'
 import './blueprint/about-sheet.css'
+import './blueprint/about-parts.css'
+import './blueprint/about-scan.css'
 
-const { skills, description, capabilities, profileImage, previousWork } = aboutContent
+const { skills, description, capabilities, profileImage } = aboutContent
 const [origin, ...now] = description
 const number = (index: number) => String(index + 1).padStart(2, '0')
+const year = new Date().getFullYear()
+/** The most columns the parts list runs to; CSS hides the head pairs a layout doesn't use. */
+const BOM_COLUMNS = 4
 
 const photo = {
   src: 'profile.jpg',
@@ -31,6 +41,24 @@ const photo = {
     class='about'
     data-about
   >
+    <div
+      class='about-scan'
+      aria-hidden='true'
+    >
+      <div class='about-scan__paper'></div>
+      <div
+        class='about-scan__head'
+        data-scan
+      >
+        <span
+          class='about-scan__tag'
+          data-scan-tag
+        >
+          render 0%
+        </span>
+      </div>
+    </div>
+
     <div
       class='about__track'
       data-about-track
@@ -59,7 +87,7 @@ const photo = {
               aria-hidden='true'></span>
           </div>
           <div
-            class='about-print__caption'
+            class='about-caption'
             aria-hidden='true'
           >
             <span>fig. 01 — cyanotype</span>
@@ -69,31 +97,33 @@ const photo = {
           </div>
         </figure>
         <p
-          class='about-lead'
+          class='about-lead about-square'
           data-wire
+          data-note='.about-lead { text-align: justify }'
+          data-note-square
         >
           {now.join(' ')}
         </p>
       </div>
 
       <div class='about-panel about-panel--does'>
-        <ol
-          class='about-does'
-          data-plot
-        >
+        <ol class='about-does'>
           {
             capabilities.map((capability, index) => (
-              <li
-                class='about-does__item'
-                data-plot-item
-              >
+              <li class='about-does__item'>
                 <span
                   class='about-does__no'
                   aria-hidden='true'
                 >
                   {number(index)}
                 </span>
-                <span class='about-does__name font-heading'>{capability}</span>
+                <span
+                  class='about-does__name font-heading'
+                  data-wire
+                  data-note={index === 0 ? 'ol.about-does > li { display: flex }' : undefined}
+                >
+                  {capability}
+                </span>
               </li>
             ))
           }
@@ -101,63 +131,95 @@ const photo = {
       </div>
 
       <div class='about-panel about-panel--stack'>
-        <p
-          class='about-panel__text'
-          data-wire
-        >
-          Here are a few technologies I've been working with recently:
-        </p>
-        <ul
-          class='about-parts'
-          data-parts
-        >
-          {
-            skills.map((skill, index) => (
-              <li class='about-parts__item'>
-                <span
-                  class='about-parts__no'
-                  aria-hidden='true'
-                >
-                  {number(index)}
-                </span>
-                <span class='about-parts__name'>{skill}</span>
-              </li>
-            ))
-          }
-        </ul>
+        <figure class='about-gears'>
+          <GearTrain parts={skills} />
+          <div class='about-bom'>
+            <div
+              class='about-bom__head'
+              aria-hidden='true'
+            >
+              {
+                Array.from({ length: BOM_COLUMNS }, () => (
+                  <span class='about-bom__pair'>
+                    <span>item</span>
+                    <span>part</span>
+                  </span>
+                ))
+              }
+            </div>
+            <ul
+              class='about-bom__list'
+              aria-label='Technologies I work with'
+            >
+              {
+                skills.map((skill, index) => (
+                  <li
+                    class='about-bom__row'
+                    data-part={index}
+                  >
+                    <span
+                      class='about-bom__no'
+                      aria-hidden='true'
+                    >
+                      {number(index)}
+                    </span>
+                    <span
+                      class='about-bom__name'
+                      data-wire
+                    >
+                      {skill}
+                    </span>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <figcaption
+            class='about-caption'
+            aria-hidden='true'
+          >
+            <span>fig. 02 — working stack</span>
+            <span>m 6 · spur</span>
+          </figcaption>
+        </figure>
       </div>
 
       <div class='about-panel about-panel--history'>
         <p
           class='about-origin'
           data-wire
+          data-note='.about-origin { text-wrap: balance }'
         >
           {origin}
         </p>
-        <p
-          class='about-panel__text'
-          data-wire
-        >
-          Before Rotor, I worked at{' '}
-          {
-            previousWork.map((work, index) => (
-              <>
-                <a
-                  class='bp-link'
-                  href={work.url}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                >
-                  {work.company}
-                </a>
-                {index < previousWork.length - 1 &&
-                  (index === previousWork.length - 2 ? ' and ' : ', ')}
-              </>
-            ))
-          }
-          {' '}across publishing, e-commerce, WordPress and custom web
-          applications.
-        </p>
+      </div>
+
+      <div
+        class='about-panel about-panel--title'
+        aria-hidden='true'
+      >
+        <div class='about-title-block'>
+          <div class='about-title-block__name'>
+            <span class='font-heading'>{heroContent.name}</span>
+            <span>{heroContent.tagline}</span>
+          </div>
+          <div class='about-title-block__cell'>
+            <span>sheet</span>
+            <span>01 — about</span>
+          </div>
+          <div class='about-title-block__cell'>
+            <span>scale</span>
+            <span>1:1</span>
+          </div>
+          <div class='about-title-block__cell'>
+            <span>drawn</span>
+            <span>{heroContent.location.city}</span>
+          </div>
+          <div class='about-title-block__cell'>
+            <span>date</span>
+            <span>{year}</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
