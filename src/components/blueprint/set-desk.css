@@ -48,16 +48,28 @@ html.bp-pinned .set-desk--tools {
 /* The desk's own grid, coarser than the paper's so it reads at a distance,
    fading out before its edges show. */
 .set-desk__surface {
-  --bp-grid-minor: 48px;
-  --bp-grid-major: 240px;
+  --surface-scale: 1;
+  --bp-grid-minor: calc(48px / var(--surface-scale));
+  --bp-grid-major: calc(240px / var(--surface-scale));
+  --bp-rule: calc(1px / var(--surface-scale));
 
   position: absolute;
   top: calc(var(--set-h) * -2.4);
   left: calc(var(--set-w) * -2.4);
-  width: calc(var(--set-w) * 4.8);
-  height: calc(var(--set-h) * 4.8);
+  width: calc(var(--set-w) * 4.8 / var(--surface-scale));
+  height: calc(var(--set-h) * 4.8 / var(--surface-scale));
   -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
   mask-image: radial-gradient(closest-side, #000 55%, transparent);
+}
+
+/* The masked grid alone exceeds 18,000px at 4K. Composite a smaller
+   surface over the same footprint, with the same projected grid spacing. */
+@media (min-width: 2560px) {
+  .set-desk__surface {
+    --surface-scale: 4;
+    transform: scale(var(--surface-scale));
+    transform-origin: top left;
+  }
 }
 
 /* ---------- The drawings on the desk ---------- */

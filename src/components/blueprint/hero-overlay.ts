@@ -44,12 +44,11 @@ export interface OverlayMarks {
 type Measure = (el: Element) => Box
 
 export function drawOverlay(
-  stage: HTMLElement,
   drawing: HTMLElement,
   svg: SVGSVGElement,
   frame: Box
 ): OverlayMarks {
-  const origin = stage.getBoundingClientRect()
+  const origin = svg.getBoundingClientRect()
   const rel: Measure = (el) => {
     const r = el.getBoundingClientRect()
     return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height }

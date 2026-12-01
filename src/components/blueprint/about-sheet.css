@@ -294,5 +294,6 @@ html.bp-pinned .about-does__name {
 
 html.bp-pinned .about-origin {
   width: min(36vw, 40rem);
-  font-size: min(4.4vw, calc(var(--field) * 0.1));
+  /* Keep the type in proportion once the column reaches its maximum width. */
+  font-size: min(4.4vw, 4.9rem, calc(var(--field) * 0.1));
 }

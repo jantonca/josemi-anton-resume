@@ -76,7 +76,7 @@ function start(stage: HTMLElement) {
   })
 
   mm.add(`not all and ${PINNED_QUERY}`, () => {
-    // No pin on touch and narrow screens: the render plays as soon as the sheet
+    // On narrow screens the render plays as soon as the sheet
     // is drawn, however much a tap or scroll sped the intro up.
     let active = true
     const render = gsap.to(reveal.state, {
@@ -177,14 +177,15 @@ function layout(p: HeroParts, carriage: Carriage, reveal: Reveal, signal: Signal
   // The finished avatar's line only shows in flight, which refits it as it goes.
   fitAvatarLine(p.avatarArt, p.avatarSvg, p.avatarArt.getBoundingClientRect().width)
 
-  const sheet = p.stage.getBoundingClientRect()
+  // The drawing and its frame drift together after the hero scrolls away.
+  const sheet = p.drawing.getBoundingClientRect()
   const f = p.frame.getBoundingClientRect()
   const frame = { x: f.left - sheet.left, y: f.top - sheet.top, w: f.width, h: f.height }
   carriage.setFrame(frame)
   reveal.measure()
   signal.measure()
 
-  return { marks: drawOverlay(p.stage, p.drawing, p.overlay, frame), frame }
+  return { marks: drawOverlay(p.drawing, p.overlay, frame), frame }
 }
 
 /** Any scroll, key or tap during the intro plays the rest of it quickly. */

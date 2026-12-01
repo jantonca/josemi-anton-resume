@@ -40,7 +40,11 @@ whenMotion(() => {
   mm.add(PINNED_QUERY, () => {
     const scan = createScan({ about, head, tag, lead }, rolled)
     const trackX = () => Number(gsap.getProperty(track, 'x')) || 0
-    const distance = () => Math.max(0, track.scrollWidth - about.clientWidth)
+    const distance = () => {
+      const last = rolled.at(-1)?.block
+      const remaining = last ? last.getBoundingClientRect().right - head.getBoundingClientRect().left - trackX() : 0
+      return Math.max(0, track.scrollWidth - about.clientWidth, Math.ceil(remaining))
+    }
     let travel = distance()
     const render = () => {
       const x = trackX()
