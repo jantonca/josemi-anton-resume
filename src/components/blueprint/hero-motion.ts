@@ -1,4 +1,4 @@
-import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
+import { gsap, startSmoothScroll } from '@/lib/motion/scroll'
 import { fitAvatarLine } from './avatar-line'
 import { createSignal, type Signal } from './avatar-signal'
 import { createBlaze } from './blaze'
@@ -23,10 +23,10 @@ const root = document.documentElement
 const hero = document.querySelector<HTMLElement>('[data-bp]')
 
 if (hero) {
-  if (root.classList.contains('bp-motion')) {
+  if (root.classList.contains('bp-hero-motion')) {
     document.fonts.ready.then(() => {
       // The boot script gives up after a few seconds; respect that decision.
-      if (root.classList.contains('bp-motion')) start(hero)
+      if (root.classList.contains('bp-hero-motion')) start(hero)
       else keepOneLogo(hero)
     })
   } else {
@@ -54,7 +54,6 @@ function start(stage: HTMLElement) {
   const mm = gsap.matchMedia()
 
   mm.add(PINNED_QUERY, () => {
-    root.classList.add('bp-pinned')
     // The sheet holds still only while the scroll renders it. The avatar then
     // flies to the header as the page moves on, so the space it leaves scrolls
     // away with the sheet instead of sitting empty.
@@ -72,7 +71,7 @@ function start(stage: HTMLElement) {
     buildHandOff(p, blaze, () => render.scrollTrigger?.end ?? 0)
     apply()
 
-    return () => root.classList.remove('bp-pinned', 'bp-passed')
+    return () => root.classList.remove('bp-passed')
   })
 
   mm.add(`not all and ${PINNED_QUERY}`, () => {

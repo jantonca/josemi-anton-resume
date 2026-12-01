@@ -1,23 +1,22 @@
 ---
 // Runs in <head> before first paint so the hero starts in its drawing state
 // instead of flashing the finished page first.
-import { PINNED_QUERY, REDUCED_MOTION_QUERY } from './motion-queries'
+import { REDUCED_MOTION_QUERY } from './motion-queries'
 ---
 
 <script
   is:inline
-  define:vars={{ pinnedQuery: PINNED_QUERY, reducedQuery: REDUCED_MOTION_QUERY }}
+  define:vars={{ reducedQuery: REDUCED_MOTION_QUERY }}
 >
   const root = document.documentElement
   if (!matchMedia(reducedQuery).matches) {
-    root.classList.add('bp-motion')
-    if (matchMedia(pinnedQuery).matches) root.classList.add('bp-pinned')
+    root.classList.add('bp-hero-motion')
 
     // If the motion module never starts, show the finished hero rather than
     // leaving visitors on an empty sheet.
     setTimeout(() => {
       if (!root.classList.contains('bp-ready')) {
-        root.classList.remove('bp-motion', 'bp-pinned')
+        root.classList.remove('bp-hero-motion')
       }
     }, 4000)
   }

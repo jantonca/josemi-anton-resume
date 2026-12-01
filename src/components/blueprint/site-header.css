@@ -31,7 +31,7 @@
 /* Over the drawing sheet the header is the sheet's top band: no fill, and the
    sheet's own frame supplies the line beneath it. Opening the register
    brings the band back. */
-html.bp-motion:not(.bp-passed):not(.nav-open) .site-header {
+html.bp-hero-motion:not(.bp-passed):not(.nav-open) .site-header {
   border-bottom-color: transparent;
   background-color: transparent;
   backdrop-filter: none;
@@ -138,7 +138,7 @@ html.bp-motion:not(.bp-passed):not(.nav-open) .site-header {
 
 /* The hero's avatar is the logo until it flies up into this spot, or, without
    motion, until it scrolls out of view. The logo never shows twice. */
-html.bp-motion .site-header__mark,
+html.bp-hero-motion .site-header__mark,
 html.bp-logo-in-hero .site-header__mark {
   visibility: hidden;
   opacity: 0;

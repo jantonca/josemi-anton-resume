@@ -187,7 +187,7 @@ html:not(.dark) .av {
 
 /* With motion the screen stays off until the render reaches the laptop and
    avatar-signal.ts powers it on. */
-html.bp-motion .bp-layer--finished .av {
+html.bp-hero-motion .bp-layer--finished .av {
   --av-glow: 0;
 }
 

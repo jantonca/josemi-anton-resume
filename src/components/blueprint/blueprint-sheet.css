@@ -55,7 +55,7 @@ html:not(.dark) .site-header {
   --bp-lamp: color-mix(in srgb, hsl(var(--background)) 70%, white);
 }
 
-html.bp-motion:not(.bp-ready) .bp {
+html.bp-hero-motion:not(.bp-ready) .bp {
   visibility: hidden;
 }
 
@@ -83,7 +83,7 @@ html.bp-motion:not(.bp-ready) .bp {
   translate: 0 var(--bp-drift, 0px);
 }
 
-html.bp-motion .bp-layer--drawing {
+html.bp-hero-motion .bp-layer--drawing {
   display: block;
   will-change: transform;
 }

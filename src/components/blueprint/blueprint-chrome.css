@@ -185,7 +185,7 @@
   bottom: 0;
 }
 
-html.bp-pinned .bp-cue {
+html.bp-hero-motion.bp-pinned .bp-cue {
   display: block;
 }
 

@@ -213,6 +213,7 @@ function createRegister(nav: HTMLElement, sheets: Sheet[], strip: MediaQueryList
   if (!toggle || !panel) return () => {}
 
   let open = false
+  let pausedScroll: ReturnType<typeof smoothScroll>
   let printing: gsap.core.Tween | undefined
 
   const finishPrint = () => {
@@ -264,12 +265,14 @@ function createRegister(nav: HTMLElement, sheets: Sheet[], strip: MediaQueryList
     root.classList.toggle('nav-open', open)
     if (main) main.inert = open
     if (open) {
-      smoothScroll()?.stop()
+      pausedScroll = smoothScroll()
+      pausedScroll?.stop()
       panel.scrollTop = 0
       print()
     } else {
       finishPrint()
-      smoothScroll()?.start()
+      pausedScroll?.start()
+      pausedScroll = undefined
     }
   }
 

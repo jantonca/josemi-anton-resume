@@ -3,20 +3,29 @@
 // wireframe bars into text, left to right, as it passes RENDER_LINE, and back
 // if it passes back below it.
 import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
+import { PINNED_QUERY, REDUCED_MOTION_QUERY } from './motion-queries'
 import { split, type Split } from './split'
 
 /** Where blocks render, as a ScrollTrigger viewport position. */
 export const RENDER_LINE = '80%'
 
 const root = document.documentElement
+function enableSheetMotion() {
+  root.classList.add('bp-motion')
+  // Apply the sheet layout before individual sections measure their pins.
+  gsap.matchMedia().add(PINNED_QUERY, () => {
+    root.classList.add('bp-pinned')
+    return () => root.classList.remove('bp-pinned')
+  })
+}
+
+const motionReady = window.matchMedia(REDUCED_MOTION_QUERY).matches
+  ? null
+  : document.fonts.ready.then(enableSheetMotion)
 
 /** Runs `start` once fonts are in, unless the page is shown without motion. */
 export function whenMotion(start: () => void) {
-  if (!root.classList.contains('bp-motion')) return
-  document.fonts.ready.then(() => {
-    // The boot script gives up after a few seconds; respect that decision.
-    if (root.classList.contains('bp-motion')) start()
-  })
+  motionReady?.then(start)
 }
 
 export function drawSheet(sheet: HTMLElement) {

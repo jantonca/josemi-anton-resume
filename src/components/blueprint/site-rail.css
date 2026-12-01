@@ -55,15 +55,15 @@
 
 /* Over the cover the frame is the header's foot: no rail, no rules. They are
    drawn in, left to right, as the avatar lands. */
-html.bp-motion:not(.bp-passed):not(.nav-open) .site-header .rail-track {
+html.bp-hero-motion:not(.bp-passed):not(.nav-open) .site-header .rail-track {
   transform: scaleX(0);
   transition-delay: 0s;
 }
 
-html.bp-motion:not(.bp-passed):not(.nav-open) .site-header__sheet::before,
-html.bp-motion:not(.bp-passed):not(.nav-open) .site-header__theme::before,
-html.bp-motion:not(.bp-passed):not(.nav-open) .site-nav__toggle::before,
-html.bp-motion:not(.bp-passed):not(.nav-open) .site-nav__cell::before {
+html.bp-hero-motion:not(.bp-passed):not(.nav-open) .site-header__sheet::before,
+html.bp-hero-motion:not(.bp-passed):not(.nav-open) .site-header__theme::before,
+html.bp-hero-motion:not(.bp-passed):not(.nav-open) .site-nav__toggle::before,
+html.bp-hero-motion:not(.bp-passed):not(.nav-open) .site-nav__cell::before {
   transform: scaleY(0);
   transition-delay: 0s;
 }

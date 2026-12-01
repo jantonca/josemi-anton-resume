@@ -198,7 +198,7 @@ html:not(.dark) .bp-place__dots {
 
 /* The scan line reveals the map like the rest of the sheet; the pulse waits
    for it, so the first sweep leaves Sydney as the render completes. */
-html.bp-motion .bp:not(.is-rendered) :is(.bp-place__svg--lit, .bp-place__ring) {
+html.bp-hero-motion .bp:not(.is-rendered) :is(.bp-place__svg--lit, .bp-place__ring) {
   animation-play-state: paused;
 }
 
