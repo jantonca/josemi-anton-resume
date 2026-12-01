@@ -1,5 +1,6 @@
 import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
 import { fitAvatarLine } from './avatar-line'
+import { createSignal, type Signal } from './avatar-signal'
 import { createBlaze } from './blaze'
 import { createCarriage, type Carriage, type CarriageParts } from './carriage'
 import { buildHandOff, type HandOffParts } from './hero-handoff'
@@ -39,7 +40,13 @@ function start(stage: HTMLElement) {
 
   const carriage = createCarriage(p.carriage)
   const reveal = createReveal(p)
-  const { marks, frame } = layout(p, carriage, reveal)
+  const signal = createSignal(p)
+  // The laptop powers on as the render passes it.
+  const apply = () => {
+    reveal.apply()
+    signal.follow(reveal.state.progress)
+  }
+  const { marks, frame } = layout(p, carriage, reveal, signal)
   const intro = buildIntro(p, marks, carriage, frame)
   hurryOnInput(intro)
   const blaze = createBlaze(stage)
@@ -61,9 +68,9 @@ function start(stage: HTMLElement) {
         invalidateOnRefresh: true,
       },
     })
-    render.fromTo(reveal.state, { progress: 0 }, { progress: 1, duration: 1, ease: 'none', onUpdate: reveal.apply })
+    render.fromTo(reveal.state, { progress: 0 }, { progress: 1, duration: 1, ease: 'none', onUpdate: apply })
     buildHandOff(p, blaze, () => render.scrollTrigger?.end ?? 0)
-    reveal.apply()
+    apply()
 
     return () => root.classList.remove('bp-pinned', 'bp-passed')
   })
@@ -77,7 +84,7 @@ function start(stage: HTMLElement) {
       duration: 1.8,
       ease: 'power2.inOut',
       paused: true,
-      onUpdate: reveal.apply,
+      onUpdate: apply,
     })
     const play = () => active && render.play()
     const drawn = intro.labels[DRAWN] ?? intro.duration()
@@ -85,7 +92,7 @@ function start(stage: HTMLElement) {
     else intro.call(play, undefined, drawn)
 
     buildHandOff(p, blaze, () => 0)
-    reveal.apply()
+    apply()
 
     return () => {
       active = false
@@ -108,8 +115,8 @@ function start(stage: HTMLElement) {
     window.clearTimeout(timer)
     timer = window.setTimeout(() => {
       intro.progress(1)
-      layout(p, carriage, reveal)
-      reveal.apply()
+      layout(p, carriage, reveal, signal)
+      apply()
     }, 150)
   }).observe(stage)
 }
@@ -162,7 +169,7 @@ function collect(stage: HTMLElement): HeroParts {
   }
 }
 
-function layout(p: HeroParts, carriage: Carriage, reveal: Reveal): { marks: OverlayMarks; frame: Box } {
+function layout(p: HeroParts, carriage: Carriage, reveal: Reveal, signal: Signal): { marks: OverlayMarks; frame: Box } {
   const major = parseFloat(getComputedStyle(p.stage).getPropertyValue('--bp-grid-major'))
   labelRulers(p.rulers, major * 2)
 
@@ -175,6 +182,7 @@ function layout(p: HeroParts, carriage: Carriage, reveal: Reveal): { marks: Over
   const frame = { x: f.left - sheet.left, y: f.top - sheet.top, w: f.width, h: f.height }
   carriage.setFrame(frame)
   reveal.measure()
+  signal.measure()
 
   return { marks: drawOverlay(p.stage, p.drawing, p.overlay, frame), frame }
 }

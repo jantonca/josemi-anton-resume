@@ -182,3 +182,19 @@ html:not(.dark) .av {
   transform-box: fill-box;
   transform-origin: center;
 }
+
+/* ---------- The finished hero ---------- */
+
+/* With motion the screen stays off until the render reaches the laptop and
+   avatar-signal.ts powers it on. */
+html.bp-motion .bp-layer--finished .av {
+  --av-glow: 0;
+}
+
+/* Holds the interference filter (avatar-signal.ts); takes no room. */
+.bp-signal {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
