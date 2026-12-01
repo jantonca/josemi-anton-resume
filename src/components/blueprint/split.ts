@@ -39,9 +39,14 @@ export function split(block: HTMLElement): Split {
     const at = (edge * 100).toFixed(3)
     const rest = (100 - edge * 100).toFixed(3)
     const cut = edge > 0 && edge < 1
-    ink.style.visibility = edge > 0 ? '' : 'hidden'
+    // The ink is clipped away rather than hidden: visibility:hidden would also
+    // take its text out of the accessibility tree until the block renders.
+    const unrendered = axis === 'x' ? 'inset(0 100% 0 0)' : 'inset(0 0 100% 0)'
     wire.style.visibility = edge < 1 ? '' : 'hidden'
-    if (axis === 'x') {
+    if (edge === 0) {
+      ink.style.clipPath = unrendered
+      wire.style.clipPath = ''
+    } else if (axis === 'x') {
       ink.style.clipPath = cut ? `inset(${SPILL_Y} ${rest}% ${SPILL_Y} ${SPILL_X})` : ''
       wire.style.clipPath = cut ? `inset(${SPILL_Y} ${SPILL_X} ${SPILL_Y} ${at}%)` : ''
     } else {
