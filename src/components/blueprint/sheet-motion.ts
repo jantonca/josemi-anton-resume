@@ -44,7 +44,7 @@ export function drawSheet(sheet: HTMLElement) {
   // Measured from the frame's top only, so the frame is complete before a
   // sheet that pins reaches the top of the viewport.
   gsap
-    .timeline({ scrollTrigger: { trigger: frame, start: 'top 95%', end: 'top 15%', scrub: true } })
+    .timeline({ scrollTrigger: { trigger: frame, start: 'top 95%', end: 'top 15%', scrub: true, refreshPriority: -1 } })
     .to(corner('tl'), pop, 0)
     .to(top, { scaleX: 1, duration: 0.3, ease: 'power2.inOut' }, 0)
     .to(corner('tr'), pop, 0.25)
@@ -81,6 +81,8 @@ export function playOnPass(trigger: Element, animation: gsap.core.Animation, var
   return ScrollTrigger.create({
     trigger,
     start: `top ${RENDER_LINE}`,
+    // Measured after the pins above it, so their spacing is counted.
+    refreshPriority: -1,
     onEnter: () => animation.play(),
     onLeaveBack: () => animation.reverse(),
     // Loaded part-way down the page: blocks already passed show rendered.
