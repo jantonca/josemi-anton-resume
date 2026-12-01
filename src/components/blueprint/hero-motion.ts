@@ -127,6 +127,7 @@ function collect(stage: HTMLElement): HeroParts {
   const finished = one<HTMLElement>('[data-bp-layer="finished"]')
   const drawing = one<HTMLElement>('[data-bp-layer="drawing"]')
   const drawingAvatar = one<SVGSVGElement>('.bp-avatar__svg', drawing)
+  const avatarArt = one<HTMLElement>('.bp-avatar__art', finished)
 
   return {
     stage,
@@ -153,10 +154,11 @@ function collect(stage: HTMLElement): HeroParts {
       markers: all('.bp-ruler__marker'),
     },
     avatarCell: one('[data-bp-part="avatar"]', finished),
-    avatarArt: one('.bp-avatar__art', finished),
+    avatarArt,
+    avatarSvg: one<SVGSVGElement>('svg', avatarArt),
     greeting: one('[data-bp-part="greeting"]', finished),
     drawingAvatar,
-    headerLogo: document.querySelector<SVGSVGElement>('[data-header-logo] svg'),
+    headerLogo: document.querySelector<HTMLElement>('[data-header-mark]'),
   }
 }
 
@@ -165,6 +167,8 @@ function layout(p: HeroParts, carriage: Carriage, reveal: Reveal): { marks: Over
   labelRulers(p.rulers, major * 2)
 
   fitAvatarLine(p.drawingAvatar, p.drawingAvatar, p.drawingAvatar.getBoundingClientRect().width)
+  // The finished avatar's line only shows in flight, which refits it as it goes.
+  fitAvatarLine(p.avatarArt, p.avatarSvg, p.avatarArt.getBoundingClientRect().width)
 
   const sheet = p.stage.getBoundingClientRect()
   const f = p.frame.getBoundingClientRect()

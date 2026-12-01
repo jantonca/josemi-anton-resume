@@ -1,7 +1,9 @@
 // The hand-off from the hero to the rest of the page: the avatar flies into
-// the header logo while the sheet scrolls away, then the rest of the hero
-// drifts so the next sheet slides over it.
+// the header logo while the sheet scrolls away, turning from its render back
+// into its drawing on the way, then the rest of the hero drifts so the next
+// sheet slides over it.
 import { gsap } from '@/lib/motion/scroll'
+import { fitAvatarLine } from './avatar-line'
 import type { Blaze } from './blaze'
 
 export interface HandOffParts {
@@ -10,9 +12,11 @@ export interface HandOffParts {
   finished: HTMLElement
   avatarCell: HTMLElement
   avatarArt: HTMLElement
+  /** The finished avatar's drawing, inside avatarArt. */
+  avatarSvg: SVGSVGElement
   /** The first line of copy on the finished sheet. */
   greeting: HTMLElement
-  headerLogo: SVGSVGElement | null
+  headerLogo: HTMLElement | null
 }
 
 /** Share of the scroll after the landing that the rest of the hero drifts down. */
@@ -31,7 +35,7 @@ function landedTop(p: HandOffParts) {
  * art's untransformed box (its cell plus its offset in the cell). `sheetTop` is
  * where the sheet's top will be in the viewport when the avatar lands.
  */
-function logoTarget(p: HandOffParts, logo: SVGSVGElement, sheetTop: number) {
+function logoTarget(p: HandOffParts, logo: HTMLElement, sheetTop: number) {
   const sheet = p.finished.getBoundingClientRect()
   const cell = p.avatarCell.getBoundingClientRect()
   const mark = logo.getBoundingClientRect()
@@ -50,9 +54,11 @@ export function buildHandOff(p: HandOffParts, blaze: Blaze, start: () => number)
 
 /**
  * The avatar flies into the header while the sheet scrolls away, leaving
- * grainy afterimages. It lands just before the first line of copy reaches the
- * header, which takes its background at that moment, so no copy ever slides
- * under a bare header. Returns the scroll position where it lands.
+ * grainy afterimages. On the way its outline is drawn back in and its paint
+ * lifts off, so it lands as the header's outlined logo; scrolling back renders
+ * it again. It lands just before the first line of copy reaches the header,
+ * which takes its background at that moment, so no copy ever slides under a
+ * bare header. Returns the scroll position where it lands.
  */
 function buildFlight(p: HandOffParts, blaze: Blaze, start: () => number): () => number {
   const flight = gsap.timeline({
@@ -80,8 +86,14 @@ function buildFlight(p: HandOffParts, blaze: Blaze, start: () => number): () => 
       scale: () => target().scale,
       duration: 1,
       ease: 'power1.inOut',
-      onUpdate: () => blaze.mark(p.avatarArt.getBoundingClientRect()),
+      onUpdate: () => {
+        const box = p.avatarArt.getBoundingClientRect()
+        blaze.mark(box)
+        fitAvatarLine(p.avatarArt, p.avatarSvg, box.width)
+      },
     })
+    .to(p.avatarArt, { '--av-line': 1, duration: 0.45, ease: 'power1.inOut' }, 0.05)
+    .to(p.avatarArt, { '--av-fill': 0, duration: 0.5, ease: 'power1.inOut' }, 0.3)
     .set(logo, { autoAlpha: 1 }, 1)
     .set(p.avatarArt, { autoAlpha: 0 }, 1)
   return landing

@@ -55,16 +55,91 @@ html.bp-motion:not(.bp-passed):not(.nav-open) .site-header {
   border-radius: 50%;
 }
 
-.site-header__avatar {
+/* The logo is the avatar's drawing: in outline, its line about a pixel wide
+   at this size. Hovering renders it, top down, the way the hero renders. */
+.site-header__mark {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
 }
 
+.site-header__avatar {
+  --av-fill: 0;
+  --av-line: 1;
+  --av-stroke: 10.5;
+
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Outlines cast no shadows; skipping the filter spares the browser. */
+.site-header__avatar:not(.site-header__avatar--rendered) :is(.av-person, .av-laptop) {
+  filter: none;
+}
+
+.site-header__avatar--rendered {
+  --av-fill: 1;
+  --av-line: 0;
+
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.5s var(--ease-draw);
+}
+
+.site-header__mark::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4px;
+  right: -4px;
+  height: 1px;
+  background: rgb(var(--bp-accent));
+  box-shadow: 0 0 6px rgb(var(--bp-accent) / 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.site-header__logo:is(:hover, :focus-visible) .site-header__avatar--rendered {
+  clip-path: inset(0);
+}
+
+.site-header__logo:is(:hover, :focus-visible) .site-header__mark::after {
+  animation: site-mark-scan 0.5s var(--ease-draw);
+}
+
+@keyframes site-mark-scan {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+
+  20%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header__avatar--rendered {
+    transition: none;
+  }
+
+  .site-header__mark::after {
+    display: none;
+  }
+}
+
 /* The hero's avatar is the logo until it flies up into this spot, or, without
    motion, until it scrolls out of view. The logo never shows twice. */
-html.bp-motion .site-header__avatar,
-html.bp-logo-in-hero .site-header__avatar {
+html.bp-motion .site-header__mark,
+html.bp-logo-in-hero .site-header__mark {
   visibility: hidden;
   opacity: 0;
 }

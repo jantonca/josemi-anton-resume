@@ -35,8 +35,15 @@ const count = numberOf(sheets.length - 1)
       class='site-header__logo'
       aria-label='Josemi Antón, back to top'
       data-header-logo
-      set:html={avatarSvg('site-header__avatar')}
-    />
+    >
+      {/* The mark in outline, and over it the rendered mark that a scan line uncovers on hover. */}
+      <span
+        class='site-header__mark'
+        data-header-mark
+        set:html={avatarSvg('site-header__avatar') +
+          avatarSvg('site-header__avatar site-header__avatar--rendered')}
+      />
+    </a>
 
     <nav
       class='site-nav'
