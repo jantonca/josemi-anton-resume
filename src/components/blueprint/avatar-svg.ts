@@ -1,24 +1,21 @@
 import logoSource from '@/icons/josemi_logo_theme_palette_dark.svg?raw'
 
-// The logo file stays the single source of the avatar artwork. Inline copies
-// drop the XML prolog and element ids so several copies can share one page.
+// The logo file stays the single source of the avatar artwork. Its own
+// colours are for showing it as a plain image; inline copies drop them, and
+// the XML prolog, and take their paint from avatar.css so they follow the
+// theme. Every outline is normalised to length 1 so it can be drawn with a
+// dash offset.
 const inlineLogo = logoSource
   .replace(/<\?xml[^>]*\?>\s*/, '')
-  .replace(/\sid="[^"]*"/g, '')
+  .replace(/<style>[\s\S]*?<\/style>/, '')
+  .replace(/<(path|circle)\b/g, '<$1 pathLength="1"')
 
-interface AvatarSvgOptions {
-  className: string
-  /** Normalise every outline to length 1 so it can be drawn with a dash offset. */
-  drawable?: boolean
-}
+let copies = 0
 
-export function avatarSvg({ className, drawable = false }: AvatarSvgOptions) {
-  const markup = drawable
-    ? inlineLogo.replace(/<(path|circle)\b/g, '<$1 pathLength="1"')
-    : inlineLogo
-
-  return markup.replace(
-    '<svg ',
-    `<svg class="${className}" aria-hidden="true" focusable="false" `
-  )
+/** An inline copy of the avatar. Its gradients get ids of their own, so several copies can share a page. */
+export function avatarSvg(className: string) {
+  copies += 1
+  return inlineLogo
+    .replace(/(id="|url\(#)av-/g, `$1av${copies}-`)
+    .replace('<svg ', `<svg class="av ${className}" aria-hidden="true" focusable="false" `)
 }

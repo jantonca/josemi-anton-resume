@@ -66,20 +66,6 @@
   vertical-align: baseline;
 }
 
-.bp-layer--drawing .bp-avatar__svg :is(path, circle) {
-  fill: none;
-  stroke: rgb(var(--bp-ink) / 0.9);
-  stroke-width: var(--bp-stroke, 1.2);
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-}
-
-.bp-layer--drawing .bp-avatar__svg circle {
-  stroke: rgb(var(--bp-ink) / 0.55);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 /* ---------- Annotations ---------- */
 
 .bp-overlay {

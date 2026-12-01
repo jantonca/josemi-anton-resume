@@ -1,4 +1,5 @@
 import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
+import { fitAvatarLine } from './avatar-line'
 import { createBlaze } from './blaze'
 import { createCarriage, type Carriage, type CarriageParts } from './carriage'
 import { buildHandOff, type HandOffParts } from './hero-handoff'
@@ -163,10 +164,7 @@ function layout(p: HeroParts, carriage: Carriage, reveal: Reveal): { marks: Over
   const major = parseFloat(getComputedStyle(p.stage).getPropertyValue('--bp-grid-major'))
   labelRulers(p.rulers, major * 2)
 
-  // Keep the avatar's outline about one pixel wide at any size.
-  const viewBox = p.drawingAvatar.viewBox.baseVal.width
-  const rendered = p.drawingAvatar.getBoundingClientRect().width
-  if (rendered > 0) p.drawingAvatar.style.setProperty('--bp-stroke', String((viewBox / rendered) * 1.1))
+  fitAvatarLine(p.drawingAvatar, p.drawingAvatar, p.drawingAvatar.getBoundingClientRect().width)
 
   const sheet = p.stage.getBoundingClientRect()
   const f = p.frame.getBoundingClientRect()

@@ -1,0 +1,183 @@
+/* The avatar mark, in every copy: rendered on the finished hero and in the
+   header, outlined on the drawing. Its state is three registered properties, so script can tween
+   them and CSS can transition them:
+     --av-fill  how solid its paint is, 0 to 1
+     --av-line  how much of its outline is drawn, 0 to 1
+     --av-glow  how brightly the laptop's screen lights it, 0 to 1
+   --av-stroke is the outline's width in the drawing's units. Script sets it
+   so the line stays about a pixel wide on screen (avatar-line.ts). */
+
+@property --av-fill {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --av-line {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --av-glow {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* Brand colours only, mixed from the sheet's own: the disc and the lid are
+   the ground lifted towards the accent, the head is the name's colour and
+   the screen's light is the accent. Shadows are the ground's own blue, in
+   shade. */
+.av {
+  --av-disc: color-mix(in srgb, hsl(var(--background)), rgb(var(--bp-accent)) 12%);
+  --av-shade: color-mix(in srgb, hsl(var(--background)), black 62%);
+  --av-lid: color-mix(in srgb, hsl(var(--background)), rgb(var(--bp-accent)) 22%);
+  --av-lid-top: color-mix(in srgb, hsl(var(--background)), rgb(var(--bp-accent)) 38%);
+  --av-body: rgb(var(--bp-accent));
+  --av-head: hsl(var(--foreground));
+  --av-mark: color-mix(in srgb, var(--av-lid), rgb(var(--bp-ink)) 20%);
+  --av-light: rgb(var(--bp-accent));
+  --av-stroke: 0.7;
+
+  display: block;
+  overflow: visible;
+}
+
+html:not(.dark) .av {
+  --av-disc: color-mix(in srgb, hsl(var(--background)), rgb(var(--bp-ink)) 10%);
+  --av-lid: rgb(var(--bp-ink));
+  --av-lid-top: color-mix(in srgb, rgb(var(--bp-ink)), rgb(var(--bp-accent)) 45%);
+  --av-mark: color-mix(in srgb, var(--av-lid), white 16%);
+  --av-light: white;
+  --av-shade: rgb(var(--bp-ink) / 0.7);
+}
+
+.av :is(circle, path) {
+  fill-opacity: var(--av-fill);
+  stroke: rgb(var(--bp-ink) / 0.9);
+  stroke-width: var(--av-stroke);
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--av-line));
+}
+
+/* The rim is always drawn: a hairline round the rendered disc, the compass
+   circle on the drawing. */
+.av .av-disc {
+  fill: var(--av-disc);
+  stroke: rgb(var(--bp-ink) / calc(0.22 + 0.33 * var(--av-line)));
+  stroke-dashoffset: 0;
+}
+
+/* Depth, lit from the top left: the plate casts a shadow on the sheet, is
+   gently domed and catches the light on its rim, and the person and the
+   laptop each cast a soft shadow on what is behind them. Only the rendered
+   avatar has depth; it flattens with the paint as the avatar flies up. */
+.av :is(.av-cast, .av-dome, .av-edge) {
+  opacity: var(--av-fill);
+}
+
+.av .av-lift-shadow {
+  flood-color: var(--av-shade);
+  flood-opacity: calc(0.5 * var(--av-fill));
+}
+
+.av .av-cast-core {
+  stop-color: var(--av-shade);
+  stop-opacity: 0.55;
+}
+
+.av .av-cast-edge {
+  stop-color: var(--av-shade);
+  stop-opacity: 0;
+}
+
+.av .av-dome-lit {
+  stop-color: white;
+  stop-opacity: 0.09;
+}
+
+.av .av-dome-mid {
+  stop-color: white;
+  stop-opacity: 0;
+}
+
+.av .av-dome-rim {
+  stop-color: var(--av-shade);
+  stop-opacity: 0.4;
+}
+
+.av .av-edge-lit {
+  stop-color: white;
+  stop-opacity: 0.45;
+}
+
+.av .av-edge-mid {
+  stop-color: white;
+  stop-opacity: 0;
+}
+
+.av .av-edge-dark {
+  stop-color: var(--av-shade);
+  stop-opacity: 0.35;
+}
+
+.av .av-body {
+  fill: var(--av-body);
+}
+
+.av :is(.av-hair, .av-beard, .av-glasses) {
+  fill: var(--av-head);
+}
+
+.av .av-lid-top {
+  stop-color: var(--av-lid-top);
+}
+
+.av .av-lid-foot {
+  stop-color: var(--av-lid);
+}
+
+/* The screen faces the head, so its light falls on the face and shoulders
+   from behind the lid. */
+.av .av-light {
+  opacity: calc(var(--av-glow) * var(--av-fill));
+}
+
+.av .av-light-core {
+  stop-color: var(--av-light);
+  stop-opacity: 0.5;
+}
+
+.av .av-light-edge {
+  stop-color: var(--av-light);
+  stop-opacity: 0;
+}
+
+/* The maker's mark on the lid: a shade off the lid while the screen is off,
+   backlit by it while on. Too small to outline in the header, so only the
+   drawing, which draws it by script, ever shows its line. */
+.av .av-mark {
+  fill: color-mix(in srgb, var(--av-light) calc(var(--av-glow) * 70%), var(--av-mark));
+}
+
+.av .av-mark path {
+  stroke-dashoffset: 1;
+}
+
+/* ---------- The drawing ---------- */
+
+.bp-layer--drawing .av {
+  --av-fill: 0;
+}
+
+.bp-layer--drawing .av :is(.av-person, .av-laptop) {
+  filter: none;
+}
+
+.bp-layer--drawing .av .av-disc {
+  stroke: rgb(var(--bp-ink) / 0.55);
+  transform-box: fill-box;
+  transform-origin: center;
+}

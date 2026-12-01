@@ -7,6 +7,7 @@
 import { avatarSvg } from './avatar-svg'
 import './blueprint-sheet.css'
 import './blueprint-chrome.css'
+import './avatar.css'
 import './site-header.css'
 import './site-rail.css'
 import './site-register.css'
@@ -34,7 +35,7 @@ const count = numberOf(sheets.length - 1)
       class='site-header__logo'
       aria-label='Josemi Antón, back to top'
       data-header-logo
-      set:html={avatarSvg({ className: 'site-header__avatar' })}
+      set:html={avatarSvg('site-header__avatar')}
     />
 
     <nav
