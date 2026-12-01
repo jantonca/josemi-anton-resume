@@ -1,0 +1,220 @@
+/* The header: a title block of cells over the drafting rail (site-rail.css).
+   Theme custom properties come from blueprint-sheet.css. The strip's
+   breakpoint matches NAV_STRIP_QUERY in motion-queries.ts. */
+
+:root {
+  --site-header-h: 4rem;
+  /* Shared with the hero sheet so the logo lines up with the copy and the
+     copy always clears the sheet's frame and rulers. */
+  --site-gutter: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.site-header {
+  --rule: rgb(var(--bp-ink) / 0.36);
+  --dim-ink: rgb(var(--bp-ink) / 0.62);
+  --ease-draw: cubic-bezier(0.65, 0, 0.35, 1);
+
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  height: var(--site-header-h);
+  color: hsl(var(--foreground));
+  border-bottom: 1px solid var(--rule);
+  background-color: hsl(var(--background) / 0.86);
+  backdrop-filter: blur(12px);
+  transition:
+    background-color 0.5s ease,
+    border-color 0.5s ease,
+    backdrop-filter 0.5s ease;
+}
+
+/* Over the drawing sheet the header is the sheet's top band: no fill, and the
+   sheet's own frame supplies the line beneath it. Opening the register
+   brings the band back. */
+html.bp-motion:not(.bp-passed):not(.nav-open) .site-header {
+  border-bottom-color: transparent;
+  background-color: transparent;
+  backdrop-filter: none;
+}
+
+.site-header__inner {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: stretch;
+  padding-inline: var(--site-gutter);
+}
+
+.site-header__logo {
+  display: block;
+  flex: none;
+  align-self: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: clamp(1rem, 2.5vw, 2.5rem);
+  border-radius: 50%;
+}
+
+.site-header__avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The hero's avatar is the logo until it flies up into this spot, or, without
+   motion, until it scrolls out of view. The logo never shows twice. */
+html.bp-motion .site-header__avatar,
+html.bp-logo-in-hero .site-header__avatar {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* ---------- Cells ---------- */
+
+/* A title-block cell: ruled off from its neighbour, its label small and mono
+   above its value. */
+.site-header__sheet,
+.site-header__theme,
+.site-nav__toggle,
+.site-nav__cell {
+  position: relative;
+}
+
+.site-header__sheet::before,
+.site-header__theme::before,
+.site-nav__toggle::before,
+.site-nav__cell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--rule);
+  transform-origin: 50% 100%;
+  transition: transform 0.5s var(--ease-draw) calc(var(--i, 6) * 45ms);
+}
+
+.site-header__sheet {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 clamp(0.75rem, 1.4vw, 1.25rem);
+  white-space: nowrap;
+}
+
+.site-header__sheet-label {
+  font: 400 9px/1 var(--bp-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim-ink);
+}
+
+.site-header__sheet-number {
+  color: rgb(var(--bp-accent));
+}
+
+.site-header__sheet-name {
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
+.site-header__theme {
+  display: grid;
+  flex: none;
+  width: 3.25rem;
+  place-items: center;
+  padding-left: 1px;
+  color: hsl(var(--foreground) / 0.8);
+  transition: color 0.3s ease;
+}
+
+.site-header__theme svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  transition: transform 0.6s var(--ease-draw);
+}
+
+.site-header__theme:hover {
+  color: hsl(var(--foreground));
+}
+
+.site-header__theme:hover svg {
+  transform: rotate(180deg);
+}
+
+.site-header__theme circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+}
+
+.site-header__theme path {
+  fill: currentColor;
+}
+
+.site-header a:focus-visible,
+.site-header button:focus-visible {
+  outline: 1px solid hsl(var(--foreground));
+  outline-offset: -4px;
+}
+
+.site-header__logo:focus-visible {
+  outline-offset: 3px;
+}
+
+/* ---------- The strip ---------- */
+
+.site-nav {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+@media (min-width: 1024px) {
+  .site-nav__toggle,
+  .site-rail,
+  .site-header__sheet-name,
+  .site-nav .site-nav__frame,
+  .site-nav__caption,
+  .site-nav__columns,
+  .site-nav .site-nav__scan,
+  .site-nav__status {
+    display: none;
+  }
+
+  .site-nav__sheets {
+    display: contents;
+  }
+
+  .site-nav__list {
+    display: flex;
+    flex: 1;
+    height: 100%;
+  }
+
+  .site-nav__cell {
+    flex: 1 1 auto;
+  }
+
+  .site-nav__face {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0 clamp(0.75rem, 1.5vw, 1.75rem) 0.3rem;
+  }
+
+  .site-nav__name {
+    font-size: clamp(0.875rem, 0.9vw, 1rem);
+  }
+
+  .site-header__sheet-number {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+}

@@ -2,9 +2,10 @@
    Brand colours only: nonphoto, vivid and honolulu on the federal navy ground
    in dark mode; marian and honolulu on light cyan. */
 
-/* Theme for the hero and every sheet after it. */
+/* Theme for the hero, every sheet after it and the header over them. */
 .bp,
-.sheet {
+.sheet,
+.site-header {
   --bp-inset: clamp(0.5rem, 1.1vw, 1rem);
   --bp-grid-minor: 16px;
   --bp-grid-major: 80px;
@@ -43,7 +44,8 @@
 }
 
 html:not(.dark) .bp,
-html:not(.dark) .sheet {
+html:not(.dark) .sheet,
+html:not(.dark) .site-header {
   --bp-ink: 2 62 138;
   --bp-accent: 0 119 182;
   --bp-link: 2 62 138;

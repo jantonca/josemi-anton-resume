@@ -1,0 +1,250 @@
+/* The drafting rail under the header's cells, and what rides it: the
+   carriage, the faces it inks as it crosses a cell, and the dimension from
+   it to the sheet under the pointer. site-nav.ts sets --fill on each
+   [data-rail-for] element and .is-active on the sheet under the carriage. */
+
+/* ---------- The rail ---------- */
+
+/* A sheet's stretch of the rail: a hidden line (dashed) until the carriage
+   reaches it, inked behind the carriage. The carriage is a pen riding the
+   active stretch. */
+.rail-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgb(var(--bp-ink) / 0.42) 0 5px, transparent 5px 9px);
+  transform-origin: 0 50%;
+  transition: transform 0.6s var(--ease-draw) calc(var(--i, 0) * 70ms + 0.15s);
+}
+
+.rail-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--bp-ink) / 0.85);
+  transform: scaleX(var(--fill, 0));
+  transform-origin: 0 50%;
+}
+
+.is-active > .rail-track::before {
+  background: rgb(var(--bp-accent));
+  box-shadow: 0 0 8px rgb(var(--bp-accent) / 0.7);
+}
+
+.rail-track::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(var(--fill, 0) * 100%);
+  width: 9px;
+  height: 9px;
+  margin: -4px 0 0 -4px;
+  border: 1px solid rgb(var(--bp-accent));
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle, rgb(var(--bp-accent)) 0 1.5px, transparent 2px) hsl(var(--background));
+  box-shadow: 0 0 10px rgb(var(--bp-accent) / 0.6);
+  transition: opacity 0.3s ease;
+}
+
+.is-active > .rail-track::after {
+  opacity: 1;
+}
+
+/* Over the cover the frame is the header's foot: no rail, no rules. They are
+   drawn in, left to right, as the avatar lands. */
+html.bp-motion:not(.bp-passed):not(.nav-open) .site-header .rail-track {
+  transform: scaleX(0);
+  transition-delay: 0s;
+}
+
+html.bp-motion:not(.bp-passed):not(.nav-open) .site-header__sheet::before,
+html.bp-motion:not(.bp-passed):not(.nav-open) .site-header__theme::before,
+html.bp-motion:not(.bp-passed):not(.nav-open) .site-nav__toggle::before,
+html.bp-motion:not(.bp-passed):not(.nav-open) .site-nav__cell::before {
+  transform: scaleY(0);
+  transition-delay: 0s;
+}
+
+/* The phones' rail runs the width of the header, one equal stretch a sheet. */
+.site-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  height: 100%;
+  pointer-events: none;
+}
+
+.site-rail__seg {
+  position: relative;
+  flex: 1;
+}
+
+/* ---------- Faces: dim ahead of the carriage, inked behind it ---------- */
+
+.site-nav__link {
+  position: relative;
+  display: block;
+  height: 100%;
+  color: hsl(var(--foreground) / 0.62);
+  transition: color 0.3s ease;
+}
+
+.site-nav__face {
+  display: flex;
+  height: 100%;
+}
+
+.site-nav__no {
+  font: 400 9px/1 var(--bp-mono);
+  letter-spacing: 0.12em;
+}
+
+.site-nav__name {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.site-nav__face--lit {
+  position: absolute;
+  inset: 0;
+  color: hsl(var(--foreground));
+  clip-path: inset(-2px calc(100% - var(--fill, 0) * 100%) -2px -2px);
+  pointer-events: none;
+}
+
+.site-nav__face--lit .site-nav__no {
+  color: rgb(var(--bp-accent));
+}
+
+.site-nav__link:hover,
+.site-nav__link:focus-visible {
+  color: hsl(var(--foreground) / 0.92);
+}
+
+/* The active sheet: the carriage's scan line crosses its cell, with the
+   afterglow the hero's scan line leaves behind it. */
+.site-nav__cell.is-active {
+  background: linear-gradient(
+    90deg,
+    transparent calc(var(--fill) * 100% - 5rem),
+    rgb(var(--bp-accent) / 0.12) calc(var(--fill) * 100%),
+    transparent calc(var(--fill) * 100%)
+  );
+}
+
+.site-nav__cell.is-active .site-nav__link::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 4px;
+  left: calc(var(--fill) * 100%);
+  width: 1px;
+  background: linear-gradient(to top, rgb(var(--bp-accent)), rgb(var(--bp-accent) / 0));
+  box-shadow: 0 0 6px rgb(var(--bp-accent) / 0.5);
+  pointer-events: none;
+}
+
+/* CAD selection brackets snap round the cell under the pointer. */
+.site-nav__link::after {
+  --tick: 7px;
+  content: '';
+  position: absolute;
+  inset: 0.4rem 0.35rem 0.65rem 0.5rem;
+  color: rgb(var(--bp-accent));
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / var(--tick) 1px,
+    linear-gradient(currentColor, currentColor) 0 0 / 1px var(--tick),
+    linear-gradient(currentColor, currentColor) 100% 0 / var(--tick) 1px,
+    linear-gradient(currentColor, currentColor) 100% 0 / 1px var(--tick),
+    linear-gradient(currentColor, currentColor) 0 100% / var(--tick) 1px,
+    linear-gradient(currentColor, currentColor) 0 100% / 1px var(--tick),
+    linear-gradient(currentColor, currentColor) 100% 100% / var(--tick) 1px,
+    linear-gradient(currentColor, currentColor) 100% 100% / 1px var(--tick);
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: scale(1.12);
+  transition:
+    opacity 0.2s ease,
+    transform 0.35s var(--ease-draw);
+  pointer-events: none;
+}
+
+.site-nav__link:hover::after,
+.site-nav__link:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- The dimension and the carriage's readout ---------- */
+
+/* Hangs under the header from the carriage to the start of the sheet under
+   the pointer, extension lines up to the rail. */
+.site-nav__dim {
+  position: absolute;
+  top: calc(100% - 5px);
+  left: 0;
+  width: 0;
+  height: 22px;
+  border-inline: 1px solid rgb(var(--bp-ink) / 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.site-nav__dim::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 1px;
+  background: rgb(var(--bp-ink) / 0.55);
+}
+
+.site-nav__dim-value,
+.site-nav__tag {
+  position: absolute;
+  padding: 0.2em 0.5em;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: hsl(var(--background));
+}
+
+.site-nav__dim-value {
+  bottom: 4px;
+  left: 50%;
+  translate: -50% 50%;
+  color: rgb(var(--bp-ink) / 0.9);
+}
+
+.site-nav.is-measuring .site-nav__dim {
+  opacity: 1;
+}
+
+.site-nav__tag {
+  top: calc(100% + 6px);
+  left: 0;
+  translate: -50% 0;
+  color: rgb(var(--bp-accent));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.site-nav.is-scrolling:not(.is-measuring) .site-nav__tag {
+  opacity: 1;
+  transition-duration: 0.1s;
+}
+
+@media not all and (min-width: 1024px) {
+  .site-nav__dim,
+  .site-nav__tag {
+    display: none;
+  }
+}
