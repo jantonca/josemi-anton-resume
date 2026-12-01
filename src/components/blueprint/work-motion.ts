@@ -59,6 +59,15 @@ whenMotion(() => {
       x: Number(station.dataset.x),
       row: Number(station.dataset.row),
     }))
+    // The target stays on the drawn lines: it leaves the side line where the
+    // branch does and climbs the branch to the main line.
+    const branchFrom = Number(cursor.dataset.branchFrom)
+    const branchTo = Number(cursor.dataset.branchTo)
+    const rowAt = (x: number, from: number, to: number) => {
+      if (from === to || !(branchTo > branchFrom)) return from
+      const climbed = Math.min(1, Math.max(0, (x - branchFrom) / (branchTo - branchFrom)))
+      return Math.max(from, to) * (1 - climbed)
+    }
     const streak = { speed: 0 }
     const setStreak = gsap.quickTo(streak, 'speed', {
       duration: 0.35,
@@ -74,8 +83,9 @@ whenMotion(() => {
       const from = places[Math.max(0, index - 1)]
       const to = places[index]
       const eased = travel(t)
-      cursor.style.setProperty('--cx', (from.x + (to.x - from.x) * eased).toFixed(5))
-      cursor.style.setProperty('--cy', (from.row + (to.row - from.row) * eased).toFixed(3))
+      const x = from.x + (to.x - from.x) * eased
+      cursor.style.setProperty('--cx', x.toFixed(5))
+      cursor.style.setProperty('--cy', rowAt(x, from.row, to.row).toFixed(3))
 
       const showing = t < 0.5 ? index - 1 : index
       if (showing !== current) {

@@ -91,7 +91,9 @@ const BRANCH = 7
       style={`left: ${pct(at(now))}`}>now</span>
     <span
       class='work-route__cursor'
-      data-route-cursor></span>
+      data-route-cursor
+      data-branch-from={side.length > 0 ? at(mainFrom - BRANCH).toFixed(5) : undefined}
+      data-branch-to={side.length > 0 ? at(mainFrom).toFixed(5) : undefined}></span>
   </div>
 
   <ol class='work-route__stations'>
