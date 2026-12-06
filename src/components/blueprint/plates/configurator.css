@@ -1,0 +1,122 @@
+/* The configurator plate's car, as its renderer draws it (car-render.ts),
+   and the stills of it on the screens. Pens as plates.css sets them, but
+   for one thing: in the pencil layer's clone the car's faces stay filled,
+   with bare paper, so a car caught mid-turn still hides what is behind. */
+
+.plate {
+  --pl-under: color-mix(in srgb, hsl(var(--background)), black 42%);
+  --pl-tyre: color-mix(in srgb, hsl(var(--background)), black 24%);
+}
+
+.plate__pencil {
+  --pl-under: hsl(var(--background));
+  --pl-tyre: hsl(var(--background));
+}
+
+/* A face of the car: its --shade is how much ink is mixed into the paper,
+   in percent. Edged in its own colour, so no paper shows where faces meet. */
+.pl-face {
+  --face: color-mix(in srgb, rgb(var(--bp-ink)) calc(var(--shade, 0) * var(--pl-inked) * 1%), hsl(var(--background)));
+
+  fill: var(--face);
+  stroke: var(--face);
+  stroke-opacity: var(--pl-inked);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.pl-face--under {
+  --face: var(--pl-under);
+}
+
+.pl-edge,
+.pl-panel {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: var(--pl-dash);
+}
+
+.pl-edge {
+  stroke: var(--pl-line);
+  stroke-width: 1.2;
+}
+
+.pl-panel {
+  stroke: var(--pl-thin);
+}
+
+.pl-tyre,
+.pl-rim {
+  stroke: var(--pl-line);
+  stroke-linejoin: round;
+  stroke-dasharray: var(--pl-dash);
+}
+
+.pl-tyre {
+  fill: var(--pl-tyre);
+  stroke-width: 1.2;
+}
+
+.pl-rim {
+  fill: var(--pl-paper);
+}
+
+/* Repainted every frame while the car turns, so never eased. */
+.plate [data-car] path {
+  transition: none;
+}
+
+/* The section a plane cuts through the car: solid where it faces the reader. */
+.pl-section {
+  fill: none;
+  stroke: var(--pl-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.pl-section--far {
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.pl-section--cut {
+  fill: var(--pl-glow);
+  stroke: none;
+}
+
+/* A screen's still of the car, in the paint its --tone sets. */
+.pl-thumb__under {
+  fill: var(--pl-under);
+}
+
+.pl-thumb__coat {
+  fill: color-mix(in srgb, rgb(var(--bp-ink)) calc(var(--tone, 0) * 45%), hsl(var(--background)));
+  fill-opacity: var(--pl-inked);
+}
+
+.pl-thumb__glass {
+  fill: color-mix(in srgb, rgb(var(--bp-ink)) 9%, hsl(var(--background)));
+  fill-opacity: var(--pl-inked);
+}
+
+.pl-thumb__lines,
+.pl-thumb__tyres,
+.pl-thumb__rims {
+  stroke: var(--pl-line);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.pl-thumb__lines {
+  fill: none;
+}
+
+.pl-thumb__tyres {
+  fill: var(--pl-tyre);
+}
+
+.pl-thumb__rims {
+  fill: var(--pl-paper);
+  stroke-width: 0.45;
+}
