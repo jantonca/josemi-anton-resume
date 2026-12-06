@@ -1,6 +1,7 @@
 // Path data for the Experience plates' drafting marks: arrowheads, leader and
 // flow lines, dimension lines with end ticks, the isometric projection the
-// blocks plate is drawn in, and the configurator's orbit and camera. Worked
+// blocks plate is drawn in, the configurator's orbit and camera, and lines
+// measured along their length for a pen to ink a stretch at a time. Worked
 // out at build time, and again in the browser by the plates' motion.
 
 export type Pt = [number, number]
@@ -10,6 +11,54 @@ export const r1 = (value: number) => Math.round(value * 10) / 10
 /** Path data through `points`, open. */
 export function poly(points: Pt[]): string {
   return points.map(([x, y], index) => `${index ? 'L' : 'M'}${r1(x)} ${r1(y)}`).join('')
+}
+
+/** The points of path data that `poly` wrote. */
+export function pointsOf(d: string): Pt[] {
+  const numbers = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? []
+  const points: Pt[] = []
+  for (let k = 0; k + 1 < numbers.length; k += 2) points.push([numbers[k], numbers[k + 1]])
+  return points
+}
+
+export interface MeasuredPoly {
+  length: number
+  /** The point `distance` along, held to the ends. */
+  at(distance: number): Pt
+  /** Path data for the stretch from one distance to another; empty when it has no length. */
+  slice(from: number, to: number): string
+}
+
+/** A polyline measured along its length, so a pen can ink it a stretch at a time. */
+export function measurePoly(points: Pt[]): MeasuredPoly {
+  const marks = [0]
+  for (let k = 1; k < points.length; k += 1) {
+    marks.push(marks[k - 1] + Math.hypot(points[k][0] - points[k - 1][0], points[k][1] - points[k - 1][1]))
+  }
+  const length = marks[marks.length - 1] ?? 0
+  const hold = (distance: number) => Math.min(length, Math.max(0, distance))
+
+  const at = (distance: number): Pt => {
+    const s = hold(distance)
+    let k = 1
+    while (k < points.length - 1 && marks[k] < s) k += 1
+    if (points.length < 2) return points[0] ?? [0, 0]
+    const [ax, ay] = points[k - 1]
+    const [bx, by] = points[k]
+    const f = (s - marks[k - 1]) / (marks[k] - marks[k - 1] || 1)
+    return [ax + (bx - ax) * f, ay + (by - ay) * f]
+  }
+
+  return {
+    length,
+    at,
+    slice(from, to) {
+      const [a, b] = [hold(from), hold(to)]
+      if (b <= a) return ''
+      const corners = points.filter((_, k) => marks[k] > a && marks[k] < b)
+      return poly([at(a), ...corners, at(b)])
+    },
+  }
 }
 
 /** A closed arrowhead with its tip at the end of `points`, pointing the way the last leg runs. */

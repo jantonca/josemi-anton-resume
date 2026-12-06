@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { heading, orbitPoint, spokes, viewCone } from '../../src/components/blueprint/plates/plate-marks.ts'
+import { heading, measurePoly, orbitPoint, pointsOf, poly, spokes, viewCone } from '../../src/components/blueprint/plates/plate-marks.ts'
 
 const near = (actual, expected, label, within = 1e-6) =>
   assert.ok(Math.abs(actual - expected) < within, `${label}: ${actual} ≠ ${expected}`)
@@ -50,5 +50,54 @@ describe('plate marks', () => {
     assert.ok(a[1] < 0 && b[1] > 0, 'one line each side')
     near(a[0], -a[1], 'first line at 45°', 0.1)
     assert.match(cone.wedge, /Z$/)
+  })
+  it('reads back the points that poly wrote', () => {
+    const corner = [
+      [0, 0],
+      [30, 0],
+      [30, -40.5],
+    ]
+    assert.deepEqual(pointsOf(poly(corner)), corner)
+    assert.deepEqual(pointsOf(''), [])
+  })
+
+  it('measures a polyline along its legs, and finds the point at a distance', () => {
+    // Two legs: 30 along, then 40 down, 70 in all.
+    const line = measurePoly([
+      [0, 0],
+      [30, 0],
+      [30, 40],
+    ])
+    near(line.length, 70, 'length')
+    assert.deepEqual(line.at(15), [15, 0])
+    assert.deepEqual(line.at(30), [30, 0])
+    assert.deepEqual(line.at(50), [30, 20])
+    assert.deepEqual(line.at(-5), [0, 0], 'held to the start')
+    assert.deepEqual(line.at(99), [30, 40], 'held to the end')
+  })
+
+  it('slices the stretch between two distances, turning the corners inside it', () => {
+    const line = measurePoly([
+      [0, 0],
+      [30, 0],
+      [30, 40],
+    ])
+    assert.deepEqual(points(line.slice(10, 50)), [
+      [10, 0],
+      [30, 0],
+      [30, 20],
+    ])
+    assert.deepEqual(points(line.slice(0, 70)), [
+      [0, 0],
+      [30, 0],
+      [30, 40],
+    ])
+    // A tail that starts before the line does is cut at the start.
+    assert.deepEqual(points(line.slice(-20, 10)), [
+      [0, 0],
+      [10, 0],
+    ])
+    assert.equal(line.slice(20, 20), '', 'nothing to ink')
+    assert.equal(line.slice(30, 10), '', 'backwards')
   })
 })
