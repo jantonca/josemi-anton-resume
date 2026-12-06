@@ -40,8 +40,8 @@ export const jobsContent: JobsContent = {
       end: '2023-11',
       points: [
         "Looked after the web properties for the group — Pedestrian.TV, Lifehacker, Gizmodo, Kotaku, Business Insider AU, Refinery29 and Vice",
-        'Migrated the sites off an AWS EC2 multisite onto WordPress VIP',
-        'Moved the sites from old themes to Gutenberg with custom React blocks',
+        'Migrated Pedestrian.TV, Lifehacker, Gizmodo and Kotaku off an AWS EC2 multisite onto WordPress VIP',
+        'Moved those four from old themes to Gutenberg with custom React blocks',
         'Proposed the frontend and platform architecture',
         'Built sponsored-content landing pages in React and Next.js',
         'Mentored engineers and took part in technical hiring',
