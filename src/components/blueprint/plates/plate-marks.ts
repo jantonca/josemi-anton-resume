@@ -61,6 +61,49 @@ export function measurePoly(points: Pt[]): MeasuredPoly {
   }
 }
 
+export interface MeasuredStrokes {
+  length: number
+  /** Where the pen is `distance` along all the strokes, held to the ends. */
+  at(distance: number): Pt
+  /** Path data for every stroke in `which` as far as the pen has inked them at `distance`. */
+  inked(distance: number, which?: number[]): string
+  /** Path data for the last `tail` the pen has drawn, within the stroke it is on. */
+  tail(distance: number, tail: number): string
+}
+
+/** Strokes a pen draws one after another, lifting between them, measured as one run. */
+export function measureStrokes(strokes: Pt[][]): MeasuredStrokes {
+  const lines = strokes.map(measurePoly)
+  const starts: number[] = []
+  let length = 0
+  for (const line of lines) {
+    starts.push(length)
+    length += line.length
+  }
+  /** The stroke the pen is on at `distance`, and how far along it. */
+  const locate = (distance: number) => {
+    const s = Math.min(length, Math.max(0, distance))
+    let k = 0
+    while (k < lines.length - 1 && s > starts[k] + lines[k].length) k += 1
+    return { k, along: s - (starts[k] ?? 0) }
+  }
+
+  return {
+    length,
+    at(distance) {
+      const { k, along } = locate(distance)
+      return lines[k]?.at(along) ?? [0, 0]
+    },
+    inked(distance, which = lines.map((_, k) => k)) {
+      return which.map((k) => lines[k].slice(0, distance - starts[k])).join('')
+    },
+    tail(distance, tail) {
+      const { k, along } = locate(distance)
+      return lines[k]?.slice(along - tail, along) ?? ''
+    },
+  }
+}
+
 /** A closed arrowhead with its tip at the end of `points`, pointing the way the last leg runs. */
 export function headOf(points: Pt[], size = 7): string {
   const [x, y] = points[points.length - 1]

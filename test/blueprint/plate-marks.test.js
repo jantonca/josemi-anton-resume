@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { heading, measurePoly, orbitPoint, pointsOf, poly, spokes, viewCone } from '../../src/components/blueprint/plates/plate-marks.ts'
+import { heading, measurePoly, measureStrokes, orbitPoint, pointsOf, poly, spokes, viewCone } from '../../src/components/blueprint/plates/plate-marks.ts'
 
 const near = (actual, expected, label, within = 1e-6) =>
   assert.ok(Math.abs(actual - expected) < within, `${label}: ${actual} ≠ ${expected}`)
@@ -99,5 +99,71 @@ describe('plate marks', () => {
     ])
     assert.equal(line.slice(20, 20), '', 'nothing to ink')
     assert.equal(line.slice(30, 10), '', 'backwards')
+  })
+
+  it('measures strokes as one run, lifting the pen between them', () => {
+    // A 30-unit stroke, then a separate 40-unit one.
+    const strokes = measureStrokes([
+      [
+        [0, 0],
+        [30, 0],
+      ],
+      [
+        [0, 10],
+        [0, 50],
+      ],
+    ])
+    near(strokes.length, 70, 'length')
+    assert.deepEqual(strokes.at(10), [10, 0])
+    assert.deepEqual(strokes.at(30), [30, 0], 'the end of the first stroke')
+    assert.deepEqual(strokes.at(40), [0, 20], '10 into the second')
+    assert.deepEqual(strokes.at(99), [0, 50], 'held to the end')
+  })
+
+  it('inks every stroke the pen has passed, and the part of the one it is on', () => {
+    const strokes = measureStrokes([
+      [
+        [0, 0],
+        [30, 0],
+      ],
+      [
+        [0, 10],
+        [0, 50],
+      ],
+    ])
+    assert.deepEqual(points(strokes.inked(40)), [
+      [0, 0],
+      [30, 0],
+      [0, 10],
+      [0, 20],
+    ])
+    assert.deepEqual(points(strokes.inked(40, [1])), [
+      [0, 10],
+      [0, 20],
+    ], 'only the strokes asked for')
+    assert.equal(strokes.inked(0), '', 'nothing inked yet')
+    assert.equal(strokes.inked(70), strokes.inked(99), 'all of it once the pen is done')
+  })
+
+  it('keeps the tail on the stroke the pen is drawing', () => {
+    const strokes = measureStrokes([
+      [
+        [0, 0],
+        [30, 0],
+      ],
+      [
+        [0, 10],
+        [0, 50],
+      ],
+    ])
+    // 5 into the second stroke: the tail does not reach back onto the first.
+    assert.deepEqual(points(strokes.tail(35, 20)), [
+      [0, 10],
+      [0, 15],
+    ])
+    assert.deepEqual(points(strokes.tail(20, 8)), [
+      [12, 0],
+      [20, 0],
+    ])
   })
 })
