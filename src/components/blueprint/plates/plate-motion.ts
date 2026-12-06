@@ -25,7 +25,8 @@ export function createPlateMotion(plate: HTMLElement, choreographer: Choreograph
   if (!art) return null
   // The pencil layer re-uses the drawing, and the browser re-clones it on every
   // change. It is out of sight while the plate plays, so it lets go meanwhile.
-  const pencil = plate.querySelector('use')
+  // The drawing may re-use parts of itself too, so the pencil's is asked for by its layer.
+  const pencil = plate.querySelector(':scope > .plate__pencil > use')
   const href = pencil?.getAttribute('href') ?? null
   const hook = (on: boolean) => {
     if (!pencil || !href) return
