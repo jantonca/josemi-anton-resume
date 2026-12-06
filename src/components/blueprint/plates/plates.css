@@ -220,3 +220,32 @@
 .plate text.is-waiting {
   fill: var(--pl-text-soft);
 }
+
+/* Removed work, as a revised drawing keeps it: dashed like a hidden line. */
+.plate :not(text).is-retired {
+  stroke: var(--pl-thin);
+  stroke-dasharray: 4 3;
+}
+
+.plate text.is-retired {
+  fill: var(--pl-text-soft);
+}
+
+/* A status light: lit in the accent, or an empty socket. */
+.pl-led {
+  fill: var(--pl-solid-accent);
+  stroke: none;
+}
+
+.plate .pl-led.is-off {
+  fill: none;
+  stroke: var(--pl-faint);
+}
+
+/* The bright tail a pen leaves as it inks a line. */
+.pl-comet {
+  fill: none;
+  stroke: var(--pl-accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}

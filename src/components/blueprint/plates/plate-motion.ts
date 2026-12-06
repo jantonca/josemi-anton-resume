@@ -65,6 +65,12 @@ export function createPlateMotion(plate: HTMLElement, choreographer: Choreograph
   }
 }
 
+/**
+ * For a fromTo() placed later in a timeline: its start values wait for its
+ * turn rather than overwriting the pose as soon as the timeline is built.
+ */
+export const LATER = { immediateRender: false }
+
 /** Every element under `root` matching `selector`. */
 export function all<T extends Element = SVGElement>(root: Element, selector: string): T[] {
   return [...root.querySelectorAll<T>(selector)]

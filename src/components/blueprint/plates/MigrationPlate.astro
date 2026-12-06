@@ -1,94 +1,157 @@
 ---
-// Pedestrian Group: seven publications moved off one EC2 multisite onto
-// WordPress VIP, drawn as a wiring harness: each site a line from a port on
-// the old rack, gathered through one clamp, out to a port on the new one.
-// Under it, the themes they left for Gutenberg and React blocks. In motion,
-// the sites move across one at a time, then carry live traffic
-// (migration-motion.ts).
+// Pedestrian Group: seven publications looked after, four of them moved off
+// one EC2 multisite onto WordPress VIP. The four are drawn as a wiring
+// harness: each a line from a port on the old rack, gathered through one
+// clamp, out to a port on the new one, and each rack keeps a status light per
+// site. The other three were maintained where they ran, so they sit under
+// the harness on no rack, each with its run of updates. Beside them, the
+// theme the four left for Gutenberg and React blocks. Drawn as it ended, with
+// the old rack and the theme dashed and struck out, as removed work is on a
+// revised drawing. In motion, the four move across one at a time while the
+// three keep taking updates (migration-motion.ts).
 import Plate from './Plate.astro'
 import { headOf, poly, type Pt } from './plate-marks'
 
-const SITES = ['pedestrian.tv', 'lifehacker', 'gizmodo', 'kotaku', 'business insider au', 'refinery29', 'vice']
-const PORT_Y = (i: number) => 132 + i * 34
-const BUNDLE_Y = (i: number) => 204 + i * 10
+const MIGRATED = ['pedestrian.tv', 'lifehacker', 'gizmodo', 'kotaku']
+const MAINTAINED = ['business insider au', 'refinery29', 'vice']
+
+const PORT_Y = (i: number) => 126 + i * 34
+const BUNDLE_Y = (i: number) => 162 + i * 10
 const OLD = { x: 156, w: 52 }
 const NEW = { x: 552, w: 52 }
 const TOP = PORT_Y(0) - 17
-const BOTTOM = PORT_Y(SITES.length - 1) + 17
+const BOTTOM = PORT_Y(MIGRATED.length - 1) + 17
+/** Each rack's lights sit in the narrow column by its outer wall. */
+const OLD_LIGHT_X = OLD.x + 5
+const NEW_LIGHT_X = NEW.x + NEW.w - 5
+const CLAMP = { x: 356, w: 34 }
+const NAME_X = OLD.x - 8
 
-const traces = SITES.map((name, i) => {
+const traces = MIGRATED.map((name, i) => {
   const y = PORT_Y(i)
   const b = BUNDLE_Y(i)
   const rise = Math.abs(y - b)
-  const outX = OLD.x + OLD.w
-  const inX = NEW.x
   const points: Pt[] = [
-    [outX, y],
+    [OLD.x + OLD.w, y],
     [232, y],
     [232 + rise, b],
     [512 - rise, b],
     [512, y],
-    [inX - 1, y],
+    [NEW.x - 1, y],
   ]
   return { name, y, d: poly(points), head: headOf(points, 7) }
 })
 
 const units = (x: number, w: number) =>
-  SITES.slice(1)
+  MIGRATED.slice(1)
     .map((_, i) => `M${x} ${PORT_Y(i) + 17}h${w}`)
     .join('')
+
+const RACKS = [
+  { side: 'old', rack: OLD, title: 'aws ec2', sub: 'retired', retired: true },
+  { side: 'new', rack: NEW, title: 'wordpress vip', sub: 'managed', retired: false },
+]
+
+/**
+ * The maintained sites: an update mark in the rack's column, and a run of
+ * releases going out along a line from it. The motion moves the ticks along
+ * one gap per release; tick 0 waits, unseen, behind the mark.
+ */
+const KEEP_Y = (i: number) => 306 + i * 28
+const MARK = { x: OLD.x + OLD.w / 2, r: 6 }
+const RUN = { from: MARK.x + 14, gap: 24, ticks: 4 }
+const keeps = MAINTAINED.map((name, i) => {
+  const y = KEEP_Y(i)
+  // An open circle, clockwise, with its arrowhead: "updated".
+  const arc: Pt[] = Array.from({ length: 13 }, (_, k) => {
+    const a = ((-40 + (k / 12) * 290) * Math.PI) / 180
+    return [MARK.x + MARK.r * Math.cos(a), y + MARK.r * Math.sin(a)]
+  })
+  return {
+    name,
+    y,
+    mark: poly(arc),
+    head: headOf(arc.slice(-2), 3.6),
+    run: `M${RUN.from} ${y}H${RUN.from + RUN.gap * RUN.ticks}`,
+    ticks: Array.from({ length: RUN.ticks + 1 }, (_, k) => k),
+  }
+})
+
+/** The theme's lines of template, and the blocks that took their place, all one height so they can trade places. */
+const DOC = { x: 344, y: 298, w: 50, h: 62 }
+const THEME_LINES = [34, 26, 34, 20, 30].map((w, k) => ({ y: DOC.y + 10 + k * 10, w }))
+const ARROW_Y = DOC.y + DOC.h / 2
+const ARROW = { from: DOC.x + DOC.w + 14, to: DOC.x + DOC.w + 94 }
+const BLOCK = { x: ARROW.to + 12, w: 72, h: 16, gap: 6, top: DOC.y }
+const BLOCKS = [0, 1, 2].map((k) => BLOCK.top + k * (BLOCK.h + BLOCK.gap))
+const LOWER_LABEL_Y = DOC.y + DOC.h + 18
 ---
 
 <Plate
   id='migration'
-  label='A wiring diagram of seven publications, Pedestrian.TV, Lifehacker, Gizmodo, Kotaku, Business Insider AU, Refinery29 and Vice, each a line running from an AWS EC2 multisite through one clamp to WordPress VIP, over a sketch of a classic theme becoming Gutenberg React blocks.'
+  label='Seven publications. Pedestrian.TV, Lifehacker, Gizmodo and Kotaku are drawn as a wiring diagram, each a line from an AWS EC2 multisite, now struck out as retired, through one clamp to WordPress VIP, where each has a status light. Business Insider AU, Refinery29 and Vice sit apart, each with a run of updates. Beside them, a classic theme, also struck out, has become three Gutenberg React blocks.'
 >
-  <!-- The old rack and the new. -->
+  <!-- The old rack and the new, each with a light per site. -->
   {
-    [
-      { rack: OLD, title: 'aws ec2', sub: 'multisite' },
-      { rack: NEW, title: 'wordpress vip', sub: 'managed' },
-    ].map(({ rack, title, sub }) => (
-      <g>
+    RACKS.map(({ side, rack, title, sub, retired }) => (
+      <g data-rack={side}>
         <text
-          class='pl-label pl-label--middle'
+          class:list={['pl-label pl-label--middle', retired && 'is-retired']}
           x={rack.x + rack.w / 2}
           y={TOP - 14}
+          data-rack-title
         >
           {title}
         </text>
         <rect
-          class='pl-body'
+          class:list={['pl-body', retired && 'is-retired']}
           x={rack.x}
           y={TOP}
           width={rack.w}
           height={BOTTOM - TOP}
+          data-rack-part
         />
         <path
-          class='pl-thin'
+          class:list={['pl-thin', retired && 'is-retired']}
           d={units(rack.x, rack.w)}
+          data-rack-part
         />
         <text
           class='pl-label pl-label--small pl-label--soft pl-label--middle'
           x={rack.x + rack.w / 2}
           y={BOTTOM + 18}
+          data-rack-sub
         >
           {sub}
         </text>
+        {traces.map(({ y }) => (
+          <circle
+            class:list={['pl-led', retired && 'is-off']}
+            cx={side === 'old' ? OLD_LIGHT_X : NEW_LIGHT_X}
+            cy={y}
+            r='2.2'
+            data-light
+          />
+        ))}
       </g>
     ))
   }
   <path
     class='pl-faint'
     d={`M${OLD.x + 10} ${TOP}V${BOTTOM}M${NEW.x + NEW.w - 10} ${TOP}V${BOTTOM}`}></path>
+  <!-- Struck out, as a removed part is on a revised drawing. -->
+  <path
+    class='pl-line'
+    d={`M${OLD.x - 4} ${TOP - 18}H${OLD.x + OLD.w + 4}`}
+    data-strike></path>
 
-  <!-- The sites, port to port. -->
+  <!-- The four moved, port to port. -->
   {
     traces.map(({ name, y, d, head }) => (
       <g data-site>
         <text
           class='pl-label pl-label--end'
-          x={OLD.x - 8}
+          x={NAME_X}
           y={y + 3.5}
           data-site-name
         >
@@ -103,12 +166,14 @@ const units = (x: number, w: number) =>
           class='pl-solid'
           d={head}
           data-head
+          data-tip={`${NEW.x - 1} ${y}`}
         />
         <circle
-          class='pl-body'
+          class='pl-body is-retired'
           cx={OLD.x + OLD.w}
           cy={y}
           r='3'
+          data-port
         />
       </g>
     ))
@@ -118,84 +183,169 @@ const units = (x: number, w: number) =>
   <rect
     class='pl-body pl-accent'
     data-clamp
-    x='356'
+    x={CLAMP.x}
     y={BUNDLE_Y(0) - 10}
-    width='34'
-    height={BUNDLE_Y(SITES.length - 1) - BUNDLE_Y(0) + 20}
+    width={CLAMP.w}
+    height={BUNDLE_Y(MIGRATED.length - 1) - BUNDLE_Y(0) + 20}
     rx='3'></rect>
   <path
     class='pl-accent'
-    d={`M373 ${BUNDLE_Y(0) - 10}V${BUNDLE_Y(0) - 24}`}></path>
+    d={`M${CLAMP.x + CLAMP.w / 2} ${BUNDLE_Y(0) - 10}V${BUNDLE_Y(0) - 24}`}></path>
   <text
     class='pl-label pl-label--accent pl-label--middle'
-    x='373'
+    x={CLAMP.x + CLAMP.w / 2}
     y={BUNDLE_Y(0) - 30}
-    data-counter>migrate · {SITES.length} sites</text>
+    data-counter>migrate · {MIGRATED.length} sites</text>
 
-  <!-- Under it: themes to blocks. -->
-  <rect
-    class='pl-line'
-    x='236'
-    y='392'
-    width='50'
-    height='62'></rect>
-  <path
-    class='pl-thin'
-    d='M244 402h34M244 412h26M244 422h34M244 432h20M244 442h30'></path>
+  <!-- The three maintained where they ran, each with its run of updates. -->
+  {
+    keeps.map(({ name, y, mark, head, run, ticks }) => (
+      <g data-keep>
+        <text
+          class='pl-label pl-label--end'
+          x={NAME_X}
+          y={y + 3.5}
+          data-keep-name
+        >
+          {name}
+        </text>
+        <g
+          data-keep-mark={`${MARK.x} ${y}`}
+        >
+          <path
+            class='pl-thin'
+            d={mark}
+          />
+          <path
+            class='pl-solid'
+            d={head}
+          />
+        </g>
+        <path
+          class='pl-faint'
+          d={run}
+        />
+        {ticks.map((k) => (
+          <path
+            class='pl-thin'
+            d={`M${RUN.from} ${y - 4}v8`}
+            transform={`translate(${k * RUN.gap} 0)`}
+            opacity={k === 0 ? '0' : undefined}
+            data-keep-tick={RUN.gap * RUN.ticks}
+          />
+        ))}
+      </g>
+    ))
+  }
   <text
     class='pl-label pl-label--small pl-label--soft pl-label--middle'
-    x='261'
-    y='472'>theme</text>
+    x={MARK.x}
+    y={KEEP_Y(MAINTAINED.length - 1) + 24}>maintained</text>
+
+  <!-- The theme the four left, and the blocks that replaced it. -->
+  <rect
+    class='pl-line is-retired'
+    x={DOC.x}
+    y={DOC.y}
+    width={DOC.w}
+    height={DOC.h}
+    data-theme-doc></rect>
+  {
+    THEME_LINES.map(({ y, w }) => (
+      <path
+        class='pl-thin is-retired'
+        d={`M${DOC.x + 8} ${y}h${w}`}
+        data-theme-line
+      />
+    ))
+  }
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle'
+    x={DOC.x + DOC.w / 2}
+    y={LOWER_LABEL_Y}>theme</text>
   <path
     class='pl-accent'
-    d='M300 423H380'></path>
+    d={`M${ARROW.from} ${ARROW_Y}H${ARROW.to - 6}`}
+    data-theme-arrow></path>
   <path
     class='pl-solid pl-solid--accent'
     d={headOf(
       [
-        [300, 423],
-        [386, 423],
+        [ARROW.from, ARROW_Y],
+        [ARROW.to, ARROW_Y],
       ],
       8
-    )}></path>
-  <rect
-    class='pl-accent'
-    x='398'
-    y='392'
-    width='72'
-    height='16'></rect>
-  <rect
-    class='pl-line'
-    x='398'
-    y='414'
-    width='72'
-    height='18'></rect>
-  <rect
-    class='pl-line'
-    x='398'
-    y='438'
-    width='72'
-    height='16'></rect>
-  <text
-    class='pl-label pl-label--small pl-label--accent'
-    x='404'
-    y='403'>react</text>
-  <text
-    class='pl-label pl-label--small pl-label--soft pl-label--middle'
-    x='434'
-    y='472'>gutenberg</text>
-
-  <!-- The sites on their way across; shown only in motion. -->
+    )}
+    data-theme-head></path>
   {
-    traces.map(() => (
-      <circle
-        class='pl-solid pl-solid--accent'
-        cx={OLD.x + OLD.w}
-        cy='0'
-        r='4'
-        opacity='0'
-        data-packet
-      />
+    BLOCKS.map((y, k) => (
+      <g data-block>
+        <rect
+          class={k === 0 ? 'pl-accent' : 'pl-line'}
+          x={BLOCK.x}
+          y={y}
+          width={BLOCK.w}
+          height={BLOCK.h}
+        />
+        {k === 0 && (
+          <text
+            class='pl-label pl-label--small pl-label--accent'
+            x={BLOCK.x + 6}
+            y={y + 11}
+            data-block-label
+          >
+            react
+          </text>
+        )}
+      </g>
     ))
   }
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle'
+    x={BLOCK.x + BLOCK.w / 2}
+    y={LOWER_LABEL_Y}>gutenberg</text>
+
+  <!-- Shown only in motion: the ink each move lays, the pen laying it and its
+       tail, a light's first flash on the new rack, and a template on its way. -->
+  {
+    traces.map(({ y, d }) => (
+      <g>
+        <path
+          class='pl-line'
+          d={d}
+          opacity='0'
+          data-ink
+        />
+        <path
+          class='pl-comet'
+          d={d}
+          opacity='0'
+          data-comet
+        />
+        <circle
+          class='pl-solid pl-solid--accent'
+          cx={OLD.x + OLD.w}
+          cy={y}
+          r='3.5'
+          opacity='0'
+          data-pen
+        />
+        <circle
+          class='pl-accent'
+          cx={NEW_LIGHT_X}
+          cy={y}
+          r='2.2'
+          opacity='0'
+          data-ping
+        />
+      </g>
+    ))
+  }
+  <circle
+    class='pl-solid pl-solid--accent'
+    cx={ARROW.from}
+    cy={ARROW_Y}
+    r='3'
+    opacity='0'
+    data-theme-pen></circle>
 </Plate>
