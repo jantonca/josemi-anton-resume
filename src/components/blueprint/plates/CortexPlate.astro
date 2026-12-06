@@ -1,272 +1,359 @@
 ---
 // Cortex TMS: the tiered memory an AI coding agent reads. The agent reads
 // the HOT docs always, the WARM ones on demand and leaves the COLD archive
-// alone; under the tiers the git log measures how far the docs have fallen
-// behind the code. In motion, code commits land until a doc goes stale, a
-// validate pass finds it and a doc commit brings it up to date
-// (cortex-motion.ts).
+// alone. Under the tiers, the git log measures how far PATTERNS.md has
+// fallen behind the code it describes. It is drawn at the moment Cortex TMS
+// catches it: 45 days and 12 commits behind, past both limits, its ink worn
+// back to pencil and the agent's terminal reporting it may be outdated. In
+// motion the agent re-inks it, and the code moves on (cortex-motion.ts).
 import Plate from './Plate.astro'
 import { dimension, headOf, poly, type Pt } from './plate-marks'
+import {
+  COLD,
+  COMMIT_DAYS,
+  DOC,
+  HOT,
+  LOG,
+  READS,
+  SCROLLBACK,
+  STALE_DAYS,
+  STALE_DOC,
+  TERMINAL,
+  THRESHOLD_DAYS,
+  TIERS,
+  WARM,
+  commitXs,
+  docMarks,
+  kindOf,
+  logX,
+  screen,
+  verdict,
+  wornStroke,
+} from './cortex-scene'
 
-const DOC = { width: 44, height: 56, fold: 11 }
-
-/** A document with its top right corner folded, and a few lines of text in it. */
-const doc = (x: number, y: number) => {
-  const { width, height, fold } = DOC
-  return {
-    outline: `M${x} ${y}H${x + width - fold}L${x + width} ${y + fold}V${y + height}H${x}Z`,
-    fold: `M${x + width - fold} ${y}V${y + fold}H${x + width}`,
-    lines: [20, 28, 36, 44]
-      .map((dy, k) => `M${x + 8} ${y + dy}H${x + width - (k % 2 ? 16 : 9)}`)
-      .join(''),
-    label: x + width / 2,
-  }
+const closed = (points: Pt[]) => `${poly(points.slice(0, -1))}Z`
+const drawDoc = (name: string, x: number, y: number) => {
+  const marks = docMarks(x, y)
+  return { name, label: x + DOC.width / 2, outline: closed(marks.outline), fold: poly(marks.fold), lines: marks.lines.map(poly) }
 }
+const hot = HOT.docs.map(({ name, x }) => drawDoc(name, x, HOT.docY))
+const warm = WARM.docs.map(({ name, x }) => drawDoc(name, x, WARM.docY))
 
-const hot = ['NEXT-TASKS', 'CLAUDE', 'PROMPTS'].map((name, k) => ({ name, ...doc(214 + k * 124, 70) }))
-const warm = ['ARCHITECTURE', 'PATTERNS', 'DOMAIN-LOGIC', 'DECISIONS'].map((name, k) => ({
-  name,
-  ...doc(208 + k * 100, 198),
-}))
+// At rest the doc is as worn as the worked example, and past both limits.
+const worn = wornStroke(1)
+const wornStyle = `stroke-dasharray: ${worn.dasharray}; stroke-opacity: ${worn.opacity}`
+const rest = verdict(STALE_DAYS, COMMIT_DAYS.length)
+const lit = (on: boolean) => (on ? ' is-lit' : '')
 
-const readHot: Pt[] = [
-  [138, 208],
-  [160, 208],
-  [160, 98],
-  [196, 98],
-]
-const readWarm: Pt[] = [
-  [138, 226],
-  [196, 226],
-]
+const rows = screen(SCROLLBACK, '')
+const rowClass = (line: string) =>
+  ({ command: 'pl-label pl-code', pass: 'pl-label pl-code pl-label--soft', warn: 'pl-label pl-code pl-label--accent' })[kindOf(line)]
+const rowY = (k: number) => TERMINAL.firstRow + k * TERMINAL.rowStep
 
-const GIT = 420
-const commits = [270, 310, 350, 390, 430, 470, 510, 550]
-const age = dimension([226, GIT + 22], [310, GIT + 22])
+const right = TIERS.left + TIERS.width
+const stale = WARM.docs.find((doc) => doc.name === STALE_DOC) ?? WARM.docs[0]
+const ageY = LOG.y + 20
+const age = dimension([LOG.doc, ageY], [LOG.newest, ageY])
+const limitX = logX(THRESHOLD_DAYS)
+const budget = dimension([HOT.docs[0].x + DOC.width + 8, HOT.docY], [HOT.docs[0].x + DOC.width + 8, HOT.docY + DOC.height])
 ---
 
 <Plate
   id='cortex'
-  label='An AI coding agent reading tiered documentation: HOT docs always, WARM docs on demand and a COLD archive it ignores, over a git log that measures how far the docs have fallen behind the code.'
+  label='An AI coding agent reading tiered documentation: HOT docs always, WARM docs on demand and a COLD archive it ignores. Under the tiers the git log shows PATTERNS.md 45 days and 12 commits behind the code, past Cortex TMS’s 30-day limit, so its ink has worn back to pencil and the agent’s terminal reports that it may be outdated.'
 >
-  <!-- The agent, a terminal. -->
+  <defs>
+    <clipPath id='cortex-log-clip'>
+      <rect
+        x={LOG.left - 4}
+        y={LOG.y - 22}
+        width={LOG.right - LOG.left + 8}
+        height='36'></rect>
+    </clipPath>
+  </defs>
+
+  <!-- The agent, a terminal: the last two validate runs, and the prompt. -->
   <rect
     class='pl-body'
-    x='34'
-    y='188'
-    width='104'
-    height='76'
+    x={TERMINAL.x}
+    y={TERMINAL.y}
+    width={TERMINAL.width}
+    height={TERMINAL.height}
     rx='4'></rect>
   <path
     class='pl-thin'
-    d='M34 202H138'></path>
+    d={`M${TERMINAL.x} ${TERMINAL.y + 14}H${TERMINAL.x + TERMINAL.width}`}></path>
   <path
     class='pl-thin'
-    d='M44 195h.01M52 195h.01M60 195h.01'
+    d={`M${TERMINAL.x + 10} ${TERMINAL.y + 7}h.01M${TERMINAL.x + 18} ${TERMINAL.y + 7}h.01M${TERMINAL.x + 26} ${TERMINAL.y + 7}h.01`}
     stroke-width='4'></path>
-  <text
-    class='pl-label pl-label--small'
-    x='44'
-    y='224'>$ cortex-tms</text>
+  {
+    rows.map((line, k) => (
+      <text
+        class={rowClass(line)}
+        x={TERMINAL.textX}
+        y={rowY(k)}
+        data-term-row
+      >
+        {line}
+      </text>
+    ))
+  }
   <rect
     class='pl-solid pl-solid--accent'
-    x='44'
-    y='234'
-    width='7'
-    height='12'
+    x={TERMINAL.textX + 11}
+    y={rowY(rows.length - 1) - 7.5}
+    width='5'
+    height='9'
     data-caret></rect>
   <text
     class='pl-label pl-label--soft pl-label--middle'
-    x='86'
-    y='286'>agent</text>
+    x={TERMINAL.x + TERMINAL.width / 2}
+    y={TERMINAL.y + TERMINAL.height + 20}>agent</text>
 
   <!-- What it reads, and what it leaves alone. -->
   <path
     class='pl-accent'
-    d={poly(readHot)}
-    data-read-hot></path>
+    d={poly(READS.hot)}
+    data-read='hot'></path>
   <path
     class='pl-solid pl-solid--accent'
-    d={headOf(readHot)}></path>
+    d={headOf(READS.hot)}></path>
   <path
     class='pl-thin pl-dotted'
-    d={poly(readWarm)}></path>
+    d={poly(READS.warm)}
+    data-read='warm'></path>
   <path
     class='pl-solid'
-    d={headOf(readWarm)}></path>
+    d={headOf(READS.warm)}></path>
   <path
     class='pl-faint pl-dotted'
-    d='M138 246H160V336H178'></path>
+    d={poly(READS.cold)}></path>
   <path
     class='pl-thin'
-    d='M180 331l10 10M190 331l-10 10'></path>
-  <circle
-    class='pl-solid pl-solid--accent'
-    cx='138'
-    cy='208'
-    r='3.5'
-    data-pulse></circle>
+    d='M202 331l10 10M212 331l-10 10'></path>
 
   <!-- HOT: always read. -->
   <rect
     class='pl-thin'
-    x='190'
-    y='36'
-    width='416'
-    height='114'></rect>
+    x={TIERS.left}
+    y={HOT.y}
+    width={TIERS.width}
+    height={HOT.height}></rect>
   <text
     class='pl-label pl-label--accent pl-label--small'
-    x='202'
-    y='54'>hot · always read</text>
-  <text
-    class='pl-label pl-label--soft pl-label--small pl-label--end'
-    x='594'
-    y='54'>&lt; 200 lines</text>
+    x={TIERS.left + 12}
+    y={HOT.y + 18}>hot · always read</text>
   {
     hot.map((file) => (
       <g data-hot>
         <path
-          class='pl-body'
+          class='pl-body pl-sheet'
           d={file.outline}
+          data-outline
         />
         <path
           class='pl-thin'
-          d={file.fold + file.lines}
+          d={file.fold}
         />
+        {file.lines.map((line) => (
+          <path
+            class='pl-thin'
+            d={line}
+            data-line
+          />
+        ))}
         <text
           class='pl-label pl-label--small pl-label--middle'
           x={file.label}
-          y='142'
+          y={HOT.y + HOT.height - 8}
         >
           {file.name}
         </text>
       </g>
     ))
   }
+  <path
+    class='pl-thin'
+    d={budget.d}></path>
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x={budget.mid.x + 8}
+    y={budget.mid.y + 3.5}>≤ 200 lines</text>
 
   <!-- WARM: read on demand. -->
   <rect
     class='pl-thin'
-    x='190'
-    y='166'
-    width='416'
-    height='116'></rect>
+    x={TIERS.left}
+    y={WARM.y}
+    width={TIERS.width}
+    height={WARM.height}></rect>
   <text
     class='pl-label pl-label--small'
-    x='202'
-    y='184'>warm · on demand</text>
+    x={TIERS.left + 12}
+    y={WARM.y + 18}>warm · on demand</text>
   {
-    warm.map((file) => (
-      <g data-warm={file.name}>
-        <path
-          class='pl-body'
-          d={file.outline}
-        />
-        <path
-          class='pl-thin'
-          d={file.fold + file.lines}
-        />
-        <text
-          class='pl-label pl-label--small pl-label--middle'
-          x={file.label}
-          y='272'
-        >
-          {file.name}
-        </text>
-      </g>
-    ))
+    warm.map((file) => {
+      const style = file.name === STALE_DOC ? wornStyle : undefined
+      return (
+        <g data-warm={file.name}>
+          <path
+            class='pl-body pl-sheet'
+            d={file.outline}
+            style={style}
+            data-outline
+          />
+          <path
+            class='pl-thin'
+            d={file.fold}
+            style={style}
+            data-fold
+          />
+          {file.lines.map((line) => (
+            <path
+              class='pl-thin'
+              d={line}
+              style={style}
+              data-line
+            />
+          ))}
+          <text
+            class='pl-label pl-label--small pl-label--middle'
+            x={file.label}
+            y={WARM.y + WARM.height - 10}
+          >
+            {file.name}
+          </text>
+        </g>
+      )
+    })
   }
   <g data-stale-tag>
     <rect
       class='pl-body pl-accent'
-      x='338'
-      y='186'
+      x={stale.x + 30}
+      y={WARM.y + 20}
       width='46'
       height='15'></rect>
     <text
       class='pl-label pl-label--accent pl-label--small pl-label--middle'
-      x='361'
-      y='197'>stale</text>
+      x={stale.x + 53}
+      y={WARM.y + 31}>stale</text>
   </g>
 
   <!-- COLD: the archive. -->
   <rect
     class='pl-thin'
-    x='190'
-    y='298'
-    width='416'
-    height='76'></rect>
+    x={TIERS.left}
+    y={COLD.y}
+    width={TIERS.width}
+    height={COLD.height}></rect>
   <text
     class='pl-label pl-label--soft pl-label--small'
-    x='202'
-    y='316'>cold · archive</text>
+    x={TIERS.left + 12}
+    y={COLD.y + 18}>cold · archive</text>
   <path
     class='pl-faint'
-    d='M236 334V324H262L268 330V334M244 334V328H272L278 334'></path>
+    d='M260 334V324H286L292 330V334M268 334V328H296L302 334'></path>
   <path
     class='pl-thin pl-hatch'
-    d='M226 334H290V362H226Z'></path>
+    d='M250 334H314V362H250Z'></path>
   <path
     class='pl-thin'
-    d='M222 334H294'></path>
+    d='M246 334H318'></path>
   <text
     class='pl-label pl-label--soft pl-label--small'
-    x='306'
+    x='330'
     y='352'>docs/archive/</text>
 
-  <!-- The git log: the docs' last commit, then the code's. -->
+  <!-- The git log: PATTERNS.md's last commit, then the code's, measured against the limits. -->
   <text
     class='pl-label pl-label--soft pl-label--small'
-    x='190'
-    y='402'>git log</text>
+    x={LOG.left}
+    y={LOG.y - 18}>git log</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small pl-label--end'
+    x={right}
+    y={LOG.y - 18}>src/</text>
   <path
     class='pl-thin'
-    d={`M190 ${GIT}H606`}></path>
-  <rect
-    class='pl-body pl-accent'
-    x='221'
-    y={GIT - 5}
-    width='10'
-    height='10'></rect>
-  {
-    commits.map((x) => (
-      <circle
-        class='pl-body'
-        cx={x}
-        cy={GIT}
-        r='4.5'
-        data-commit
-      />
-    ))
-  }
-  <rect
-    class='pl-body pl-accent'
-    x='585'
-    y={GIT - 5}
-    width='10'
-    height='10'
-    data-doc-commit></rect>
+    d={`M${LOG.left} ${LOG.y}H${right}`}></path>
+  <path
+    class={`pl-hidden${lit(rest.days)}`}
+    d={`M${limitX} ${LOG.y - 10}V${ageY + 8}`}
+    data-limit></path>
+  <g clip-path='url(#cortex-log-clip)'>
+    <g data-log>
+      <rect
+        class='pl-body pl-accent'
+        x={LOG.doc - 5}
+        y={LOG.y - 5}
+        width='10'
+        height='10'></rect>
+      {
+        commitXs().map((x) => (
+          <circle
+            class='pl-body'
+            cx={x}
+            cy={LOG.y}
+            r='4.5'
+            data-commit
+          />
+        ))
+      }
+      <rect
+        class='pl-body pl-accent'
+        x={LOG.head - 5}
+        y={LOG.y - 5}
+        width='10'
+        height='10'
+        opacity='0'
+        data-doc-commit></rect>
+    </g>
+  </g>
   <path
     class='pl-thin'
     d={age.d}
-    data-age={`226 ${GIT + 22}`}></path>
+    data-age></path>
   <text
     class='pl-label pl-label--dim pl-label--small'
     x={age.mid.x}
     y={age.mid.y + 3.5}
-    data-age-label>Δ 10 d</text>
+    data-age-label>Δ {STALE_DAYS} d</text>
   <text
     class='pl-label pl-label--soft pl-label--small'
-    x='190'
-    y={GIT + 26}>docs</text>
+    x={LOG.left}
+    y={ageY + 20}>{STALE_DOC}.md</text>
   <text
-    class='pl-label pl-label--soft pl-label--small pl-label--end'
-    x='606'
-    y={GIT - 12}>code</text>
+    class={`pl-label pl-label--soft pl-label--small pl-label--middle${lit(rest.days)}`}
+    x={limitX}
+    y={ageY + 20}
+    data-limit-label>&gt; {THRESHOLD_DAYS} d</text>
+  <text
+    class={`pl-label pl-label--soft pl-label--small pl-label--end${lit(rest.commits)}`}
+    x={right}
+    y={ageY + 20}
+    data-count>{COMMIT_DAYS.length} commits</text>
 
-  <!-- The validate pass, across the tiers. -->
+  <!-- Shown only in motion: the agent's pen and its tail, and the ink it lays on the doc. -->
   <path
-    class='pl-accent'
-    d='M190 30V380'
-    data-validate></path>
+    class='pl-line'
+    d=''
+    data-reink='outline'></path>
+  <path
+    class='pl-thin'
+    d=''
+    data-reink='lines'></path>
+  <path
+    class='pl-comet'
+    d=''
+    opacity='0'
+    data-comet></path>
+  <circle
+    class='pl-solid pl-solid--accent'
+    cx={READS.warm[0][0]}
+    cy={READS.warm[0][1]}
+    r='3'
+    opacity='0'
+    data-pen></circle>
 </Plate>

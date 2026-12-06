@@ -176,6 +176,13 @@
   text-anchor: middle;
 }
 
+/* A terminal's lines, set as typed. */
+.pl-code {
+  font-size: 8px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .pl-label--middle {
   text-anchor: middle;
 }
@@ -196,7 +203,8 @@
   stroke: var(--pl-accent);
 }
 
-.plate :is(rect, circle, ellipse).is-lit {
+.plate :is(rect, circle, ellipse).is-lit,
+.plate .pl-sheet.is-lit {
   fill: var(--pl-glow);
 }
 
