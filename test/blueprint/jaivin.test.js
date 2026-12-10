@@ -5,6 +5,7 @@ import {
   PATCHES,
   REST_LIFT,
   drawLeaf,
+  inkPage,
   leafMarks,
   leafShadow,
   leafSurface,
@@ -126,7 +127,57 @@ describe('The turning leaf', () => {
     assert.deepEqual(resting, patch.map((mark) => mark.cls))
   })
 
-  it('casts no shadow while it lies flat', () => {
-    assert.equal(leafShadow(0), outlinePath(leafSurface(0)))
+  it('inks each face only where that face turns to the reader, even within one patch', () => {
+    // Ruled all over: the front in one pen, the back in another.
+    const ruled = (pen) => {
+      const marks = { line: [], thin: [], faint: [], accent: [] }
+      for (let y = 5; y < PAGE.height; y += 10) marks[pen].push([[0, y], [PAGE.width, y]])
+      return marks
+    }
+    const [front, back] = [ruled('line'), ruled('faint')]
+    assert.ok(drawLeaf(0.02, front, back).every((patch) => !patch.ink.faint), 'flat, only the front shows')
+    const split = drawLeaf(0.2, front, back).filter((patch) => patch.ink.line && patch.ink.faint)
+    assert.ok(split.length > 0, 'where the silhouette crosses a patch, it carries some of each face')
+  })
+
+  it('keeps only the stretches of ink it is told to', () => {
+    const marks = pageMarks(BOOKS[OPEN_AT], 'recto')
+    const surface = pageSurface('recto')
+    const whole = { s0: 0, s1: PAGE.width, v0: 0, v1: PAGE.height }
+    assert.deepEqual(inkPage(marks, 'recto', surface, whole, () => true), inkPage(marks, 'recto', surface))
+    assert.ok(Object.values(inkPage(marks, 'recto', surface, whole, () => false)).every((d) => d === ''))
+  })
+
+  const numbers = (d) => d.match(/-?\d+(?:\.\d+)?/g).map(Number)
+  const boundsOf = (d) => {
+    const n = numbers(d)
+    const [xs, ys] = [n.filter((_, k) => k % 2 === 0), n.filter((_, k) => k % 2 === 1)]
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+  }
+
+  it('casts no shadow while it lies flat, and one under its lifted corner at rest', () => {
+    assert.equal(leafShadow(0), '')
+    const [shadow, leaf] = [boundsOf(leafShadow(REST_LIFT)), boundsOf(outlinePath(leafSurface(REST_LIFT)))]
+    assert.ok(shadow[2] > leaf[2] - 60 && shadow[3] > leaf[3] - 60, 'it falls by the lifted foot corner')
+  })
+
+  it('casts a shadow without holes where the curl folds over in the light', () => {
+    for (let t = 0.05; t < 1; t += 0.05) {
+      // Every patch's shadow is wound the same way, so where they overlap they add up rather than cancel.
+      const signs = leafShadow(t)
+        .split('Z')
+        .filter(Boolean)
+        .map((part) => {
+          const n = numbers(part)
+          const points = n.flatMap((_, k) => (k % 2 ? [] : [[n[k], n[k + 1]]]))
+          const area = points.reduce((sum, [x, y], k) => {
+            const [nx, ny] = points[(k + 1) % points.length]
+            return sum + x * ny - nx * y
+          }, 0)
+          return Math.abs(area) < 1e-6 ? 0 : Math.sign(area)
+        })
+      assert.ok(signs.length > 0 && signs.length <= PATCHES)
+      assert.ok(!signs.includes(-1), `t ${t.toFixed(2)}: a patch's shadow runs the other way`)
+    }
   })
 })

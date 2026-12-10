@@ -60,11 +60,18 @@ export const jaivin: Choreographer = (art) => {
     lay(index, 'verso')
     lay(bookAfter(index), 'recto')
   }
-  /** The leaf over the book open at `open`, `t` of the way through its turn. */
+  /**
+   * The leaf over the book open at `open`, `t` of the way through its turn.
+   * At rest it is drawn whole, as the drawing ships it; once it moves, in patches.
+   */
   const leaf = { t: REST_LIFT }
   const drawTurn = () => {
-    const patches = drawLeaf(leaf.t, marksOf(open, 'recto'), marksOf(bookAfter(open), 'verso'))
-    pool.write(leafMarks(patches))
+    const front = marksOf(open, 'recto')
+    pool.write(
+      leaf.t === REST_LIFT
+        ? restingLeafMarks(REST_LIFT, front)
+        : leafMarks(drawLeaf(leaf.t, front, marksOf(bookAfter(open), 'verso')))
+    )
     shadow.setAttribute('d', leafShadow(leaf.t))
   }
 
@@ -80,8 +87,7 @@ export const jaivin: Choreographer = (art) => {
     pose() {
       openAt(OPEN_AT)
       leaf.t = REST_LIFT
-      pool.write(restingLeafMarks(REST_LIFT, marksOf(OPEN_AT, 'recto')))
-      shadow.setAttribute('d', leafShadow(REST_LIFT))
+      drawTurn()
       route.textContent = routeOf(BOOKS[OPEN_AT])
       showBook(OPEN_AT)
     },

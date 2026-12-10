@@ -176,15 +176,45 @@ function trace(surface: Surface, [a, b]: [Pt, Pt]): Pt[] {
 
 const WHOLE: Rect = { s0: 0, s1: W, v0: 0, v1: H }
 
-/** Path data for each pen's marks, laid on `surface` as a page on `side`, within `rect`. */
-export function inkPage(marks: PageMarks, side: PageSide, surface: Surface, rect: Rect = WHOLE) {
-  const ink = {} as Record<(typeof PENS)[number], string>
+/** Where on a piece, in surface terms, `keep` holds: the stretches between the samples where it changes. */
+function keepWhere([a, b]: [Pt, Pt], keep: (s: number, v: number) => boolean): [Pt, Pt][] {
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]) / 1.5, Math.abs(b[1] - a[1]) / 6)))
+  const at = (f: number): Pt => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+  const runs: [Pt, Pt][] = []
+  let start: number | null = null
+  for (let k = 0; k < steps; k += 1) {
+    const [s, v] = at((k + 0.5) / steps)
+    if (keep(s, v)) start ??= k / steps
+    else if (start !== null) {
+      runs.push([at(start), at(k / steps)])
+      start = null
+    }
+  }
+  if (start !== null) runs.push([at(start), b])
+  return runs
+}
+
+type Pen = (typeof PENS)[number]
+
+/**
+ * Path data for each pen's marks, laid on `surface` as a page on `side`,
+ * within `rect`, and only where `keep` holds when it is given.
+ */
+export function inkPage(
+  marks: PageMarks,
+  side: PageSide,
+  surface: Surface,
+  rect: Rect = WHOLE,
+  keep?: (s: number, v: number) => boolean
+) {
+  const ink = {} as Record<Pen, string>
   for (const pen of PENS) {
     ink[pen] = marks[pen]
       .flatMap((stroke) =>
         stroke.slice(1).map((point, k) => clip(toSurface(side, stroke[k]), toSurface(side, point), rect))
       )
       .filter((piece): piece is [Pt, Pt] => piece !== null)
+      .flatMap((piece) => (keep ? keepWhere(piece, keep) : [piece]))
       .map((piece) => pathOf(trace(surface, piece)))
       .join('')
   }
@@ -210,13 +240,21 @@ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const minus = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
+/** The leaf's patches, in surface terms: strips across it, bands down it. */
+function patchRects(): Rect[] {
+  return Array.from({ length: STRIPS * BANDS }, (_, k) => {
+    const [i, j] = [Math.floor(k / BANDS), k % BANDS]
+    return { s0: (i * W) / STRIPS, s1: ((i + 1) * W) / STRIPS, v0: (j * H) / BANDS, v1: ((j + 1) * H) / BANDS }
+  })
+}
+
 export interface Patch {
-  /** The face it turns to the reader: the front, lifted off the right page, or the back, landing on the left. */
+  /** The face it turns to the reader at its centre: the front, lifted off the right page, or the back, landing on the left. */
   face: 'front' | 'back'
   /** Its paper, which hides what lies behind it. */
   fill: string
-  /** Each pen's marks on whichever face it shows. */
-  ink: Record<(typeof PENS)[number], string>
+  /** Each pen's marks on whichever face it shows, point by point. */
+  ink: Record<Pen, string>
   /** The stretches of the page's own edge it carries. */
   edge: string
 }
@@ -228,29 +266,45 @@ export interface Patch {
  */
 export function drawLeaf(t: number, front: PageMarks, back: PageMarks): Patch[] {
   const surface = leafSurface(t)
+  /** Whether the front faces the reader at (s, v): the surface's tangents there, crossed. */
+  const showsFront = (s: number, v: number) => {
+    const [e, f] = [0.5, 2]
+    const across = minus(surface(Math.min(W, s + e), v), surface(Math.max(0, s - e), v))
+    const down = minus(surface(s, Math.min(H, v + f)), surface(s, Math.max(0, v - f)))
+    return dot(cross(down, across), TOWARD) > 0
+  }
+  const showsBack = (s: number, v: number) => !showsFront(s, v)
   const patches: (Patch & { depth: number })[] = []
-  for (let i = 0; i < STRIPS; i += 1) {
-    for (let j = 0; j < BANDS; j += 1) {
-      const rect = { s0: (i * W) / STRIPS, s1: ((i + 1) * W) / STRIPS, v0: (j * H) / BANDS, v1: ((j + 1) * H) / BANDS }
-      const [sc, vc] = [(rect.s0 + rect.s1) / 2, (rect.v0 + rect.v1) / 2]
-      const centre = surface(sc, vc)
-      const across = minus(surface(rect.s1, vc), surface(rect.s0, vc))
-      const down = minus(surface(sc, rect.v1), surface(sc, rect.v0))
-      const showsFront = dot(cross(down, across), TOWARD) > 0
-      // The back is read from the other side, so its page runs the other way across the leaf.
-      const ink = showsFront ? inkPage(front, 'recto', surface, rect) : inkPage(back, 'verso', surface, rect)
-      const edges: [Pt, Pt][] = []
-      if (j === 0) edges.push([[rect.s0, 0], [rect.s1, 0]])
-      if (j === BANDS - 1) edges.push([[rect.s0, H], [rect.s1, H]])
-      if (i === STRIPS - 1) edges.push([[W, rect.v0], [W, rect.v1]])
-      patches.push({
-        face: showsFront ? 'front' : 'back',
-        fill: outlinePath(surface, rect),
-        ink,
-        edge: edges.map((piece) => pathOf(trace(surface, piece))).join(''),
-        depth: dot(centre, TOWARD),
-      })
+  for (const rect of patchRects()) {
+    const [sc, vc] = [(rect.s0 + rect.s1) / 2, (rect.v0 + rect.v1) / 2]
+    const centre = surface(sc, vc)
+    const facing = [
+      showsFront(sc, vc),
+      ...[rect.s0, rect.s1].flatMap((s) => [rect.v0, rect.v1].map((v) => showsFront(s, v))),
+    ]
+    // The back is read from the other side, so its page runs the other way across the leaf.
+    // Where the leaf's silhouette crosses a patch, each face's ink stops where that face turns away.
+    let ink: Record<Pen, string>
+    if (facing.every(Boolean)) ink = inkPage(front, 'recto', surface, rect)
+    else if (!facing.some(Boolean)) ink = inkPage(back, 'verso', surface, rect)
+    else {
+      const [inkFront, inkBack] = [
+        inkPage(front, 'recto', surface, rect, showsFront),
+        inkPage(back, 'verso', surface, rect, showsBack),
+      ]
+      ink = Object.fromEntries(PENS.map((pen) => [pen, inkFront[pen] + inkBack[pen]])) as Record<Pen, string>
     }
+    const edges: [Pt, Pt][] = []
+    if (rect.v0 === 0) edges.push([[rect.s0, 0], [rect.s1, 0]])
+    if (rect.v1 === H) edges.push([[rect.s0, H], [rect.s1, H]])
+    if (rect.s1 === W) edges.push([[W, rect.v0], [W, rect.v1]])
+    patches.push({
+      face: facing[0] ? 'front' : 'back',
+      fill: outlinePath(surface, rect),
+      ink,
+      edge: edges.map((piece) => pathOf(trace(surface, piece))).join(''),
+      depth: dot(centre, TOWARD),
+    })
   }
   return patches.sort((a, b) => a.depth - b.depth).map(({ depth: _depth, ...patch }) => patch)
 }
@@ -266,8 +320,27 @@ export function leafShadow(t: number): string {
     const reach = Math.max(0, z - PAGE_TOP) / -LIGHT[2]
     return [x + LIGHT[0] * reach, y + LIGHT[1] * reach, Math.min(z, PAGE_TOP)]
   }
-  const points = outline((s, v) => drop(surface(s, v)))
-  return `${pathOf(points)}Z`
+  const shadow: Surface = (s, v) => drop(surface(s, v))
+  // Cast a patch at a time, each wound the same way: where the curl folds over in the light, the
+  // whole leaf's outline would cross itself and its fill cancel out, leaving a hole in the shadow.
+  const raised = ({ s0, s1, v0, v1 }: Rect) =>
+    [s0, (s0 + s1) / 2, s1].some((s) => [v0, (v0 + v1) / 2, v1].some((v) => surface(s, v)[2] > PAGE_TOP + 0.01))
+  return patchRects()
+    // A patch still lying on the pages casts its shadow under itself, out of sight.
+    .filter(raised)
+    .map((rect) => {
+      const points = outline(shadow, rect)
+      return `${pathOf(signedArea(points) < 0 ? points.reverse() : points)}Z`
+    })
+    .join('')
+}
+
+/** Twice the area inside `points`, positive when they run clockwise on the plate. */
+function signedArea(points: Pt[]): number {
+  return points.reduce((sum, [x, y], k) => {
+    const [nx, ny] = points[(k + 1) % points.length]
+    return sum + x * ny - nx * y
+  }, 0)
 }
 
 /** The leaf's patches as marks for a path pool, far to near: paper, each pen's ink, its own edge. */
