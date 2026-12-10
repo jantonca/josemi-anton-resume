@@ -1,163 +1,203 @@
 ---
-// Linda Jaivin's site: an author's open book, drawn in plan from above, its
-// type measured, over a shelf of her books. In motion, the pages turn and the
-// folios count on, and a book is taken from the shelf (jaivin-motion.ts).
+// Linda Jaivin's site: one book layout, fifteen books. An open book, drawn
+// in axonometric, lies open at the site's page for The Shortest History of
+// China, set across the spread as the layout sets it: name, title and cover
+// on the left; the navigation with Books current, the details, the buttons
+// and the praise grid on the right (jaivin-spread.ts). The next leaf is
+// lifted at its corner. Above, her books stand on a shelf laid out by the
+// year each came out, the one on show lit; the route it is served at is
+// called out. In motion the leaf turns, and each of her books comes up in
+// the same layout (jaivin-motion.ts).
 import Plate from './Plate.astro'
-import { dimension, r1 } from './plate-marks'
+import { BOOKS, OPEN_AT, bookAfter, routeOf, shelfCount } from './jaivin-books'
+import {
+  REST_LIFT,
+  bookBlock,
+  inkPage,
+  leafShadow,
+  outlinePath,
+  pageSurface,
+  project,
+  restingLeafMarks,
+} from './jaivin-book'
+import { CURRENT_NAV, PENS, pageMarks } from './jaivin-spread'
+import { poly, r1 } from './plate-marks'
 
-const SPINE = 320
-const PAGE = { width: 210, top: 74, bottom: 334 }
-const TEXT = { inset: 28, gap: 24, first: 98, leading: 12.5, rows: 18 }
+const book = BOOKS[OPEN_AT]
+const next = BOOKS[bookAfter(OPEN_AT)]
+const verso = pageSurface('verso')
+const recto = pageSurface('recto')
+const block = bookBlock()
+const pages = [
+  { side: 'verso' as const, outline: outlinePath(verso), ink: inkPage(pageMarks(book, 'verso'), 'verso', verso) },
+  // Under the leaf: the next book's right page, which the turn uncovers.
+  { side: 'recto' as const, outline: outlinePath(recto), ink: inkPage(pageMarks(next, 'recto'), 'recto', recto) },
+]
+const leaf = restingLeafMarks(REST_LIFT, pageMarks(book, 'recto'))
 
-/** One page's outline: its top and foot sag a little into the gutter. `side` is -1 for the left page. */
-const pageOutline = (side: number) => {
-  const edge = SPINE + side * PAGE.width
-  const near = (share: number) => r1(SPINE + side * PAGE.width * share)
-  return `M${edge} ${PAGE.top - 10}C${near(0.55)} ${PAGE.top - 16} ${near(0.15)} ${PAGE.top - 12} ${SPINE} ${PAGE.top}V${PAGE.bottom}C${near(0.15)} ${PAGE.bottom - 14} ${near(0.55)} ${PAGE.bottom - 10} ${edge} ${PAGE.bottom - 6}Z`
-}
-
-/** A page of text lines, paragraphs ending short; `side` is -1 for the left page. */
-const pageText = (side: number) => {
-  const [a, b] = side < 0 ? [SPINE - PAGE.width + TEXT.inset, SPINE - TEXT.gap] : [SPINE + TEXT.gap, SPINE + PAGE.width - TEXT.inset]
-  return Array.from({ length: TEXT.rows }, (_, k) => {
-    const y = r1(TEXT.first + k * TEXT.leading)
-    const end = k % 6 === 5 ? a + (b - a) * 0.45 : k % 6 === 0 && k ? null : b
-    const start = k % 6 === 0 && k ? null : a + (k % 6 === 1 && k > 1 ? 14 : 0)
-    return start === null || end === null ? '' : `M${r1(start)} ${y}H${r1(end)}`
-  }).join('')
-}
-
-/** The block of page edges along each outer side. */
-const edges = [-1, 1]
-  .map((side) =>
-    [3, 6, 9]
-      .map((step) => {
-        const x = SPINE + side * (PAGE.width + step)
-        return `M${x} ${PAGE.top - 10 + step}V${PAGE.bottom - 6 - step * 0.5}`
-      })
-      .join('')
-  )
-  .join('')
-
-const measure = dimension([SPINE + TEXT.gap, 40], [SPINE + PAGE.width - TEXT.inset, 40])
-
-// Books on the shelf, worked out once so every build draws the same.
-const SHELF = 450
-const books = Array.from({ length: 15 }, (_, k) => {
+// The shelf, by year: each book stands where its year falls, nudged along when two share one.
+// It stays in the corner the turning leaf never sweeps.
+const SHELF = { left: 34, base: 108, perYear: 5, width: 5 }
+const FIRST = BOOKS[0].year
+const yearX = (year: number) => SHELF.left + (year - FIRST) * SHELF.perYear
+let edge = -Infinity
+const spines = BOOKS.map((entry, k) => {
   const unit = (n: number) => Math.abs((Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1)
-  return { width: r1(11 + unit(1) * 9), height: r1(46 + unit(2) * 22), band: r1(8 + unit(3) * 10) }
+  const x = r1(Math.max(yearX(entry.year), edge + 1))
+  edge = x + SHELF.width
+  return { x, height: r1(22 + unit(2) * 12), band: r1(4 + unit(3) * 5) }
 })
-let x = 104
-const shelf = books.map((book) => {
-  const placed = { ...book, x }
-  x += book.width + 1.5
-  return placed
-})
-const PICKED = 9
+const shelfEnd = edge + 8
+const years = [2000, 2010, 2020].map((year) => ({ year, x: r1(yearX(year)) }))
+
+// The route callout, from the current navigation item on the right page.
+const [navX, navY] = project(recto(CURRENT_NAV[0], CURRENT_NAV[1]))
+const ROUTE = { x: 620, y: 176 }
+const leader = poly([
+  [navX, navY],
+  [navX + 40, ROUTE.y + 8],
+  [ROUTE.x, ROUTE.y + 8],
+])
 ---
 
 <Plate
   id='jaivin'
-  label='An open book drawn in plan from above, its type measured, over a shelf of books.'
+  label={`An open book drawn in axonometric, set as a page of Linda Jaivin’s website: the book page for The Shortest History of China, its cover, details, buttons and praise laid across the spread, with Books current in the navigation and the route ${routeOf(book)} called out. Above it, her fifteen books, from 1992 to 2026, stand on a shelf by the year each came out, the one on show lit.`}
 >
-  <!-- The cover boards under the pages. -->
-  <rect
-    class='pl-thin'
-    x={SPINE - PAGE.width - 16}
-    y={PAGE.top - 20}
-    width={(PAGE.width + 16) * 2}
-    height={PAGE.bottom - PAGE.top + 30}
-    rx='5'></rect>
+  <defs>
+    <clipPath id='jaivin-pages-clip'>
+      <path d={pages[0].outline + pages[1].outline}></path>
+    </clipPath>
+  </defs>
 
-  <!-- The two pages, their edges and the gutter. -->
-  <path
-    class='pl-body'
-    d={pageOutline(-1)}></path>
-  <path
-    class='pl-body'
-    d={pageOutline(1)}></path>
-  <path
-    class='pl-thin'
-    d={edges}></path>
-  <path
-    class='pl-centre'
-    d={`M${SPINE} ${PAGE.top - 30}V${PAGE.bottom + 18}`}></path>
-  <path
-    class='pl-thin'
-    d={pageText(-1)}></path>
-  <path
-    class='pl-thin'
-    d={pageText(1)}></path>
   <text
     class='pl-label pl-label--soft pl-label--small'
-    x={SPINE - PAGE.width + TEXT.inset}
-    y={PAGE.bottom - 14}
-    data-folio='left'>12</text>
-  <text
-    class='pl-label pl-label--soft pl-label--small pl-label--end'
-    x={SPINE + PAGE.width - TEXT.inset}
-    y={PAGE.bottom - 14}
-    data-folio='right'>13</text>
+    x='24'
+    y='30'>axonometric · one layout, fifteen books</text>
 
-  <!-- The page that turns, lying on the right page until it does. -->
-  <g
-    data-turning={SPINE}
-    opacity='0'
-  >
-    <path
-      class='pl-body'
-      d={pageOutline(1)}></path>
-    <path
-      class='pl-thin'
-      d={pageText(1)}></path>
-  </g>
-
-  <!-- The ribbon marking the place. -->
-  <path
-    class='pl-accent pl-glow'
-    d={`M${SPINE + 6} ${PAGE.bottom - 4}C${SPINE + 2} ${PAGE.bottom + 14} ${SPINE + 18} ${PAGE.bottom + 20} ${SPINE + 12} ${PAGE.bottom + 38}L${SPINE + 18} ${PAGE.bottom + 33}L${SPINE + 21} ${PAGE.bottom + 41}C${SPINE + 26} ${PAGE.bottom + 22} ${SPINE + 12} ${PAGE.bottom + 14} ${SPINE + 15} ${PAGE.bottom - 4}`}
-  ></path>
-
-  <!-- Measured: the line length on the right page. -->
-  <path
-    class='pl-faint'
-    d={`M${SPINE + TEXT.gap} 46V${TEXT.first - 4}M${SPINE + PAGE.width - TEXT.inset} 46V${TEXT.first - 4}`}></path>
-  <path
-    class='pl-thin'
-    d={measure.d}
-    data-measure></path>
-  <text
-    class='pl-label pl-label--dim pl-label--small'
-    x={measure.mid.x}
-    y={measure.mid.y + 3.5}>measure</text>
+  <!-- The shelf, by year. -->
   <text
     class='pl-label pl-label--soft pl-label--small'
-    x={SPINE - PAGE.width - 16}
-    y='30'>plan · open at the ribbon</text>
-
-  <!-- The shelf. -->
-  <path
-    class='pl-line'
-    d={`M96 ${SHELF}H544M96 ${SHELF + 6}H544`}></path>
+    x={SHELF.left}
+    y={SHELF.base - 46}>the works · by year</text>
   {
-    shelf.map((book, k) => (
-      <g data-book={k === PICKED ? 'picked' : undefined}>
+    spines.map((spine, k) => (
+      <g
+        data-spine={k}
+        transform={k === OPEN_AT ? 'translate(0 -5)' : undefined}
+      >
         <rect
-          class:list={[k === PICKED ? 'pl-accent pl-glow' : 'pl-body']}
-          x={book.x}
-          y={SHELF - book.height}
-          width={book.width}
-          height={book.height}
+          class={k === OPEN_AT ? 'pl-body is-lit' : 'pl-body'}
+          x={spine.x}
+          y={SHELF.base - spine.height}
+          width={SHELF.width}
+          height={spine.height}
         />
         <path
           class='pl-thin'
-          d={`M${book.x} ${SHELF - book.height + book.band}h${book.width}M${book.x} ${SHELF - 8}h${book.width}`}
+          d={`M${spine.x} ${r1(SHELF.base - spine.height + spine.band)}h${SHELF.width}M${spine.x} ${SHELF.base - 4}h${SHELF.width}`}
         />
       </g>
     ))
   }
+  <path
+    class='pl-line'
+    d={`M${SHELF.left - 8} ${SHELF.base}H${shelfEnd}`}></path>
+  <path
+    class='pl-thin'
+    d={[{ x: SHELF.left + SHELF.width / 2 }, ...years, { x: r1(edge - SHELF.width / 2) }]
+      .map(({ x }) => `M${x} ${SHELF.base + 4}v5`)
+      .join('')}></path>
   <text
-    class='pl-label pl-label--soft pl-label--small'
-    x={x + 12}
-    y={SHELF - 6}>the works</text>
+    class='pl-label pl-label--soft pl-label--small pl-label--middle'
+    x={SHELF.left + SHELF.width / 2}
+    y={SHELF.base + 20}>{FIRST}</text>
+  {
+    years.map(({ year, x }) => (
+      <text
+        class='pl-label pl-label--soft pl-label--small pl-label--middle'
+        x={x}
+        y={SHELF.base + 20}
+      >
+        {year}
+      </text>
+    ))
+  }
+  <text
+    class='pl-label pl-label--soft pl-label--small pl-label--middle'
+    x={r1(edge - SHELF.width / 2)}
+    y={SHELF.base + 20}>{BOOKS[BOOKS.length - 1].year}</text>
+
+  <!-- The book: its boards, the page block, the gutter. -->
+  <path
+    class='pl-thin'
+    d={block.board}></path>
+  <path
+    class='pl-body'
+    d={block.block}></path>
+  <path
+    class='pl-faint'
+    d={block.leaves}></path>
+  <path
+    class='pl-thin'
+    d={block.boardEdges}></path>
+
+  <!-- The spread, as the site's book layout sets it. -->
+  {
+    pages.map((page) => (
+      <g data-page={page.side}>
+        <path
+          class='pl-body'
+          d={page.outline}
+        />
+        {PENS.map((pen) => (
+          <path
+            class={`pl-${pen}`}
+            d={page.ink[pen]}
+            data-pen={pen}
+          />
+        ))}
+      </g>
+    ))
+  }
+  <path
+    class='pl-centre'
+    d={block.gutter}></path>
+
+  <!-- The leaf's shadow on the pages, and the leaf, lifted at its corner. -->
+  <path
+    class='pl-shade'
+    d={leafShadow(REST_LIFT)}
+    clip-path='url(#jaivin-pages-clip)'
+    data-shadow></path>
+  <g data-leaf>
+    {
+      leaf.map((mark) => (
+        <path
+          class={mark.cls}
+          d={mark.d}
+        />
+      ))
+    }
+  </g>
+
+  <!-- The route it is served at. -->
+  <path
+    class='pl-thin'
+    d={leader}></path>
+  <circle
+    class='pl-solid pl-solid--accent'
+    cx={r1(navX)}
+    cy={r1(navY)}
+    r='2'></circle>
+  <text
+    class='pl-label pl-label--small pl-label--accent pl-label--end pl-route'
+    x={ROUTE.x}
+    y={ROUTE.y}
+    data-route>{routeOf(book)}</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small pl-label--end pl-route'
+    x={ROUTE.x}
+    y={ROUTE.y + 22}
+    data-route-count>{shelfCount(OPEN_AT)}</text>
 </Plate>

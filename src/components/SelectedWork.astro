@@ -22,7 +22,7 @@ const { headingNumber, headingText, description, projects } = selectedWorkConten
 /** Each project's drawing, by project id, how it renders, and its caption. */
 const DRAWINGS: Record<string, { Drawing: typeof CortexPlate; reveal: RevealKind; caption: string; note: string }> = {
   cortex: { Drawing: CortexPlate, reveal: 'print', caption: 'tiered memory', note: 'hot · warm · cold' },
-  jaivin: { Drawing: JaivinPlate, reveal: 'peel', caption: 'the open book', note: 'plan' },
+  jaivin: { Drawing: JaivinPlate, reveal: 'peel', caption: 'the open book', note: 'axonometric · 15 pages' },
   madrid: { Drawing: MadridPlate, reveal: 'radial', caption: 'from km 0', note: 'radial · √ km' },
   configurators: { Drawing: TurntablePlate, reveal: 'turn', caption: 'the turntable', note: '36 frames · plan' },
 }

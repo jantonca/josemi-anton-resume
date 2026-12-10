@@ -250,6 +250,26 @@
   stroke: var(--pl-faint);
 }
 
+/* A turning page's paper, drawn a patch at a time: its own colour round the
+   edge closes the seams between patches. */
+.pl-leaf {
+  fill: var(--pl-paper);
+  stroke: var(--pl-paper);
+  stroke-width: 0.8;
+}
+
+/* A shadow cast on paper. */
+.pl-shade {
+  fill: var(--pl-fill);
+  stroke: none;
+}
+
+/* A route, set as typed: in lower case. */
+.pl-route {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
 /* The bright tail a pen leaves as it inks a line. */
 .pl-comet {
   fill: none;
