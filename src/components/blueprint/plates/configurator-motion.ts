@@ -9,7 +9,7 @@
 import { gsap } from '@/lib/motion/scroll'
 import { buildCar } from './car-model'
 import { BARE, drawCar, drawSection, drawStage, drawThumbnail, fitCamera, projector, type Look } from './car-render'
-import { createCarPool } from './car-pool'
+import { createPathPool } from './path-pool'
 import {
   LEADERS,
   PAINTS,
@@ -56,7 +56,7 @@ const SCAN_FRONT = 36
 
 export const configurator: Choreographer = (art) => {
   const model = buildCar()
-  const pool = createCarPool(one<SVGGElement>(art, '[data-car]'))
+  const pool = createPathPool(one<SVGGElement>(art, '[data-car]'))
   const stage = {
     rim: one(art, '[data-stage="rim"]'),
     ticks: one(art, '[data-stage="ticks"]'),

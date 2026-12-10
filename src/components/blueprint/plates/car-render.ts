@@ -8,6 +8,7 @@
 // through it. Pure, so the build draws what the browser draws.
 import { boundsOf, fitInto, projectView, towardReader, type Box, type Pt, type V3, type View } from '../projection.ts'
 import { sectionAt, type CarModel, type Face } from './car-model.ts'
+import type { Mark } from './path-pool.ts'
 
 export interface Camera extends View {
   /** Where the turntable's centre, on the ground, is drawn. */
@@ -26,12 +27,6 @@ export interface Look {
   rimsLit?: boolean
 }
 
-export interface Mark {
-  cls: string
-  d: string
-  /** Ink mixed into the paper, in percent, for a face. */
-  shade?: number
-}
 
 export const BARE: Look = { paint: () => 0, shading: () => 0, spokes: 5, spin: 0 }
 
