@@ -46,9 +46,12 @@ html:not(.dark) .sheet--set {
 
 /* ---------- A face: the finished sheet, or its blueprint ---------- */
 
-.set-face {
+/* A face's drawing is on the face's paper: a plate sets its own paper, so it is set on the plate. */
+.set-face .plate {
   --pl-paper: var(--set-paper);
+}
 
+.set-face {
   position: relative;
   display: grid;
   gap: 2rem;
