@@ -21,7 +21,7 @@ const { headingNumber, headingText, description, groups } = skillsContent
 
 /** Each group's drawing, by group id: how it renders, the command that stands for it, and its caption. */
 const DRAWINGS: Record<string, { Drawing: typeof BuildGraph; run: RunKind; command: string; caption: string }> = {
-  frontend: { Drawing: BuildGraph, run: 'build', command: 'pnpm build', caption: 'dependency graph' },
+  frontend: { Drawing: BuildGraph, run: 'page', command: 'pnpm preview', caption: 'dependency graph' },
   quality: { Drawing: CiPipeline, run: 'ci', command: 'ci run', caption: 'every change, checked' },
   visual: { Drawing: RasterMesh, run: 'raster', command: 'renderer.render()', caption: 'geodesic sphere' },
   platform: { Drawing: RequestRoute, run: 'request', command: 'curl /wp-json', caption: 'one request, end to end' },

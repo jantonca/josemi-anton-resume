@@ -1,13 +1,14 @@
 // How each Skills film renders from pencil to ink, in the way of its layer.
 // The film's diagram is inked over a pencil copy of itself, its skills laid
 // over their boxes as text (Diagram.astro); what every render paints with
-// is in film-paint.ts. Frontend builds: the graph compiles a tier at a time
-// from the foot, pulses carrying the build up its edges. Architecture &
-// Quality runs CI: a cursor works along the pipeline,
-// inking what it has passed and ticking each gate. 3D & Visual rasterises:
-// a scanline runs down the viewport, shading every face it crosses.
-// Supporting serves a request: a push deploys, the cloud comes up, and a
-// packet runs out to the database and back. A tag rides with each.
+// is in film-paint.ts. Frontend renders as a browser renders a page: the
+// skills stream in as bare text and are laid out into the graph, which
+// paints and hydrates (page-render.ts). Architecture & Quality runs CI: a
+// cursor works along the pipeline, inking what it has passed and ticking
+// each gate. 3D & Visual rasterises: a scanline runs down the viewport,
+// shading every face it crosses. Supporting serves a request: a push
+// deploys, the cloud comes up, and a packet runs out to the database and
+// back. A tag rides with each.
 import { split, type Axis } from '../split'
 import { VIEW, type Window } from './diagram'
 import {
@@ -25,8 +26,9 @@ import {
   type Pt,
   type Timed,
 } from './film-paint'
+import { page } from './page-render'
 
-export type RunKind = 'build' | 'ci' | 'raster' | 'request'
+export type RunKind = 'page' | 'ci' | 'raster' | 'request'
 
 export interface FilmRun {
   /** Reads the diagram's size; call after layout changes. */
@@ -105,35 +107,6 @@ const raster = (context: Context): Painter => {
   return sweep('y', (at) => `raster · ${faces.filter((y) => y < at).length}/${faces.length} tris`)(context)
 }
 
-/** A build: tiers compile from the foot, pulses running up the edges that carry it. */
-const build = (context: Context): Painter => {
-  const marks = inkInTurn(context)
-  const edges = context.timed.filter(({ length }) => length !== null)
-  const pulses = edges.map(() => svg('circle', { class: 'dg-scan__pulse', r: '5' }))
-  context.scan.append(...pulses)
-  return {
-    paint(share) {
-      marks.paint(share)
-      edges.forEach(({ el, at, length }, k) => {
-        const done = within(share, at)
-        const live = done > 0 && done < 1
-        pulses[k].style.visibility = live ? '' : 'hidden'
-        if (!live || length === null) return
-        const { x, y } = (el as SVGGeometryElement).getPointAtLength(length * done)
-        setAll(pulses[k], { cx: x, cy: y })
-      })
-      const built = context.nodes.filter(({ at }) => at && share >= at[1]).length
-      const latest = context.nodes.reduce<Node | null>(
-        (last, node) => (node.at && share >= node.at[0] && (!last?.at || node.at[0] >= last.at[0]) ? node : last),
-        null
-      )
-      const box = latest?.box ?? { x: 0, y: VIEW.height, w: 0, h: 0 }
-      context.label(`pnpm build · ${built}/${context.nodes.length}`, [box.x + box.w + 8, box.y - 22])
-    },
-    rest: marks.rest,
-  }
-}
-
 /** A request: deployed from Git, served from the cloud, a packet out to the database and back. */
 const request = (context: Context): Painter => {
   const marks = inkInTurn(context)
@@ -160,7 +133,7 @@ const request = (context: Context): Painter => {
   }
 }
 
-const PAINTERS: Record<RunKind, (context: Context) => Painter> = { build, ci, raster, request }
+const PAINTERS: Record<RunKind, (context: Context) => Painter> = { page, ci, raster, request }
 
 let made = 0
 
@@ -248,20 +221,21 @@ export function createFilmRun(kind: RunKind, film: HTMLElement): FilmRun {
     ;[scan, tag].forEach((el) => (el.style.visibility = between ? 'visible' : 'hidden'))
     if (between) painter.paint(p)
     else {
-      painter.rest()
+      painter.rest(done)
       nodes.forEach(({ split: node }) => node.set(done ? 1 : 0))
     }
   }
 
   const measure = () => {
     scale = diagram.offsetWidth / VIEW.width
+    painter.measure?.()
     const at = current
     current = -1
     if (at >= 0) set(at)
   }
 
   const clear = () => {
-    painter.rest()
+    painter.rest(true)
     texts.forEach((text) => text.set(1))
     film.style.removeProperty('--film-inked')
     nodes.forEach(({ split: node }) => node.set(1))

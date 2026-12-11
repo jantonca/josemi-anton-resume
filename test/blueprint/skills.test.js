@@ -17,6 +17,7 @@ import {
   toneOf,
 } from '../../src/components/blueprint/skills/mesh.ts'
 import { placeNodes } from '../../src/components/blueprint/skills/diagram.ts'
+import { pageStages } from '../../src/components/blueprint/skills/page-stages.ts'
 
 const near = (actual, expected, label, within = 1e-6) =>
   assert.ok(Math.abs(actual - expected) < within, `${label}: ${actual} ≠ ${expected}`)
@@ -163,5 +164,32 @@ describe('diagram nodes', () => {
   it('refuses a skill without a place, and a place without a skill', () => {
     assert.throws(() => placeNodes('test', ['A', 'B', 'C'], places), /no place for C/)
     assert.throws(() => placeNodes('test', ['A'], places), /places B/)
+  })
+})
+
+describe('page stages', () => {
+  const inOrder = (windows) => windows.every(([a, b], k) => a < b && (k === 0 || a > windows[k - 1][0]))
+
+  it('streams the document in, then styles it, then lays it out, a line at a time in document order', () => {
+    const { parse, style, layout, paint, hydrate } = pageStages(7)
+    assert.equal(parse.length, 7)
+    assert.equal(layout.length, 7)
+    assert.ok(inOrder(parse) && inOrder(layout), 'lines take their turns in order')
+    assert.ok(parse.at(-1)[1] < style, 'the stylesheet lands once the document is in')
+    assert.ok(style < layout[0][0], 'nothing is laid out before it is styled')
+    assert.ok(layout.at(-1)[1] <= paint[1], 'every line is laid out before paint ends')
+    assert.ok(paint[0] < hydrate[0] && hydrate[1] === 1, 'the page hydrates last, by the end of the render')
+  })
+
+  it('keeps every window inside the render', () => {
+    const { parse, layout, paint, hydrate } = pageStages(7)
+    ;[...parse, ...layout, paint, hydrate].forEach(([a, b]) => assert.ok(a >= 0 && b <= 1, `${a}–${b}`))
+  })
+
+  it('renders a one-line document, and refuses an empty one', () => {
+    const { parse, layout } = pageStages(1)
+    assert.deepEqual(parse, [[0.05, 0.1]])
+    assert.equal(layout.length, 1)
+    assert.throws(() => pageStages(0), /needs a line/)
   })
 })

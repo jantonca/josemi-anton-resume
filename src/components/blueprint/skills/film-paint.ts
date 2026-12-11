@@ -38,8 +38,12 @@ export interface Context {
 }
 
 export interface Painter {
+  /** Renders a share of the way between pencil and ink, both ends excluded. */
   paint(share: number): void
-  rest(): void
+  /** Takes off what paint set, leaving the film at its start (pencil) or its end (ink). */
+  rest(done: boolean): void
+  /** Reads what the painter needs from the diagram as laid out; called after layout changes. */
+  measure?(): void
 }
 
 /** The share of the render the film's notes take to render, before the diagram gets going. */

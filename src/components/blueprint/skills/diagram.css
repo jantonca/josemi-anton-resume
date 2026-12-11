@@ -117,6 +117,11 @@
     font-size: 26px;
   }
 
+  /* The list numbers its items already. */
+  .diagram__nodes .dg-label.is-raw .dg-label__name::before {
+    content: none;
+  }
+
   .diagram__nodes {
     position: static;
     display: grid;
@@ -216,6 +221,69 @@ html.dark .diagram__scan {
   fill: hsl(var(--background));
   stroke: rgb(var(--bp-accent));
   stroke-width: 3;
+}
+
+/* A browser's paint flashing, over each mark of Frontend's page as it paints
+   (page-render.ts). */
+.dg-scan__flash {
+  fill: rgb(var(--bp-accent) / 0.22);
+  stroke: rgb(var(--bp-accent) / 0.7);
+  stroke-width: 1;
+  opacity: 0;
+}
+
+/* The layout guides, run out from the edges of the box a skill is making for. */
+.dg-scan__guide {
+  fill: none;
+  stroke: rgb(var(--bp-accent) / 0.6);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  opacity: 0;
+}
+
+/* Frontend's skills as the bare document, before its stylesheet lands: the
+   browser's default serif, a disc for each item. */
+.diagram__nodes .dg-label.is-raw {
+  font-family: 'Times New Roman', Times, serif;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.dg-label.is-raw .dg-label__name::before {
+  content: '•\00a0\00a0';
+}
+
+/* Laid out of its line into its box. */
+.diagram__nodes .dg-label {
+  transform-origin: 50% 50%;
+}
+
+/* Hydrated, Frontend's graph answers the pointer: a skill keeps what it
+   joins lit and the rest steps back (graph-trace.ts). Only the film on show
+   answers, while the stack is pinned. */
+.diagram.is-live .dg-label {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+html.bp-pinned .film:not(.is-up) .diagram.is-live .dg-label {
+  pointer-events: none;
+}
+
+.diagram.is-live :is(.dg-label, .diagram__ink [data-art] > *) {
+  transition: opacity 0.2s ease;
+}
+
+.diagram.is-tracing :is(.dg-label, .diagram__ink [data-art] > *):not(.is-traced) {
+  opacity: 0.22;
+}
+
+.diagram.is-tracing .dg-edge.is-traced {
+  stroke: rgb(var(--bp-accent));
+}
+
+.diagram.is-tracing .dg-node.is-traced .pl-body {
+  stroke: rgb(var(--bp-accent));
 }
 
 /* The run's tag rides with it, knocked out of what it passes over. */

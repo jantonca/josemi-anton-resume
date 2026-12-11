@@ -50,7 +50,7 @@ whenMotion(() => {
     const mesh = film.querySelector<SVGGElement>('[data-mesh]')
     return {
       film,
-      run: createFilmRun((film.dataset.run ?? 'build') as RunKind, film),
+      run: createFilmRun((film.dataset.run ?? 'page') as RunKind, film),
       motion: mesh ? meshMotion(mesh) : null,
     }
   })
