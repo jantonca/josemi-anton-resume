@@ -67,8 +67,11 @@ export function pageDocument(labels: HTMLElement[], list: HTMLElement): PageDocu
       const plain = read()
       unstyle(false)
       const styled = read()
-      labels.forEach((el, k) => el.classList.toggle('is-raw', raw[k]))
+      // Its size is read styled, whatever face it is in now, so a resize
+      // part-way through measures the same as one after.
       const line = parseFloat(getComputedStyle(labels[0]).fontSize) * LINE
+      const width = Math.max(...names.map((name) => name?.offsetWidth ?? 0))
+      labels.forEach((el, k) => el.classList.toggle('is-raw', raw[k]))
       lines = labels.map((_, k) => {
         const [x, y] = [DOCUMENT[0] * scale, DOCUMENT[1] * scale + k * line]
         return {
@@ -77,7 +80,7 @@ export function pageDocument(labels: HTMLElement[], list: HTMLElement): PageDocu
           over: [styled[k][0], styled[k][1] - RIDE],
         }
       })
-      return { width: Math.max(...names.map((name) => name?.offsetWidth ?? 0)), height: labels.length * line }
+      return { width, height: labels.length * line }
     },
 
     place(k, [x, y], lift = 0) {
