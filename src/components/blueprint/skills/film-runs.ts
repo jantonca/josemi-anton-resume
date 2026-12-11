@@ -152,6 +152,9 @@ export function createFilmRun(kind: RunKind, film: HTMLElement): FilmRun {
 
   const painter = PAINTERS[kind]({ id, ink, pencil, art, nodes, timed, scan, scale: () => scale, label, scanner })
 
+  // Only the grid reads how far the film is inked: set on the film, it would restyle all of it every frame.
+  const grid = film.querySelector<HTMLElement>('.film__grid') ?? film
+
   let current = -1
   const set = (share: number) => {
     const p = clamp01(share)
@@ -160,7 +163,7 @@ export function createFilmRun(kind: RunKind, film: HTMLElement): FilmRun {
     const done = p >= 1
     const between = p > 0 && !done
     texts.forEach((text) => text.set(p / NOTES))
-    film.style.setProperty('--film-inked', p.toFixed(3))
+    grid.style.setProperty('--film-inked', p.toFixed(3))
     ink.style.visibility = p > 0 ? '' : 'hidden'
     pencil.style.visibility = done ? 'hidden' : ''
     ;[scan, tag].forEach((el) => (el.style.visibility = between ? 'visible' : 'hidden'))
@@ -184,7 +187,7 @@ export function createFilmRun(kind: RunKind, film: HTMLElement): FilmRun {
   const clear = () => {
     painter.rest(true)
     texts.forEach((text) => text.set(1))
-    film.style.removeProperty('--film-inked')
+    grid.style.removeProperty('--film-inked')
     nodes.forEach(({ split: node }) => node.set(1))
     ink.style.visibility = ''
     pencil.style.visibility = 'hidden'
