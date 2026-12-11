@@ -1,0 +1,156 @@
+/* Architecture & Quality's drawing (CiPipeline.astro) and the marks its
+   render works (ci-render.ts). The drawing is finished: every gate ticked,
+   every foot filled, the change as its revision 2. The render sets each
+   gate's state on its ink, and shows the marks only a render has. */
+
+/* Marks only a render shows: the wrong import, the failed run, the
+   progress rings, the crosses and strikes. */
+.diagram .dg-run-only {
+  visibility: hidden;
+}
+
+/* The change: its revision cloud and delta, the wrong import and its cross. */
+.ci-change {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.ci-wrong__line {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.6;
+}
+
+.ci-wrong__head {
+  fill: rgb(var(--bp-accent));
+}
+
+.ci-wrong__strike {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* A gate's ring: filled as its job runs, crossed if it fails, struck
+   through if it is skipped, ticked when it passes. */
+.ci-gate__progress {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 2.2;
+}
+
+.ci-gate__cross,
+.ci-gate__slash {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.ci-gate:is(.is-pending, .is-running, .is-failed, .is-skipped) .ci-gate__tick {
+  visibility: hidden;
+}
+
+.ci-gate:is(.is-running, .is-failed) .ci-gate__progress,
+.ci-gate.is-failed .ci-gate__cross,
+.ci-gate.is-skipped .ci-gate__slash {
+  visibility: visible;
+}
+
+.ci-gate:is(.is-failed, .is-skipped) :is(.ci-gate__progress, .ci-gate__cross, .ci-gate__slash) {
+  opacity: var(--ci-failure, 1);
+}
+
+.dg-node.is-running .pl-body {
+  stroke: rgb(var(--bp-accent));
+}
+
+.dg-node.is-failed .pl-body {
+  stroke: rgb(var(--bp-accent));
+  stroke-dasharray: 6 4;
+}
+
+/* A gate's foot, filled: lint's files, the tests, the steps clicked. */
+.diagram__ink .ci-mark {
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.5;
+}
+
+.diagram__ink :is(.ci-mark--dot, .ci-mark--step) {
+  fill: rgb(var(--bp-accent));
+  stroke-width: 1;
+}
+
+.diagram__ink .ci-mark.is-off {
+  fill: none;
+  stroke: var(--pl-thin);
+  stroke-width: 1;
+}
+
+/* The performance budget: what was measured, short of the budget's tick. */
+.ci-measure {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 4;
+}
+
+/* Review's sign-off. */
+.ci-stamp {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ci-stamp rect {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.6;
+}
+
+.ci-stamp rect + rect {
+  stroke-width: 0.8;
+}
+
+.ci-stamp text {
+  fill: rgb(var(--bp-accent));
+  font: 600 11px/1 var(--bp-mono);
+  letter-spacing: 0.3em;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+/* The chart: review's bar broken, and the jobs a failed run skipped. */
+.ci-break__gap {
+  fill: var(--pl-paper);
+}
+
+.ci-break {
+  fill: none;
+  stroke: var(--pl-line);
+}
+
+.ci-ghost {
+  fill: none;
+  stroke: var(--pl-thin);
+  stroke-dasharray: 3 3;
+}
+
+/* Over the drawing: the chart's clock, and the end-to-end run's pointer and click. */
+.ci-clock {
+  stroke-width: 1;
+}
+
+.ci-pointer {
+  fill: hsl(var(--background));
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.ci-click {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.5;
+}

@@ -3,10 +3,11 @@
 // over their boxes as text (Diagram.astro); what every render paints with
 // is in film-paint.ts. Frontend renders as a browser renders a page: the
 // skills stream in as bare text and are laid out into the graph, which
-// paints and hydrates (page-render.ts). Architecture & Quality runs CI: a
-// cursor works along the pipeline, inking what it has passed and ticking
-// each gate. 3D & Visual rasterises: a scanline runs down the viewport,
-// shading every face it crosses. Supporting serves a request: a push
+// paints and hydrates (page-render.ts). Architecture & Quality checks a
+// change: pushed, failed fast, fixed and taken all the way to production,
+// inking only what has been checked (ci-render.ts). 3D & Visual
+// rasterises: a scanline runs down the viewport, shading every face it
+// crosses. Supporting serves a request: a push
 // deploys, the cloud comes up, and a packet runs out to the database and
 // back. A tag rides with each.
 import { split, type Axis } from '../split'
@@ -26,9 +27,13 @@ import {
   type Pt,
   type Timed,
 } from './film-paint'
+import { ci } from './ci-render'
 import { page } from './page-render'
 
 export type RunKind = 'page' | 'ci' | 'raster' | 'request'
+
+/** How long each way of rendering takes, against the others: a change's story takes longer to tell. */
+export const RUN_LENGTH: Record<RunKind, number> = { page: 1, ci: 2.2, raster: 1, request: 1 }
 
 export interface FilmRun {
   /** Reads the diagram's size; call after layout changes. */
@@ -86,19 +91,6 @@ function sweep(axis: Axis, describe: (at: number) => string) {
       },
     }
   }
-}
-
-/** A CI run: the cursor works along the pipeline, the tag naming the stage it is on. */
-const ci = (context: Context): Painter => {
-  const gates = [...context.art.querySelectorAll<SVGElement>('[data-gate]')].map((gate) => ({
-    stage: gate.dataset.gate ?? '',
-    x: Number(gate.dataset.x ?? 0),
-  }))
-  return sweep('x', (at) => {
-    const passed = gates.filter(({ x }) => x < at).length
-    const stage = gates[passed]?.stage ?? 'deploy'
-    return `ci #418 · ${stage} · ${passed}/${gates.length} passed`
-  })(context)
 }
 
 /** A rasteriser: a scanline down the viewport, counting the faces it has shaded. */

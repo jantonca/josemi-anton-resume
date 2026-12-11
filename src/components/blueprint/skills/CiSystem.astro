@@ -1,0 +1,195 @@
+---
+// Architecture & Quality's top row (CiPipeline.astro): the system a change
+// is checked against. The architecture's layers, each importing only those
+// to its right, and the component library's parts; then the change, as its
+// revision 2, ringed in its revision cloud and numbered in the gutter, with
+// the wrong import it replaced, which only a render shows; and the line
+// every change runs on, into the gates. The system inks in turn across its
+// stage of the render.
+import { atOf } from './diagram'
+import { CLOUD, DELTA, LAYERS, PARTS, RIGHT, RIGHT_HEAD, ROW, STRIKE, WRONG, WRONG_HEAD, cloudPath } from './ci-drawing'
+import { STAGES } from './ci-run'
+import { headOf, poly } from '../plates/plate-marks'
+
+const [s0, s1] = STAGES.system
+/** The k-th of `of` marks, inking in turn across the system's stage, left to right. */
+const systemAt = (k: number, of: number) => atOf([s0 + ((s1 - s0) * k) / of, s0 + ((s1 - s0) * (k + 2)) / of])
+---
+
+<!-- The system under change. -->
+<text
+  class='pl-label pl-label--small pl-label--soft pl-label--end'
+  x='446'
+  y='44'
+  data-at={systemAt(0, 6)}>imports point right</text
+>
+{
+  LAYERS.map(({ name, x, w }, k) => (
+    <g data-at={systemAt(k, 6)}>
+      <rect
+        class='pl-thin'
+        x={x}
+        y={ROW.y}
+        width={w}
+        height={ROW.h}
+      />
+      <text
+        class='pl-label pl-label--small pl-label--middle'
+        x={x + w / 2}
+        y={ROW.y + 24}
+      >
+        {name}
+      </text>
+      {k < LAYERS.length - 1 && (
+        <>
+          <path
+            class='pl-thin'
+            d={poly([
+              [x + w, ROW.y + 20],
+              [x + 100, ROW.y + 20],
+            ])}
+          />
+          <path
+            class='pl-solid'
+            d={headOf(
+              [
+                [x + w, ROW.y + 20],
+                [x + 100, ROW.y + 20],
+              ],
+              6
+            )}
+          />
+        </>
+      )}
+    </g>
+  ))
+}
+{
+  PARTS.map((x, k) => {
+    const y = ROW.y
+    return (
+      <g data-at={systemAt(k / 2 + 3, 7)}>
+        <rect
+          class='pl-thin'
+          x={x}
+          y={y}
+          width='60'
+          height={ROW.h}
+        />
+        {k === 0 && (
+          <rect
+            class='pl-thin'
+            x={x + 10}
+            y={y + 13}
+            width='40'
+            height='14'
+            rx='7'
+          />
+        )}
+        {k === 1 && (
+          <path
+            class='pl-thin'
+            d={`M${x + 8} ${y + 12}H${x + 52}V${y + 28}H${x + 8}ZM${x + 14} ${y + 15}V${y + 25}`}
+          />
+        )}
+        {k === 2 && (
+          <path
+            class='pl-thin'
+            d={`M${x + 10} ${y + 8}H${x + 50}V${y + 32}H${x + 10}ZM${x + 16} ${y + 16}H${x + 44}M${x + 16} ${y + 22}H${x + 36}`}
+          />
+        )}
+        {k === 3 && (
+          <>
+            <rect
+              class='pl-thin'
+              x={x + 14}
+              y={y + 13}
+              width='32'
+              height='14'
+              rx='7'
+            />
+            <circle
+              class='pl-thin'
+              cx={x + 39}
+              cy={y + 20}
+              r='5'
+            />
+          </>
+        )}
+        {k === 4 && (
+          <circle
+            class='pl-thin'
+            cx={x + 30}
+            cy={y + 20}
+            r='12'
+          />
+        )}
+        {k === 5 && (
+          <path
+            class='pl-thin'
+            d={`M${x + 8} ${y + 28}V${y + 14}H${x + 24}V${y + 20}M${x + 24} ${y + 14}H${x + 38}V${y + 20}M${x + 8} ${y + 28}H${x + 52}`}
+          />
+        )}
+      </g>
+    )
+  })
+}
+
+<!-- The change, as revision 2: the import that now points the right way,
+     ringed in its revision cloud and numbered in the gutter. The wrong
+     import it replaced, and its strike, show only while it renders. -->
+<path
+  class='ci-change dg-ink-only'
+  d={cloudPath(CLOUD)}
+  data-cloud></path>
+<g
+  class='dg-ink-only'
+  data-delta
+>
+  <path
+    class='ci-change'
+    d={`M${DELTA[0]} ${DELTA[1] - 11}L${DELTA[0] + 11} ${DELTA[1] + 8}L${DELTA[0] - 11} ${DELTA[1] + 8}Z`}
+  ></path>
+  <text
+    class='pl-label pl-label--small pl-label--accent pl-label--middle'
+    x={DELTA[0]}
+    y={DELTA[1] + 5}
+    data-delta-no>2</text
+  >
+</g>
+<g class='ci-wrong dg-run-only'>
+  <path
+    class='ci-wrong__line'
+    d={WRONG}
+    data-wrong></path>
+  <path
+    class='ci-wrong__head'
+    d={headOf(WRONG_HEAD, 8)}
+    data-wrong-head></path>
+  <path
+    class='ci-wrong__strike'
+    d={`M${STRIKE[0] - 7} ${STRIKE[1] - 7}l14 14M${STRIKE[0] + 7} ${STRIKE[1] - 7}l-14 14`}
+    data-strike></path>
+</g>
+<g class='dg-ink-only'>
+  <path
+    class='pl-line'
+    d={RIGHT}
+    data-right></path>
+  <path
+    class='pl-solid'
+    d={headOf(RIGHT_HEAD, 8)}
+    data-right-head></path>
+</g>
+
+<!-- Every change is checked against that system. -->
+<g data-at={systemAt(4, 6)}>
+  <path
+    class='pl-centre'
+    d='M50 172H950'></path>
+  <text
+    class='pl-label pl-label--small pl-label--soft'
+    x='50'
+    y='190'>on every change</text
+  >
+</g>

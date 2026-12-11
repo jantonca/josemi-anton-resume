@@ -11,7 +11,7 @@ import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
 import { PINNED_QUERY } from '../motion-queries'
 import { playOnPass, whenMotion } from '../sheet-motion'
 import { cornersAt, facing, filmTransform, frame, mixCameras, toCamera, type Camera, type Size } from './film-camera'
-import { createFilmRun, type FilmRun, type RunKind } from './film-runs'
+import { RUN_LENGTH, createFilmRun, type FilmRun, type RunKind } from './film-runs'
 import { createFilmSequence } from './film-sequence'
 import { meshMotion, type MeshMotion } from './mesh-motion'
 
@@ -27,12 +27,14 @@ const CLOSING = { yaw: -46, pitch: -9 }
 const PASSED = 0.3
 /** How much a film one gap further off fades, while the camera is in the stack. */
 const FOG = 0.6
-/** Seconds a stacked film takes to render. */
+/** Seconds a stacked film takes to render, for a run of the usual length. */
 const STACKED_RENDER = 2.2
 
 interface Layer {
   film: HTMLElement
   run: FilmRun
+  /** How long its render takes, against the usual. */
+  length: number
   motion: MeshMotion | null
 }
 
@@ -48,9 +50,11 @@ whenMotion(() => {
   const index = [...stack.querySelectorAll<HTMLElement>('[data-stack-index]')]
   const layers: Layer[] = [...stack.querySelectorAll<HTMLElement>('[data-film]')].map((film) => {
     const mesh = film.querySelector<SVGGElement>('[data-mesh]')
+    const kind = (film.dataset.run ?? 'page') as RunKind
     return {
       film,
-      run: createFilmRun((film.dataset.run ?? 'page') as RunKind, film),
+      run: createFilmRun(kind, film),
+      length: RUN_LENGTH[kind],
       motion: mesh ? meshMotion(mesh) : null,
     }
   })
@@ -59,7 +63,10 @@ whenMotion(() => {
   const mm = gsap.matchMedia()
 
   mm.add(PINNED_QUERY, () => {
-    const sequence = createFilmSequence(layers.length, TIMING)
+    const sequence = createFilmSequence(layers.length, {
+      ...TIMING,
+      render: layers.map(({ length }) => TIMING.render * length),
+    })
     const last = layers.length - 1
     let size: Size = { width: 0, height: 0 }
     let perspective = 1000
@@ -177,7 +184,7 @@ whenMotion(() => {
   })
 
   mm.add(`not all and ${PINNED_QUERY}`, () => {
-    const stops = layers.map(({ film, run, motion }) => {
+    const stops = layers.map(({ film, run, length, motion }) => {
       run.measure()
       run.set(0)
       let rendered = false
@@ -191,7 +198,7 @@ whenMotion(() => {
       const progress = { share: 0 }
       const render = gsap.to(progress, {
         share: 1,
-        duration: STACKED_RENDER,
+        duration: STACKED_RENDER * length,
         ease: 'power1.inOut',
         paused: true,
         onStart: run.measure,

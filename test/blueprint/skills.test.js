@@ -18,7 +18,20 @@ import {
 } from '../../src/components/blueprint/skills/mesh.ts'
 import { placeNodes } from '../../src/components/blueprint/skills/diagram.ts'
 import { pageStages } from '../../src/components/blueprint/skills/page-stages.ts'
+import {
+  FAILS,
+  JOBS,
+  SCHEDULE,
+  STAGES,
+  TRANSIT,
+  captionOf,
+  ciScene,
+  scheduleOf,
+} from '../../src/components/blueprint/skills/ci-run.ts'
+import { GATES, LEGS, PLACES, legInked, tokensAt } from '../../src/components/blueprint/skills/ci-drawing.ts'
+import { skillsContent } from '../../src/content/skills.ts'
 
+const mid = ([a, b]) => (a + b) / 2
 const near = (actual, expected, label, within = 1e-6) =>
   assert.ok(Math.abs(actual - expected) < within, `${label}: ${actual} ≠ ${expected}`)
 
@@ -209,3 +222,157 @@ describe('page stages', () => {
   })
 })
 
+describe('Architecture & Quality run', () => {
+  const states = (share) => Object.fromEntries(Object.entries(ciScene(share).jobs).map(([id, { state }]) => [id, state]))
+
+  it('runs cheap checks first and a person last, each job once what it needs has passed', () => {
+    assert.equal(JOBS[0].id, 'lint')
+    assert.deepEqual(JOBS.slice(-2).map(({ id }) => id), ['review', 'deploy'])
+    JOBS.forEach(({ id, needs }) => {
+      needs.forEach((need) => assert.ok(SCHEDULE[id][0] >= SCHEDULE[need][1] + TRANSIT, `${id} after ${need}`))
+    })
+    const [vitest, jest] = [SCHEDULE.vitest, SCHEDULE.jest]
+    assert.ok(vitest[0] === jest[0] && jest[1] < vitest[1], 'the unit runners start together; jest finishes first')
+    assert.equal(SCHEDULE.e2e[0], vitest[1] + TRANSIT, 'end to end waits for the slower of them')
+    assert.throws(() => scheduleOf([{ id: 'e2e', needs: ['lint'], takes: 1 }]), /must come before it/)
+  })
+
+  it('opens with every gate pending and no change, and ends with every gate passed, the fix in and approved', () => {
+    const start = ciScene(0)
+    assert.equal(start.run, null)
+    assert.equal(start.revision, 0)
+    assert.ok(Object.values(start.jobs).every(({ state }) => state === 'pending'))
+    const end = ciScene(1)
+    assert.equal(end.run.no, 419)
+    assert.ok(Object.values(end.jobs).every(({ state, done }) => state === 'passed' && done === 1))
+    assert.equal(end.revision, 2)
+    assert.equal(end.kept, 0, 'the wrong import is gone')
+    assert.equal(end.right, 1, 'the right one is in')
+    assert.equal(end.stamp, 1)
+  })
+
+  it('fails run #418 at lint, partway, skipping the rest, with the wrong import struck and named', () => {
+    const share = mid(STAGES.failed)
+    const scene = ciScene(share)
+    assert.equal(scene.run.no, 418)
+    assert.equal(scene.run.t, FAILS)
+    assert.deepEqual(states(share), {
+      lint: 'failed',
+      vitest: 'skipped',
+      jest: 'skipped',
+      e2e: 'skipped',
+      perf: 'skipped',
+      review: 'skipped',
+      deploy: 'skipped',
+    })
+    assert.ok(scene.jobs.lint.done > 0 && scene.jobs.lint.done < 1)
+    assert.equal(scene.failure, 1)
+    assert.equal(scene.struck, 1)
+    assert.equal(scene.revision, 1)
+    assert.match(captionOf(share), /lint failed · blocked import: ui → features/)
+  })
+
+  it('has fixed it, as revision 2, with the failure cleared, before run #419 takes it in', () => {
+    const scene = ciScene(STAGES.second[0] - 1e-6)
+    assert.equal(scene.revision, 2)
+    assert.equal(scene.kept, 0)
+    assert.equal(scene.right, 1)
+    assert.equal(scene.failure, 0)
+    assert.ok(Object.values(scene.jobs).every(({ state }) => state === 'pending'))
+  })
+
+  it('shows the chart’s clock while a run is on, and lets a failed run’s go as its marks clear, not after', () => {
+    assert.equal(ciScene(mid(STAGES.first)).clock, 1)
+    assert.equal(ciScene(mid(STAGES.failed)).clock, 1)
+    for (let share = STAGES.fix[0]; share < STAGES.second[0]; share += 0.001) {
+      const { clock, failure } = ciScene(share)
+      assert.equal(clock, failure, `the clock goes with the failure at ${share}`)
+    }
+    assert.equal(ciScene(STAGES.second[0] - 1e-6).clock, 0)
+    assert.equal(ciScene(mid(STAGES.second)).clock, 1)
+  })
+
+  it('never takes back a gate run #419 has passed, nor a job’s progress, as the scroll goes on', () => {
+    let last = ciScene(STAGES.second[0]).jobs
+    for (let share = STAGES.second[0]; share <= 1; share += 0.002) {
+      const { jobs } = ciScene(share)
+      Object.entries(jobs).forEach(([id, { state, done }]) => {
+        assert.ok(done >= last[id].done, `${id} at ${share}`)
+        if (last[id].state === 'passed') assert.equal(state, 'passed', `${id} at ${share}`)
+      })
+      last = jobs
+    }
+  })
+
+  it('runs a job from the moment it starts to the moment it ends, and has the change somewhere throughout', () => {
+    const [from, to] = STAGES.second
+    for (let share = from; share < to; share += 0.0005) {
+      const { run, jobs } = ciScene(share)
+      JOBS.forEach(({ id }) => {
+        const [start, end] = SCHEDULE[id]
+        const expected = run.t >= end ? 'passed' : run.t >= start ? 'running' : 'pending'
+        assert.equal(jobs[id].state, expected, `${id} at ${run.t} s`)
+      })
+      const somewhere = tokensAt(run.t).length > 0 || Object.values(jobs).some(({ state }) => state === 'running')
+      assert.ok(somewhere, `the change is on its way or in a gate at ${run.t} s`)
+    }
+  })
+
+  it('has the change in production at the run’s end, exactly', () => {
+    const { run, jobs } = ciScene(STAGES.second[1])
+    assert.equal(run.t, 174)
+    assert.equal(jobs.deploy.state, 'passed')
+    assert.equal(captionOf(STAGES.second[1]), 'ci #419 · passed · deployed')
+  })
+
+  it('names the gate that let the change go on, between gates', () => {
+    const [from, to] = STAGES.second
+    const share = from + ((SCHEDULE.vitest[1] + TRANSIT / 2) / 174) * (to - from)
+    assert.equal(captionOf(share), 'ci #419 · vitest passed')
+  })
+
+  it('reads the same at any share whichever way it was reached', () => {
+    const shares = Array.from({ length: 101 }, (_, k) => k / 100)
+    const forward = shares.map((share) => JSON.stringify(ciScene(share)))
+    const backward = [...shares].reverse().map((share) => JSON.stringify(ciScene(share))).reverse()
+    assert.deepEqual(forward, backward)
+  })
+})
+
+describe('Architecture & Quality drawing', () => {
+  const quality = skillsContent.groups.find(({ id }) => id === 'quality')
+
+  it('places every skill in the group, and makes a gate of each the pipeline runs', () => {
+    assert.deepEqual(Object.keys(PLACES).sort(), [...quality.tags].sort())
+    Object.keys(GATES).forEach((name) => assert.ok(PLACES[name], name))
+    const gated = new Set(Object.values(GATES))
+    JOBS.filter(({ id }) => id !== 'deploy').forEach(({ id }) => assert.ok(gated.has(id), `${id} has a gate`))
+  })
+
+  it('takes the change into every job by a leg, from the push or a job it needs', () => {
+    JOBS.forEach(({ id, needs }) => {
+      const into = LEGS.filter(({ to }) => to === id).map(({ from }) => from)
+      assert.deepEqual(into.sort(), (needs.length ? needs : ['push']).sort(), id)
+    })
+  })
+
+  it('sends the change out of a gate as its job passes and in as the next starts; out of sight inside', () => {
+    const lint = LEGS.findIndex(({ to }) => to === 'lint')
+    assert.deepEqual(tokensAt(0), [{ leg: lint, along: 0 }])
+    assert.equal(tokensAt(mid(SCHEDULE.lint)).length, 0)
+    const fork = tokensAt(SCHEDULE.lint[1] + TRANSIT / 2)
+    assert.equal(fork.length, 2, 'one into each unit runner')
+    fork.forEach(({ along }) => near(along, 0.5, 'halfway'))
+  })
+
+  it('holds the change that clears its gate first at the join, until the other comes', () => {
+    const jest = LEGS.findIndex(({ from }) => from === 'jest')
+    const waiting = [SCHEDULE.jest[1] + TRANSIT, SCHEDULE.vitest[1]].map(
+      (t) => tokensAt(t).find(({ leg }) => leg === jest).along
+    )
+    assert.ok(waiting[0] > 0 && waiting[0] < 1)
+    near(waiting[1], waiting[0], 'still at the join')
+    near(legInked(jest, SCHEDULE.e2e[0]), 1, 'in by the time end to end starts')
+    near(legInked(jest, SCHEDULE.jest[1] - 1), 0, 'not before it leaves')
+  })
+})

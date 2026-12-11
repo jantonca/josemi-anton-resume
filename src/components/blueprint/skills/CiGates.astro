@@ -1,0 +1,163 @@
+---
+// Architecture & Quality's gates (CiPipeline.astro), beyond their boxes:
+// the track the change travels between them, drawn whole and, while a
+// render runs, leg by leg behind it (ci-gates.ts); each gate's status ring;
+// what each shows of its job along its foot; and review's sign-off stamp.
+// Drawn finished: every ring ticked, every foot filled, the stamp down.
+import { FEED, GATES, LEGS, PLACES, STAMP, STRIPS, TRACK, ringOf } from './ci-drawing'
+import { headOf, poly, type Pt } from '../plates/plate-marks'
+
+const gates = Object.entries(GATES).map(([name, job]) => {
+  const [cx, cy] = ringOf(PLACES[name])
+  return { job, cx, cy }
+})
+/** One arrowhead where each leg arrives; legs into a join share theirs. */
+const heads = [...new Map(LEGS.map(({ to, points }) => [to, points.slice(-2) as Pt[]])).entries()]
+/** A status ring's round, for its progress to fill. */
+const ROUND = (2 * Math.PI * 8).toFixed(2)
+const { perf } = STRIPS
+const [sx, sy] = STAMP.at
+---
+
+<!-- The track: drawn whole, and over it, while the render runs, as far as
+     the change has gone along each leg. -->
+<g data-track>
+  <path
+    class='pl-faint pl-dotted'
+    d={poly(FEED)}></path>
+  <path
+    class='pl-line'
+    d={TRACK.map((points) => poly(points)).join('')}></path>
+</g>
+{
+  LEGS.map(({ from }, k) => (
+    <path
+      class:list={['dg-run-only', from === 'push' ? 'pl-faint pl-dotted' : 'pl-line']}
+      data-leg={k}
+    />
+  ))
+}
+{
+  heads.map(([to, points]) => (
+    <path
+      class='pl-solid'
+      d={headOf(points, 8)}
+      data-head={to}
+    />
+  ))
+}
+
+<!-- Each gate's status: an empty ring in pencil; ticked once passed. While
+     the render runs it fills as its job runs, and is crossed if it fails
+     or struck through if it is skipped. -->
+{
+  gates.map(({ job, cx, cy }) => (
+    <g
+      class='ci-gate'
+      data-gate={job}
+    >
+      <circle
+        class='pl-thin'
+        cx={cx}
+        cy={cy}
+        r='8'
+      />
+      <circle
+        class='ci-gate__progress dg-run-only'
+        cx={cx}
+        cy={cy}
+        r='8'
+        transform={`rotate(-90 ${cx} ${cy})`}
+        data-round={ROUND}
+      />
+      <path
+        class='pl-accent dg-ink-only ci-gate__tick'
+        d={`M${cx - 4} ${cy}l3 3 5.5-6`}
+      />
+      <path
+        class='ci-gate__cross dg-run-only'
+        d={`M${cx - 3.5} ${cy - 3.5}l7 7M${cx + 3.5} ${cy - 3.5}l-7 7`}
+      />
+      <path
+        class='ci-gate__slash dg-run-only'
+        d={`M${cx - 5.5} ${cy + 5.5}L${cx + 5.5} ${cy - 5.5}`}
+      />
+    </g>
+  ))
+}
+
+<!-- What each gate shows of its job along its foot. -->
+<g data-strip='lint'>
+  {
+    STRIPS.lint.map(([x, y]) => (
+      <path
+        class='pl-thin ci-mark'
+        d={`M${x} ${y - 4}V${y + 4}`}
+      />
+    ))
+  }
+</g>
+{
+  (['vitest', 'jest'] as const).map((job) => (
+    <g data-strip={job}>
+      {STRIPS[job].map(([x, y]) => (
+        <circle
+          class='pl-thin ci-mark ci-mark--dot'
+          cx={x}
+          cy={y}
+          r='2.2'
+        />
+      ))}
+    </g>
+  ))
+}
+<g data-strip='e2e'>
+  {
+    STRIPS.e2e.map(([x, y]) => (
+      <rect
+        class='pl-thin ci-mark ci-mark--step'
+        x={x - 3}
+        y={y - 3}
+        width='6'
+        height='6'
+      />
+    ))
+  }
+</g>
+<g data-strip='perf'>
+  <path
+    class='pl-thin'
+    d={`M${perf.from} ${perf.y}H${perf.to}`}></path>
+  <path
+    class='pl-accent'
+    d={`M${perf.from + (perf.to - perf.from) * perf.budget} ${perf.y - 6}v12`}></path>
+  <path
+    class='ci-measure dg-ink-only'
+    d={`M${perf.from} ${perf.y}H${perf.from + (perf.to - perf.from) * perf.measured}`}
+    data-measure></path>
+</g>
+
+<!-- Review's sign-off: the drawing's last signature. -->
+<g transform={`rotate(${STAMP.tilt} ${sx} ${sy})`}>
+  <g
+    class='ci-stamp dg-ink-only'
+    data-stamp
+  >
+    <rect
+      x={sx - STAMP.w / 2}
+      y={sy - STAMP.h / 2}
+      width={STAMP.w}
+      height={STAMP.h}
+      rx='2'></rect>
+    <rect
+      x={sx - STAMP.w / 2 + 3}
+      y={sy - STAMP.h / 2 + 3}
+      width={STAMP.w - 6}
+      height={STAMP.h - 6}
+      rx='1'></rect>
+    <text
+      x={sx}
+      y={sy + 4}>approved</text
+    >
+  </g>
+</g>
