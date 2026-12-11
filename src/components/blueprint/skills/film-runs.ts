@@ -1,14 +1,30 @@
 // How each Skills film renders from pencil to ink, in the way of its layer.
 // The film's diagram is inked over a pencil copy of itself, its skills laid
-// over their boxes as text (Diagram.astro). Frontend builds: the graph
-// compiles a tier at a time from the foot, pulses carrying the build up its
-// edges. Architecture & Quality runs CI: a cursor works along the pipeline,
+// over their boxes as text (Diagram.astro); what every render paints with
+// is in film-paint.ts. Frontend builds: the graph compiles a tier at a time
+// from the foot, pulses carrying the build up its edges. Architecture &
+// Quality runs CI: a cursor works along the pipeline,
 // inking what it has passed and ticking each gate. 3D & Visual rasterises:
 // a scanline runs down the viewport, shading every face it crosses.
 // Supporting serves a request: a push deploys, the cloud comes up, and a
 // packet runs out to the database and back. A tag rides with each.
-import { split, type Axis, type Split } from '../split'
-import { VIEW, type Box, type Window } from './diagram'
+import { split, type Axis } from '../split'
+import { VIEW, type Window } from './diagram'
+import {
+  NOTES,
+  clamp01,
+  f1,
+  inkInTurn,
+  setAll,
+  svg,
+  windowOf,
+  within,
+  type Context,
+  type Node,
+  type Painter,
+  type Pt,
+  type Timed,
+} from './film-paint'
 
 export type RunKind = 'build' | 'ci' | 'raster' | 'request'
 
@@ -21,71 +37,10 @@ export interface FilmRun {
   clear(): void
 }
 
-type Pt = [number, number]
-
-interface Node {
-  split: Split
-  box: Box
-  at: Window | null
-}
-
-interface Timed {
-  el: SVGGraphicsElement
-  at: Window
-  /** For a line drawn as it renders, its length; others fade in. */
-  length: number | null
-}
-
-interface Context {
-  /** Unique on the page, for the marks' gradients and filters. */
-  id: string
-  ink: SVGSVGElement
-  pencil: SVGSVGElement
-  art: SVGGElement
-  nodes: Node[]
-  timed: Timed[]
-  /** Marks over the diagram, in its units. */
-  scan: SVGSVGElement
-  /** Pixels per unit of the diagram, as it is laid out. */
-  scale(): number
-  /** Writes the tag and puts it beside `at`, in the diagram's units. */
-  label(text: string, at: Pt): void
-  /** A scanner line: a glow under a bright core. */
-  scanner(): { set(a: Pt, b: Pt): void }
-}
-
-interface Painter {
-  paint(share: number): void
-  rest(): void
-}
-
 /** How far a sweep starts before the diagram and ends past it, in its units. */
 const OVERRUN = 16
 /** How far the sweeps' light trails behind them, in the diagram's units. */
 const TRAIL = 70
-/** The share of the render the film's notes take to render, before the diagram gets going. */
-const NOTES = 0.14
-
-const SVG_NS = 'http://www.w3.org/2000/svg'
-const f1 = (value: number) => value.toFixed(1)
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
-const within = (share: number, [a, b]: Window) => clamp01((share - a) / (b - a || 1))
-const windowOf = (el: Element): Window | null => {
-  const value = el.getAttribute('data-at')
-  if (!value) return null
-  const [a, b] = value.split(' ').map(Number)
-  return [a, b]
-}
-
-function svg<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string> = {}): SVGElementTagNameMap[K] {
-  const el = document.createElementNS(SVG_NS, name)
-  Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value))
-  return el
-}
-
-function setAll(el: Element, attrs: Record<string, number | string>) {
-  Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, typeof value === 'number' ? f1(value) : value))
-}
 
 /** Shows the ink before `edge` (a share across or down) and the pencil after it. */
 function cut(ink: SVGSVGElement, pencil: SVGSVGElement, edge: number, axis: Axis) {
@@ -148,38 +103,6 @@ const ci = (context: Context): Painter => {
 const raster = (context: Context): Painter => {
   const faces = [...context.art.querySelectorAll<SVGElement>('[data-cy]')].map((face) => Number(face.dataset.cy))
   return sweep('y', (at) => `raster · ${faces.filter((y) => y < at).length}/${faces.length} tris`)(context)
-}
-
-/**
- * Inks each timed mark, and each node, within its own window of the render;
- * the rest of the drawing inks with the film's notes.
- */
-function inkInTurn({ ink, nodes, timed, scale }: Context) {
-  return {
-    paint(share: number) {
-      ink.style.opacity = clamp01(share / NOTES).toFixed(3)
-      timed.forEach(({ el, at, length }) => {
-        const done = within(share, at)
-        if (length === null) {
-          el.style.opacity = done.toFixed(3)
-          return
-        }
-        // The pens don't scale their strokes, so dashes are measured in pixels.
-        const drawn = length * scale()
-        el.style.strokeDasharray = `${f1(drawn)} ${f1(drawn)}`
-        el.style.strokeDashoffset = f1(drawn * (1 - done))
-      })
-      nodes.forEach(({ split: node, at }) => node.set(at ? within(share, at) : 1))
-    },
-    rest() {
-      ink.style.opacity = ''
-      timed.forEach(({ el }) => {
-        el.style.opacity = ''
-        el.style.strokeDasharray = ''
-        el.style.strokeDashoffset = ''
-      })
-    },
-  }
 }
 
 /** A build: tiers compile from the foot, pulses running up the edges that carry it. */
