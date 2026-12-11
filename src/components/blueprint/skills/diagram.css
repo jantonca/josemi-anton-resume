@@ -122,6 +122,11 @@
     content: none;
   }
 
+  /* Laid out where it is, a skill swells from its number as its box inks. */
+  .diagram__nodes .dg-label {
+    transform-origin: 0 50%;
+  }
+
   .diagram__nodes {
     position: static;
     display: grid;
@@ -251,11 +256,6 @@ html.dark .diagram__scan {
 
 .dg-label.is-raw .dg-label__name::before {
   content: '•\00a0\00a0';
-}
-
-/* Laid out of its line into its box. */
-.diagram__nodes .dg-label {
-  transform-origin: 50% 50%;
 }
 
 /* Hydrated, Frontend's graph answers the pointer: a skill keeps what it
