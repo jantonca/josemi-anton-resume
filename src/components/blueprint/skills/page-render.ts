@@ -4,14 +4,15 @@
 // (page-document.ts); the stylesheet lands and the font swaps; layout lifts
 // each skill off its line into its box, which inks round it as it lands;
 // paint inks the rest of the drawing, every mark flashing as it paints, as a
-// browser's paint flashing shows it; and the page hydrates, pulses running
-// up its edges, after which the graph answers the pointer (graph-trace.ts).
+// browser's paint flashing shows it; and the page hydrates, a pulse running
+// from the runtime through React into its island in Astro, which flashes as
+// it arrives; from then the graph answers the pointer (graph-trace.ts).
 // While a skill is laid out, guides run from its box's edges across the
 // sheet and the tag rides over it, reading where the box is. Where the
 // skills sit in a list under the drawing, they stay in it.
 import { VIEW, type Window } from './diagram'
 import { easeInOut } from './film-sequence'
-import { inkInTurn, setAll, svg, within, type Context, type Painter, type Timed } from './film-paint'
+import { inkInTurn, setAll, svg, within, type Context, type Painter } from './film-paint'
 import { graphTrace } from './graph-trace'
 import { DOCUMENT, pageDocument } from './page-document'
 import { pageStages } from './page-stages'
@@ -20,8 +21,6 @@ import { pageStages } from './page-stages'
 const LIFT = 0.2
 /** How long a mark's paint flash lasts, as a share of the render. */
 const FLASH = 0.05
-/** How long a pulse takes to run its edge while the page hydrates, as a share of the render. */
-const PULSE = 0.09
 
 /** A browser's paint flashing: a rect over each mark, lit as it paints and fading. */
 function paintFlashing(scan: SVGSVGElement) {
@@ -47,20 +46,22 @@ function paintFlashing(scan: SVGSVGElement) {
   }
 }
 
-/** Pulses running up the edges one after another within `window`, as the page hydrates. */
-function hydration(scan: SVGSVGElement, edges: Timed[], [from, to]: Window) {
-  const pulses = edges.map(() => svg('circle', { class: 'dg-scan__pulse', r: '5' }))
-  scan.append(...pulses)
-  const step = edges.length > 1 ? (to - from - PULSE) / (edges.length - 1) : 0
-  const show = (share: number) =>
-    edges.forEach(({ el, length }, k) => {
-      const done = within(share, [from + k * step, from + k * step + PULSE])
-      const live = done > 0 && done < 1 && length !== null
-      pulses[k].style.visibility = live ? '' : 'hidden'
-      if (!live) return
-      const { x, y } = (el as SVGGeometryElement).getPointAtLength(length * done)
-      setAll(pulses[k], { cx: x, cy: y })
-    })
+/** One pulse running the route, edge after edge, within `span`, as the page hydrates. */
+function hydration(scan: SVGSVGElement, route: SVGGeometryElement[], span: Window) {
+  const pulse = svg('circle', { class: 'dg-scan__pulse', r: '5' })
+  scan.append(pulse)
+  const lengths = route.map((edge) => edge.getTotalLength())
+  const total = lengths.reduce((sum, length) => sum + length, 0)
+  const show = (share: number) => {
+    const done = within(share, span)
+    pulse.style.visibility = done > 0 && done < 1 ? '' : 'hidden'
+    if (done <= 0 || done >= 1) return
+    let along = easeInOut(done) * total
+    let k = 0
+    while (k < route.length - 1 && along > lengths[k]) along -= lengths[k++]
+    const { x, y } = route[k].getPointAtLength(along)
+    setAll(pulse, { cx: x, cy: y })
+  }
   return { set: show, clear: () => show(0) }
 }
 
@@ -74,6 +75,12 @@ export function page(context: Context): Painter {
   if (!list || !diagram || boxes.length !== nodes.length) throw new Error('Every skill on the page needs its box')
   const doc = pageDocument(labels, list)
   const trace = graphTrace(diagram, labels, art)
+  // The way the page hydrates, and the skill it hydrates into.
+  const route = [...art.querySelectorAll<SVGGeometryElement>('[data-hydrates]')].sort(
+    (a, b) => Number(a.dataset.hydrates) - Number(b.dataset.hydrates)
+  )
+  const island = boxes[labels.findIndex(({ dataset }) => dataset.no === route.at(-1)?.dataset.joins?.split(' ').at(-1))]
+  if (!island) throw new Error('The page needs a way to hydrate, into a skill on it')
 
   // The rest of the drawing inks as the other films' marks do, in its own windows.
   const marks = inkInTurn({ ...context, nodes: [] })
@@ -92,7 +99,8 @@ export function page(context: Context): Painter {
   boxes.forEach((el, k) => flashing.add(stages.layout[k][1], el))
   timed.filter(({ el }) => !el.hasAttribute('transform')).forEach(({ el, at }) => flashing.add(at[1], el))
   const swap = flashing.add(stages.style)
-  const pulses = hydration(scan, timed.filter(({ length }) => length !== null), stages.hydrate)
+  flashing.add(stages.hydrate[1], island)
+  const pulse = hydration(scan, route, stages.hydrate)
 
   const tag = (share: number) => {
     if (share < stages.style) {
@@ -117,7 +125,7 @@ export function page(context: Context): Painter {
       const inked = timed.filter(({ at }) => share >= at[1]).length
       return label(`paint · ${inked}/${timed.length}`, [VIEW.width - 10, 10])
     }
-    return label('hydrate · interactive', [VIEW.width - 10, 10])
+    return label(share < stages.hydrate[1] ? 'hydrate · react island' : 'interactive', [VIEW.width - 10, 10])
   }
 
   return {
@@ -151,7 +159,7 @@ export function page(context: Context): Painter {
         boxes[k].style.opacity = within(share, [end - (end - start) * 0.4, end]).toFixed(3)
       })
       flashing.set(share)
-      pulses.set(share)
+      pulse.set(share)
       tag(share)
     },
 
@@ -162,7 +170,7 @@ export function page(context: Context): Painter {
       boxes.forEach((box) => (box.style.opacity = ''))
       guides.forEach((guide) => (guide.style.opacity = '0'))
       flashing.set(0)
-      pulses.clear()
+      pulse.clear()
       trace.live(done)
     },
   }

@@ -178,7 +178,8 @@ describe('page stages', () => {
     assert.ok(parse.at(-1)[1] < style, 'the stylesheet lands once the document is in')
     assert.ok(style < layout[0][0], 'nothing is laid out before it is styled')
     assert.ok(layout.at(-1)[1] <= paint[1], 'every line is laid out before paint ends')
-    assert.ok(paint[0] < hydrate[0] && hydrate[1] === 1, 'the page hydrates last, by the end of the render')
+    assert.ok(paint[0] < hydrate[0], 'the page hydrates last')
+    assert.ok(hydrate[1] < 1, 'it has hydrated before the render ends, so its arrival is seen')
   })
 
   it('keeps every window inside the render', () => {
