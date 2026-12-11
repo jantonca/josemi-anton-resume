@@ -25,6 +25,16 @@ interface Lines {
 
 const STILL: Lines = { raw: [0, 0], styled: [0, 0], over: [0, 0] }
 
+/** Where `el` lies in `label` as laid out, transforms aside, through however many boxes between. */
+function offsetIn(el: HTMLElement | null, label: HTMLElement): Pt {
+  let [x, y] = [0, 0]
+  for (let at: Element | null = el; at instanceof HTMLElement && at !== label; at = at.offsetParent) {
+    x += at.offsetLeft
+    y += at.offsetTop
+  }
+  return [x, y]
+}
+
 export interface PageDocument {
   /** The skills sit in a list under the drawing, and stay there. */
   listed(): boolean
@@ -62,7 +72,10 @@ export function pageDocument(labels: HTMLElement[], list: HTMLElement): PageDocu
       const raw = labels.map((el) => el.classList.contains('is-raw'))
       const names = labels.map((el) => el.querySelector<HTMLElement>('.split-ink .dg-label__name'))
       const read = () =>
-        labels.map((el, k): Pt => [el.offsetLeft + (names[k]?.offsetLeft ?? 0), el.offsetTop + (names[k]?.offsetTop ?? 0)])
+        labels.map((el, k): Pt => {
+          const [x, y] = offsetIn(names[k], el)
+          return [el.offsetLeft + x, el.offsetTop + y]
+        })
       unstyle(true)
       const plain = read()
       unstyle(false)
