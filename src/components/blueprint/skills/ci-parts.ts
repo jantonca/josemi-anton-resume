@@ -3,7 +3,7 @@
 // every frame, and taking off all it set when the render rests, so the
 // finished drawing shows. And the small helpers the parts share.
 import type { CiScene } from './ci-run'
-import { clamp01, f1, type Node } from './film-paint'
+import { clamp01, f1 } from './film-paint'
 
 export interface Part {
   paint(scene: CiScene): void
@@ -18,9 +18,6 @@ export function one<T extends Element>(root: ParentNode, selector: string): T {
 }
 
 export const all = <T extends Element>(root: ParentNode, selector: string) => [...root.querySelectorAll<T>(selector)]
-
-/** The skill a node is, as its label reads. */
-export const nameOf = ({ split }: Node) => split.block.querySelector('.dg-label__name')?.textContent?.trim() ?? ''
 
 /** Sets a class on `el` for the state it is in (none for ''), touching it only when the state changes. */
 export function stateful(el: Element) {

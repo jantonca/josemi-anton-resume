@@ -12,8 +12,7 @@
 import { VIEW } from './diagram'
 import { FAILS, RUNS, captionOf, ciScene, type CiScene } from './ci-run'
 import { CLOUD, GATES, PLACES, RIG, SYSTEM, pointOnLeg, tokensAt } from './ci-drawing'
-import { inkInTurn, within, type Context, type Painter, type Pt } from './film-paint'
-import { nameOf } from './ci-parts'
+import { inkInTurn, nameOf, within, type Context, type Painter, type Pt } from './film-paint'
 import { gatesPart, trackPart } from './ci-gates'
 import { changePart, chartPart, motionPart } from './ci-marks'
 

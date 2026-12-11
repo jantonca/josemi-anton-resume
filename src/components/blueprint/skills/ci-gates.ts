@@ -6,8 +6,8 @@
 import { FAILS_AT, RUNS, shownOf, type JobId } from './ci-run'
 import { GATES, LEGS, STRIPS, legInked } from './ci-drawing'
 import { easeInOut } from './film-sequence'
-import { clamp01, f1, type Context } from './film-paint'
-import { all, nameOf, one, stateful, type Part } from './ci-parts'
+import { clamp01, f1, nameOf, type Context } from './film-paint'
+import { all, one, stateful, type Part } from './ci-parts'
 import { measurePoly } from '../plates/plate-marks'
 
 /** How far into a running job its box is fully inked, as a share of the job. */

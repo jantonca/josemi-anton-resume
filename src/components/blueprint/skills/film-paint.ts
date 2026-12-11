@@ -46,6 +46,9 @@ export interface Painter {
   measure?(): void
 }
 
+/** The skill a node is, as its label reads. */
+export const nameOf = ({ split }: Node) => split.block.querySelector('.dg-label__name')?.textContent?.trim() ?? ''
+
 /** The share of the render the film's notes take to render, before the diagram gets going. */
 export const NOTES = 0.14
 
