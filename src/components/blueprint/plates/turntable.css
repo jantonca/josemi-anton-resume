@@ -1,0 +1,28 @@
+/* The configurators plate (TurntablePlate.astro): the plan cars' paint, the
+   still in flight to the viewer, and the cursor working it. The stills and
+   the live view are drawn with the configurator's thumbnail pens
+   (configurator.css). */
+
+/* A plan car's paint, laid over its body: its --tone sets how much ink. */
+.spin-coat {
+  fill: var(--pl-solid);
+  fill-opacity: calc(var(--tone, 0) * 0.5 * var(--pl-inked));
+  stroke: none;
+}
+
+/* The gate's still on its way to the viewer, on paper over what it crosses. */
+.spin-ghost {
+  fill: var(--pl-paper);
+}
+
+.spin-cursor {
+  fill: var(--pl-paper);
+  stroke: var(--pl-accent);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+/* Rewritten as the camera orbits, so never eased. */
+.plate [data-viewer-live] path {
+  transition: none;
+}

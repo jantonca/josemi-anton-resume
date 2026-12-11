@@ -1,153 +1,258 @@
 ---
-// The vehicle configurators: a 360° turntable drawn in plan, a crossover
-// (the NX) on its platter, a ute (the HiLux) waiting in its place, and a
-// fixed camera taking a frame every 10°. Beside it, the options the
-// configurators offer. In motion, the platter turns the car past the camera,
-// frame by frame, the paint changes, and each full turn brings on the other
-// model (turntable-motion.ts).
+// The vehicle configurators, as two ways of spinning a car. A turntable in
+// plan, the NX on its platter, and round it a ring of eighteen stills of the
+// car, one from every 20°, fanned out like views folded round a plan
+// (spin-scene.ts). A camera stands at the gate, and the viewer beside the
+// disc shows the still in front of it. In motion a cursor works the viewer:
+// for Lexus Crafted NX the platter clicks round a still at a time and a new
+// paint echoes round the ring; then the stills clear for Toyota For You's
+// HiLux, drawn live, and the camera orbits it (spin-session.ts,
+// turntable-motion.ts).
 import Plate from './Plate.astro'
-import { r1, viewCone, type Pt } from './plate-marks'
+import './configurator.css'
+import './turntable.css'
+import { UTE } from './car-bodies'
+import { buildCar } from './car-model'
+import { BARE, drawThumbnail } from './car-render'
+import { headOf, type Pt } from './plate-marks'
+import { PRODUCTS, sessionAt } from './spin-session'
+import {
+  DIAL,
+  DISC,
+  STILL,
+  STILLS,
+  VIEWER,
+  VIEWER_PLACE,
+  cameraAt,
+  dialPoint,
+  onDisc,
+  stillCamera,
+  stillId,
+  stillPlace,
+  swatchAt,
+  SWATCH,
+  PAINTS,
+} from './spin-scene'
 
-const C: Pt = [250, 244]
-const BASE = 196
-const PLATTER = 182
-const FRAMES = 36
+const [cx, cy] = DISC.centre
+const cars = { nx: buildCar(), hilux: buildCar(UTE) }
+const still = stillCamera([cars.nx, cars.hilux])
+const pose = sessionAt(0)
 
-const ticks = Array.from({ length: FRAMES }, (_, k) => {
-  const a = (k * 2 * Math.PI) / FRAMES
-  const inner = k % 9 ? PLATTER - 9 : PLATTER - 18
-  const [cos, sin] = [Math.cos(a), Math.sin(a)]
-  return `M${r1(C[0] + inner * cos)} ${r1(C[1] + inner * sin)}L${r1(C[0] + PLATTER * cos)} ${r1(C[1] + PLATTER * sin)}`
-}).join('')
+/** The NX from every bearing round the ring, each painted as the session opens. */
+const stills = Array.from({ length: STILLS }, (_, k) => ({
+  ...stillPlace(k),
+  marks: drawThumbnail(cars.nx, still(stillPlace(k).turn), BARE),
+  tone: pose.stills[k].tone,
+}))
+const live = drawThumbnail(cars.hilux, still(pose.azimuth), BARE)
 
-const camera: Pt = [28, C[1]]
-const cone = viewCone([40, C[1]], C, 11, 0.42)
+/** The platter's ticks, one at each still's bearing. */
+const ticks = stills
+  .map(({ turn }) => {
+    const [a, b] = [onDisc(90 + turn, DISC.platter), onDisc(90 + turn, DISC.platter - (turn % 90 ? 6 : 12))]
+    return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`
+  })
+  .join('')
 
-/** A wheel under the body, seen from above: a hidden outline. */
+// The cars in plan, nose to the right, about the platter's centre; drawn
+// turned round and to the 3D cars' lengths, nose west as theirs are.
 const wheel = (x: number, y: number, length: number, width: number) =>
   `M${x - length / 2} ${y - width / 2}h${length}v${width}h${-length}Z`
-
-// The two models, each drawn about the platter's centre, nose to the right.
-const NX = {
-  body: 'M140 0C140 -30 136 -48 124 -54L60 -58C20 -60 -60 -60 -110 -57C-128 -55 -138 -46 -139 -30L-139 30C-138 46 -128 55 -110 57C-60 60 20 60 60 58L124 54C136 48 140 30 140 0Z',
-  glass: 'M52 -46C56 -20 56 20 52 46L14 42C16 14 16 -14 14 -42ZM-92 -40L-116 -36C-120 -14 -120 14 -116 36L-92 40Z',
-  roof: 'M14 -42L-92 -40M14 42L-92 40M6 -35L-86 -34M6 35L-86 34',
-  lines: 'M56 -30L122 -24M56 30L122 24M128 -48L112 -52L108 -40L126 -36ZM128 48L112 52L108 40L126 36ZM-134 -44L-124 -54L-118 -48L-128 -38ZM-134 44L-124 54L-118 48L-128 38Z',
-  mirrors: 'M54 -58L46 -70L36 -69L40 -58ZM54 58L46 70L36 69L40 58Z',
-  wheels: [82, -79].flatMap((x) => [wheel(x, -48, 44, 13), wheel(x, 48, 44, 13)]).join(''),
+const PLANS = {
+  nx: {
+    scale: 0.79,
+    body: 'M140 0C140 -30 136 -48 124 -54L60 -58C20 -60 -60 -60 -110 -57C-128 -55 -138 -46 -139 -30L-139 30C-138 46 -128 55 -110 57C-60 60 20 60 60 58L124 54C136 48 140 30 140 0Z',
+    glass: 'M52 -46C56 -20 56 20 52 46L14 42C16 14 16 -14 14 -42ZM-92 -40L-116 -36C-120 -14 -120 14 -116 36L-92 40Z',
+    lines:
+      'M14 -42L-92 -40M14 42L-92 40M6 -35L-86 -34M6 35L-86 34M56 -30L122 -24M56 30L122 24M128 -48L112 -52L108 -40L126 -36ZM128 48L112 52L108 40L126 36ZM-134 -44L-124 -54L-118 -48L-128 -38ZM-134 44L-124 54L-118 48L-128 38Z',
+    faint: '',
+    mirrors: 'M54 -58L46 -70L36 -69L40 -58ZM54 58L46 70L36 69L40 58Z',
+    wheels: [82, -79].flatMap((x) => [wheel(x, -48, 44, 13), wheel(x, 48, 44, 13)]).join(''),
+  },
+  hilux: {
+    scale: 0.84,
+    body: 'M150 0C150 -34 147 -50 136 -54L40 -56L-150 -56L-150 56L40 56L136 54C147 50 150 34 150 0Z',
+    glass: 'M44 -46C48 -20 48 20 44 46L14 43C16 14 16 -14 14 -43Z',
+    lines:
+      'M14 -43H-34V43H14M-38 -30V30M-44 -50H-144V50H-44ZM48 -34L136 -30M48 34L136 30M140 -46L124 -51L121 -40L138 -37ZM140 46L124 51L121 40L138 37Z',
+    faint: 'M-64 -50V50M-84 -50V50M-104 -50V50M-124 -50V50',
+    mirrors: 'M46 -56L40 -72L28 -71L32 -56ZM46 56L40 72L28 71L32 56Z',
+    wheels: [98, -76].flatMap((x) => [wheel(x, -44, 46, 15), wheel(x, 44, 46, 15)]).join(''),
+  },
 }
-const HILUX = {
-  body: 'M150 0C150 -34 147 -50 136 -54L40 -56L-150 -56L-150 56L40 56L136 54C147 50 150 34 150 0Z',
-  glass: 'M44 -46C48 -20 48 20 44 46L14 43C16 14 16 -14 14 -43Z',
-  roof: 'M14 -43H-34V43H14M-38 -30V30',
-  lines:
-    'M-44 -50H-144V50H-44ZM48 -34L136 -30M48 34L136 30M140 -46L124 -51L121 -40L138 -37ZM140 46L124 51L121 40L138 37Z',
-  ribs: 'M-64 -50V50M-84 -50V50M-104 -50V50M-124 -50V50',
-  mirrors: 'M46 -56L40 -72L28 -71L32 -56ZM46 56L40 72L28 71L32 56Z',
-  wheels: [98, -76].flatMap((x) => [wheel(x, -44, 46, 15), wheel(x, 44, 46, 15)]).join(''),
-}
+const plans = (['nx', 'hilux'] as const).map((id) => ({
+  id,
+  ...PLANS[id],
+  place: `translate(${cx} ${cy}) scale(${-PLANS[id].scale} ${PLANS[id].scale})`,
+  ...pose.plans[id],
+}))
 
-const paints = [0.92, 0.62, 0.36, 0.14]
-const centred = `translate(${C[0]} ${C[1]})`
+// The camera at the gate, facing the platter's centre, and the gate's frame.
+const camera = cameraAt(pose.orbit)
+const gate = onDisc(90, DISC.ring)
+const frame = { width: STILL.width + 6, height: STILL.height + 6 }
+// The leader carrying the gate's still to the viewer: along under the disc and up beside it.
+const LEADER: Pt[] = [
+  [cx + 18, camera.at[1] + 4],
+  [VIEWER.left - 12, camera.at[1] + 4],
+  [VIEWER.left - 12, VIEWER.top + 66],
+  [VIEWER.left - 2, VIEWER.top + 66],
+]
+const leader = LEADER.map(([x, y], k) => `${k ? 'L' : 'M'}${x} ${y}`).join('')
+const leaderHead = headOf(LEADER.slice(-2), 6)
+const dial = dialPoint(pose.azimuth)
+const counter = `still ${String(pose.gate + 1).padStart(2, '0')} / ${STILLS}`
 ---
 
 <Plate
   id='configurators'
-  label='A 360° turntable drawn in plan, a crossover on its platter and a ute in its place, a fixed camera beside it, and the model, paint and spin options the configurators offer.'
+  label='Two vehicle configurators drawn in plan: a car on a turntable, ringed by eighteen stills of it, one from every 20°, a camera at the gate and a viewer beside the disc showing the still in front of the camera. The Lexus NX spins through its pre-rendered stills; the Toyota HiLux is drawn live as the camera orbits it.'
 >
-  <!-- The base, which stays put, and its index mark at the camera. -->
+  <!-- The disc's base, which stays put, and the orbit a live camera can take round it. -->
   <circle
     class='pl-line'
-    cx={C[0]}
-    cy={C[1]}
-    r={BASE}></circle>
-  <path
-    class='pl-solid pl-solid--accent'
-    d={`M${C[0] - BASE + 9} ${C[1]}l-11 -6v12Z`}></path>
+    cx={cx}
+    cy={cy}
+    r={DISC.rim}></circle>
   <path
     class='pl-centre'
-    d={`M${C[0] - BASE - 10} ${C[1]}H${C[0] + BASE + 10}M${C[0]} ${C[1] - BASE - 10}V${C[1] + BASE + 10}`}></path>
+    d={`M${cx - DISC.rim - 8} ${cy}H${cx + DISC.rim + 8}M${cx} ${cy - DISC.rim - 8}V${cy + DISC.rim - 30}`}></path>
+  <circle
+    class='pl-accent pl-dotted'
+    cx={cx}
+    cy={cy}
+    r={DISC.orbit}
+    opacity='0'
+    data-orbit></circle>
 
-  <!-- The platter: it turns, and the car with it. -->
+  <!-- The platter: the car on it, and the ring of stills round it, turn together. -->
   <g
-    data-platter={C.join(' ')}
-    data-origin={C.join(' ')}
+    transform={`rotate(${pose.turn} ${cx} ${cy})`}
+    data-platter={`${cx} ${cy}`}
+    data-origin={`${cx} ${cy}`}
   >
     <circle
       class='pl-thin'
-      cx={C[0]}
-      cy={C[1]}
-      r={PLATTER}></circle>
+      cx={cx}
+      cy={cy}
+      r={DISC.platter}></circle>
     <path
       class='pl-thin'
       d={ticks}></path>
-    <g
-      transform={centred}
-      data-model='nx'
-    >
-      <path
-        class='pl-hidden'
-        d={NX.wheels}></path>
-      <path
-        class='pl-body'
-        d={NX.body}></path>
-      <path
-        class='pl-coat'
-        d={NX.body}
-        data-coat></path>
-      <path
-        class='pl-line pl-fill'
-        d={NX.glass}></path>
-      <path
-        class='pl-thin'
-        d={NX.roof + NX.lines}></path>
-      <path
-        class='pl-body'
-        d={NX.mirrors}></path>
-    </g>
-    <g
-      transform={centred}
-      data-model='hilux'
-      opacity='0'
-    >
-      <path
-        class='pl-hidden'
-        d={HILUX.wheels}></path>
-      <path
-        class='pl-body'
-        d={HILUX.body}></path>
-      <path
-        class='pl-coat'
-        d={HILUX.body}
-        data-coat></path>
-      <path
-        class='pl-line pl-fill'
-        d={HILUX.glass}></path>
-      <path
-        class='pl-thin'
-        d={HILUX.roof + HILUX.lines}></path>
-      <path
-        class='pl-faint'
-        d={HILUX.ribs}></path>
-      <path
-        class='pl-body'
-        d={HILUX.mirrors}></path>
-    </g>
+    {
+      plans.map(({ id, place, shown, tone, body, glass, lines, faint, mirrors, wheels }) => (
+        <g
+          transform={place}
+          opacity={shown}
+          style={`--tone: ${tone}`}
+          data-plan={id}
+        >
+          <path
+            class='pl-hidden'
+            d={wheels}
+          />
+          <path
+            class='pl-body'
+            d={body}
+          />
+          <path
+            class='spin-coat'
+            d={body}
+          />
+          <path
+            class='pl-line pl-fill'
+            d={glass}
+          />
+          <path
+            class='pl-thin'
+            d={lines}
+          />
+          {faint && (
+            <path
+              class='pl-faint'
+              d={faint}
+            />
+          )}
+          <path
+            class='pl-body'
+            d={mirrors}
+          />
+        </g>
+      ))
+    }
+    {
+      stills.map(({ at: [x, y], turn, marks, tone }, k) => (
+        <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+          <rect
+            class='pl-faint'
+            x={-STILL.width / 2}
+            y={-STILL.height / 2}
+            width={STILL.width}
+            height={STILL.height}
+            data-slot
+          />
+          <g
+            id={stillId(k)}
+            style={`--tone: ${tone}`}
+            data-still={k}
+          >
+            <path
+              class='pl-thumb__under'
+              d={marks.under}
+            />
+            <path
+              class='pl-thumb__coat'
+              d={marks.coat}
+            />
+            <path
+              class='pl-thumb__glass'
+              d={marks.glass}
+            />
+            <path
+              class='pl-thumb__lines'
+              d={marks.lines}
+            />
+            <path
+              class='pl-thumb__tyres'
+              d={marks.tyres}
+            />
+            <path
+              class='pl-thumb__rims'
+              d={marks.rims}
+            />
+          </g>
+        </g>
+      ))
+    }
   </g>
   <circle
     class='pl-line pl-fill'
-    cx={C[0]}
-    cy={C[1]}
+    cx={cx}
+    cy={cy}
     r='5'></circle>
 
-  <!-- The camera, fixed, and what it sees. -->
-  <path
-    class='pl-accent pl-dotted'
-    d={cone.lines}></path>
-  <path
-    class='pl-glow'
-    d={cone.wedge}></path>
-  <g transform={`translate(${camera[0]} ${camera[1]})`}>
+  <!-- The gate, and the camera standing at it. -->
+  <rect
+    class='pl-accent'
+    x={gate[0] - frame.width / 2}
+    y={gate[1] - frame.height / 2}
+    width={frame.width}
+    height={frame.height}
+    rx='2'
+    data-gate></rect>
+  <g
+    transform={`translate(${camera.at[0]} ${camera.at[1]}) rotate(${camera.heading})`}
+    data-camera
+  >
+    <path
+      class='pl-glow'
+      d='M12 0L40 -27L40 27Z'
+      opacity='0'
+      data-flash></path>
+    <path
+      class='pl-accent pl-dotted'
+      d='M12 0L40 -27M12 0L40 27'></path>
     <rect
       class='pl-body pl-accent'
       x='-10'
@@ -157,87 +262,164 @@ const centred = `translate(${C[0]} ${C[1]})`
       rx='2'></rect>
     <path
       class='pl-accent'
-      d='M10 -3L17 -7V7L10 3'></path>
+      d='M10 -3L16 -6V6L10 3'></path>
   </g>
   <text
+    class='pl-label pl-label--soft pl-label--small pl-label--end'
+    x={camera.at[0] - 18}
+    y={camera.at[1] + 4}
+    data-camera-label>camera</text>
+  <g data-leader>
+    <path
+      class='pl-thin'
+      d={leader}></path>
+    <path
+      class='pl-solid'
+      d={leaderHead}></path>
+  </g>
+
+  <!-- The viewer: the product, and the still in front of the camera, or the car drawn live. -->
+  <text
     class='pl-label pl-label--soft pl-label--small'
-    x='18'
-    y={C[1] + 28}>camera</text>
+    x={VIEWER.left}
+    y='52'
+    data-title='brand'>{PRODUCTS.nx.brand}</text>
+  <text
+    class='pl-label pl-label--big'
+    x={VIEWER.left}
+    y='78'
+    data-title='name'>{PRODUCTS.nx.name}</text>
   <text
     class='pl-label pl-label--accent pl-label--small'
-    x='18'
-    y='462'
-    data-frame>frame 01 / 36</text>
-
-  <!-- The options. -->
-  <text
-    class='pl-label pl-label--soft pl-label--small'
-    x='470'
-    y='72'>model</text>
+    x={VIEWER.left}
+    y='98'
+    data-title='method'>{PRODUCTS.nx.method}</text>
   <rect
     class='pl-line'
-    x='470'
-    y='82'
-    width='62'
-    height='28'
-    data-choice='nx'></rect>
+    x={VIEWER.left}
+    y={VIEWER.top}
+    width={VIEWER.width}
+    height={VIEWER.height}
+    rx='4'></rect>
   <text
-    class='pl-label pl-label--middle'
-    x='501'
-    y='100'
-    data-choice-label='nx'>NX</text>
-  <rect
-    class='pl-line'
-    x='540'
-    y='82'
-    width='76'
-    height='28'
-    data-choice='hilux'></rect>
+    class='pl-label pl-label--soft pl-label--small pl-label--end'
+    x={VIEWER.left + VIEWER.width - 8}
+    y={VIEWER.top + 16}
+    data-counter>{counter}</text>
+  <g transform={VIEWER_PLACE}>
+    <use
+      href={`#${stillId(pose.gate)}`}
+      data-viewer-still></use>
+    <g
+      style={`--tone: ${pose.live.tone}`}
+      opacity='0'
+      data-viewer-live
+    >
+      <path
+        class='pl-thumb__under'
+        d={live.under}
+        data-live='under'></path>
+      <path
+        class='pl-thumb__coat'
+        d={live.coat}
+        data-live='coat'></path>
+      <path
+        class='pl-thumb__glass'
+        d={live.glass}
+        data-live='glass'></path>
+      <path
+        class='pl-thumb__lines'
+        d={live.lines}
+        data-live='lines'></path>
+      <path
+        class='pl-thumb__tyres'
+        d={live.tyres}
+        data-live='tyres'></path>
+      <path
+        class='pl-thumb__rims'
+        d={live.rims}
+        data-live='rims'></path>
+    </g>
+  </g>
+  <ellipse
+    class='pl-thin'
+    cx={DIAL.cx}
+    cy={DIAL.cy}
+    rx={DIAL.rx}
+    ry={DIAL.ry}></ellipse>
+  <circle
+    class='pl-solid pl-solid--accent'
+    cx={dial[0]}
+    cy={dial[1]}
+    r='3'
+    data-dial></circle>
   <text
-    class='pl-label pl-label--middle'
-    x='578'
-    y='100'
-    data-choice-label='hilux'>HiLux</text>
+    class='pl-label pl-label--soft pl-label--small pl-label--middle'
+    x={DIAL.cx}
+    y={DIAL.cy + 24}>drag to rotate</text>
 
+  <!-- The paints. -->
   <text
     class='pl-label pl-label--soft pl-label--small'
-    x='470'
-    y='150'>paint</text>
+    x={VIEWER.left}
+    y={SWATCH.y - 22}>paint</text>
   {
-    paints.map((tone, k) => (
-      <>
-        <circle
-          class='pl-line pl-swatch'
-          cx={482 + k * 36}
-          cy='176'
-          r='11'
-          style={`--tone: ${tone}`}
-        />
-        <circle
-          class='pl-accent'
-          cx={482 + k * 36}
-          cy='176'
-          r='16'
-          data-paint={tone}
-        />
-      </>
-    ))
+    PAINTS.map((tone, k) => {
+      const [x, y] = swatchAt(k)
+      return (
+        <g>
+          <circle
+            class='pl-line pl-swatch'
+            cx={x}
+            cy={y}
+            r={SWATCH.r}
+            style={`--tone: ${tone}`}
+          />
+          <circle
+            class='pl-accent'
+            cx={x}
+            cy={y}
+            r={SWATCH.r + 4}
+            opacity={k === pose.swatch ? 1 : 0}
+            data-swatch={k}
+          />
+        </g>
+      )
+    })
   }
 
-  <text
-    class='pl-label pl-label--soft pl-label--small'
-    x='470'
-    y='232'>spin</text>
-  <text
-    class='pl-label pl-label--small'
-    x='470'
-    y='252'>36 frames · 10°</text>
-  <text
-    class='pl-label pl-label--soft pl-label--small'
-    x='470'
-    y='292'>view</text>
-  <text
-    class='pl-label pl-label--small'
-    x='470'
-    y='312'>plan · from above</text>
+  <!-- Moving parts: the gate's still on its way to the viewer, a click's ring, and the cursor. -->
+  <g
+    opacity='0'
+    data-ghost
+  >
+    <rect
+      class='pl-accent spin-ghost'
+      x={-frame.width / 2}
+      y={-frame.height / 2}
+      width={frame.width}
+      height={frame.height}
+      rx='2'></rect>
+    <use href={`#${stillId(pose.gate)}`}></use>
+  </g>
+  <circle
+    class='pl-accent'
+    cx='0'
+    cy='0'
+    r='0'
+    opacity='0'
+    data-ping></circle>
+  <g
+    opacity='0'
+    data-cursor
+  >
+    <circle
+      class='pl-solid pl-solid--accent'
+      r='3.2'
+      opacity='0'
+      data-cursor-press></circle>
+    <path
+      class='spin-cursor'
+      d='M0 0V16L4.2 12.2L7 18.4L9.6 17.2L6.8 11.2H12.2Z'></path>
+  </g>
 </Plate>

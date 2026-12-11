@@ -159,9 +159,10 @@ export function buildCar(body: Body = CROSSOVER): CarModel {
       const glass =
         (k === 3 && (within(body.windscreen, middle) || within(body.backlight, middle))) ||
         (side && body.sideGlass.some((range) => within(range, middle)))
-      // The floor is underside, but for the lower bumper either end.
+      // The floor is underside, but for the lower bumper either end; so is an open tray's floor.
       const end = i === 0 || i + 2 === stations.length
-      const kind: FaceKind = k === 7 && !end ? 'under' : glass ? 'glass' : 'paint'
+      const tray = k === 3 && body.tray !== undefined && within(body.tray, middle)
+      const kind: FaceKind = (k === 7 && !end) || tray ? 'under' : glass ? 'glass' : 'paint'
       add(points, kind, [middle, 0, axis])
     }
   }

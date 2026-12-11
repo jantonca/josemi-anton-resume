@@ -1,5 +1,5 @@
-// The body the configurator plates' car is lofted from (car-model.ts):
-// its roofline, beltline and plan read off a side elevation, its
+// The bodies the configurator plates' cars are lofted from (car-model.ts):
+// each its roofline, beltline and plan read off a side elevation, its
 // wheels, glass and panel lines. Units are the plates' own, about 95 to the
 // metre, east along the car from the turntable's centre (nose west), up from
 // the ground. Pure data.
@@ -27,6 +27,8 @@ export interface Body {
   windscreen: number[]
   backlight: number[]
   sideGlass: number[][]
+  /** An open tray, by where a face's middle lies along the car: its floor, seen from above, is in shadow. */
+  tray?: number[]
   /** Panel lines in side elevation, east and up, drawn on both sides. */
   panelLines: Profile[]
 }
@@ -70,3 +72,45 @@ export const CROSSOVER: Body = {
   ],
 }
 
+/**
+ * The Toyota HiLux's kind of car: a double-cab ute, 5.3 m long, with an open
+ * tray. Higher off the ground, with a flat hood, an upright cab and the
+ * tray's rail well below the roof.
+ */
+export const UTE: Body = {
+  halfWidth: 88,
+  wheel: { centres: [-168, 124], radius: 37, arch: 47, track: 80, width: 26 },
+  // Sills under the cab, and the tray's floor higher, over the chassis.
+  clearance: [[-240, 34], [100, 34], [104, 50]],
+  top: [
+    [-253, 92], [-250, 104], [-244, 110], [-230, 113], [-180, 117], [-120, 120], [-104, 122], [-56, 166],
+    [-40, 170], [40, 171], [92, 169], [98, 166], [102, 113], [106, 112], [246, 112], [251, 106],
+  ],
+  belt: [
+    [-253, 88], [-250, 100], [-244, 106], [-230, 109], [-180, 113], [-120, 116], [-104, 118], [-60, 122],
+    [98, 124], [102, 110], [246, 110], [251, 104],
+  ],
+  plan: [[-253, 0.88], [-248, 0.96], [-236, 1], [246, 1], [251, 0.98]],
+  crown: [[-104, 0.9], [-56, 0.8], [98, 0.8], [101, 0.97]],
+  nose: { x: -253, bottom: 36 },
+  tail: { x: 251, bottom: 50 },
+  pillar: [2, 8],
+  windscreen: [-104, -56],
+  // The cab's back window, on the face where the roof drops to the tray.
+  backlight: [97, 103],
+  sideGlass: [[-90, 2], [8, 92]],
+  tray: [103, 252],
+  panelLines: [
+    [[-112, 118], [-112, 40]],
+    [[5, 122], [5, 40]],
+    [[96, 124], [96, 88], [86, 78]],
+    [[104, 110], [104, 54]],
+    [[-112, 40], [70, 40]],
+    [[-40, 112], [-24, 112]],
+    [[50, 114], [66, 114]],
+    // Headlamp, tail lamp, mirror.
+    [[-252, 96], [-240, 104], [-218, 108], [-214, 100], [-236, 94], [-252, 90]],
+    [[246, 108], [250, 103], [250, 72], [246, 72], [246, 108]],
+    [[-96, 124], [-90, 134], [-76, 132], [-78, 122]],
+  ],
+}
