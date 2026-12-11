@@ -98,11 +98,6 @@ html.dark .dg-pixel {
   white-space: pre;
 }
 
-.dg-route {
-  fill: none;
-  stroke: none;
-}
-
 /* The skills, laid over their boxes. */
 .diagram__nodes {
   position: absolute;

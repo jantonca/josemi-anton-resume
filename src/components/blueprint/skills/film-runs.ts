@@ -7,20 +7,19 @@
 // change: pushed, failed fast, fixed and taken all the way to production,
 // inking only what has been checked (ci-render.ts). 3D & Visual renders
 // one frame from the JSX down to the pixels, and out to a headset
-// (raster-render.ts). Supporting serves a request: a push
-// deploys, the cloud comes up, and a packet runs out to the database and
-// back. A tag rides with each.
+// (raster-render.ts). Supporting serves: a push deploys, its first requests
+// are told one at a time, a cache missed and then kept, and the traffic's
+// response times pile up under the layers that answered them
+// (serve-render.ts). A tag rides with each.
 import { split } from '../split'
 import { VIEW, type Window } from './diagram'
 import {
   NOTES,
   clamp01,
   f1,
-  inkInTurn,
   setAll,
   svg,
   windowOf,
-  within,
   type Context,
   type Node,
   type Painter,
@@ -30,11 +29,12 @@ import {
 import { ci } from './ci-render'
 import { page } from './page-render'
 import { raster } from './raster-render'
+import { serve } from './serve-render'
 
 export type RunKind = 'page' | 'ci' | 'raster' | 'request'
 
-/** How long each way of rendering takes, against the others: a change's story and a frame's take longer to tell. */
-export const RUN_LENGTH: Record<RunKind, number> = { page: 1, ci: 2.2, raster: 2, request: 1 }
+/** How long each way of rendering takes, against the others: a change's story, a frame's and the stack's take longer to tell. */
+export const RUN_LENGTH: Record<RunKind, number> = { page: 1, ci: 2.2, raster: 2, request: 2.2 }
 
 export interface FilmRun {
   /** Reads the diagram's size; call after layout changes. */
@@ -45,33 +45,7 @@ export interface FilmRun {
   clear(): void
 }
 
-/** A request: deployed from Git, served from the cloud, a packet out to the database and back. */
-const request = (context: Context): Painter => {
-  const marks = inkInTurn(context)
-  const route = context.art.querySelector<SVGGeometryElement>('[data-route]')
-  const trip = route ? windowOf(route) : null
-  const length = route?.getTotalLength() ?? 0
-  const packet = svg('circle', { class: 'dg-scan__pulse dg-scan__pulse--packet', r: '7' })
-  context.scan.append(packet)
-  return {
-    paint(share) {
-      marks.paint(share)
-      if (!route || !trip) return
-      const done = within(share, trip)
-      const live = done > 0 && done < 1
-      packet.style.visibility = live ? '' : 'hidden'
-      const { x, y } = route.getPointAtLength(length * done)
-      setAll(packet, { cx: x, cy: y })
-      if (share < 0.2) context.label('git push · deploy', [490, 410])
-      else if (share < trip[0]) context.label('provision · aws · azure', [410, 132])
-      else if (done < 0.5) context.label('GET /wp-json/wp/v2/posts', [x + 12, y - 34])
-      else context.label('200 OK · 48 ms', [x + 12, y + 18])
-    },
-    rest: marks.rest,
-  }
-}
-
-const PAINTERS: Record<RunKind, (context: Context) => Painter> = { page, ci, raster, request }
+const PAINTERS: Record<RunKind, (context: Context) => Painter> = { page, ci, raster, request: serve }
 
 let made = 0
 
@@ -118,7 +92,7 @@ export function createFilmRun(kind: RunKind, film: HTMLElement): FilmRun {
     const [x, y, w, h] = (el.dataset.box ?? '0 0 0 0').split(' ').map(Number)
     return { split: split(el), box: { x, y, w, h }, at: windowOf(el) }
   })
-  const timed: Timed[] = [...art.querySelectorAll<SVGGraphicsElement>('[data-at]:not([data-route])')].map((el) => {
+  const timed: Timed[] = [...art.querySelectorAll<SVGGraphicsElement>('[data-at]')].map((el) => {
     const drawn = el.classList.contains('dg-edge') && getComputedStyle(el).strokeDasharray === 'none'
     return { el, at: windowOf(el) as Window, length: drawn ? (el as SVGGeometryElement).getTotalLength() : null }
   })
