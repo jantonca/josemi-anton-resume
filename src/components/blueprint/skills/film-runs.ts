@@ -186,12 +186,19 @@ export function createFilmRun(kind: RunKind, film: HTMLElement): FilmRun {
   })
 
   let scale = 1
+  // Sizes read once per layout, and the tag's once per text, rather than
+  // every frame: a read after a write would lay the page out again.
+  let room: Pt = [0, 0]
+  let shown: string | null = null
+  let size: Pt = [0, 0]
   const label = (text: string, [x, y]: Pt) => {
-    tag.textContent = text
-    const width = diagram.offsetWidth
-    const height = diagram.offsetHeight
-    const left = Math.min(Math.max(x * scale, 0), width - tag.offsetWidth)
-    const top = Math.min(Math.max(y * scale, 0), height - tag.offsetHeight)
+    if (text !== shown) {
+      tag.textContent = text
+      shown = text
+      size = [tag.offsetWidth, tag.offsetHeight]
+    }
+    const left = Math.min(Math.max(x * scale, 0), room[0] - size[0])
+    const top = Math.min(Math.max(y * scale, 0), room[1] - size[1])
     tag.style.transform = `translate(${f1(left)}px, ${f1(top)}px)`
   }
   const scanner = () => {
@@ -227,7 +234,9 @@ export function createFilmRun(kind: RunKind, film: HTMLElement): FilmRun {
   }
 
   const measure = () => {
-    scale = diagram.offsetWidth / VIEW.width
+    room = [diagram.offsetWidth, diagram.offsetHeight]
+    scale = room[0] / VIEW.width
+    shown = null
     painter.measure?.()
     const at = current
     current = -1
