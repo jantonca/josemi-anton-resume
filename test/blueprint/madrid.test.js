@@ -15,10 +15,10 @@ import {
   cardOf,
   pointOn,
   progressAt,
-  retype,
   roundelAt,
   walkAt,
 } from '../../src/components/blueprint/plates/madrid-scene.ts'
+import { retype } from '../../src/components/blueprint/plates/plate-marks.ts'
 
 const map = JSON.parse(readFileSync(new URL('../../src/components/blueprint/plates/madrid-map.json', import.meta.url), 'utf8'))
 

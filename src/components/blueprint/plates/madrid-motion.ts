@@ -14,7 +14,8 @@
 // pose; whatever its callbacks set they set back to that pose.
 import { gsap } from '@/lib/motion/scroll'
 import { GLIMPSES, JOURNEY_ROUTE, routeOf } from './madrid-glimpses'
-import { LANTERN_R, LEGS, arcOf, cardOf, progressAt, retype, roundelAt, walkAt } from './madrid-scene'
+import { LANTERN_R, LEGS, arcOf, cardOf, progressAt, roundelAt, walkAt } from './madrid-scene'
+import { retype } from './plate-marks'
 import { LATER, all, light, one, type Choreographer } from './plate-motion'
 
 /** Seconds the walk rests at its end, fades, and takes to set out again from Km 0. */

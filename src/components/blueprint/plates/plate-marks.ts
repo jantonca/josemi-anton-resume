@@ -1,8 +1,9 @@
-// Path data for the Experience plates' drafting marks: arrowheads, leader and
-// flow lines, dimension lines with end ticks, the isometric projection the
-// blocks plate is drawn in, the configurator's orbit and camera, and lines
-// measured along their length for a pen to ink a stretch at a time. Worked
-// out at build time, and again in the browser by the plates' motion.
+// Path data for the plates' drafting marks: arrowheads, leader and flow
+// lines, dimension lines with end ticks, the isometric projection the blocks
+// plate is drawn in, the configurator's orbit and camera, and lines measured
+// along their length for a pen to ink a stretch at a time; and lettering
+// retyped a keystroke at a time. Worked out at build time, and again in the
+// browser by the plates' motion.
 
 export type Pt = [number, number]
 
@@ -197,4 +198,18 @@ export function viewCone(from: Pt, target: Pt, spread = 13, reach = 1): { lines:
   }
   const [a, b] = [side(-1), side(1)]
   return { lines: poly([from, a]) + poly([from, b]), wedge: `${poly([from, a, b])}Z` }
+}
+
+/**
+ * The text `from` becomes `to` as typed, `step` keystrokes in: erased back to
+ * what the two share, then typed on, in `steps` keystrokes in all.
+ */
+export function retype(from: string, to: string) {
+  let shared = 0
+  while (shared < Math.min(from.length, to.length) && from[shared] === to[shared]) shared += 1
+  const erase = from.length - shared
+  return {
+    steps: erase + to.length - shared,
+    at: (step: number) => (step <= erase ? from.slice(0, from.length - step) : to.slice(0, shared + step - erase)),
+  }
 }

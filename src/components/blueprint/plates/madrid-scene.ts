@@ -135,20 +135,6 @@ export const PROGRESS_TRACK =
   `M${PROGRESS.x} ${PROGRESS.y}h${PROGRESS.width}` +
   LEGS.map((_, k) => `M${r1(PROGRESS.x + (PROGRESS.width * (k + 1)) / LEGS.length)} ${PROGRESS.y - 2}v4`).join('')
 
-/**
- * The text `from` becomes `to` as typed, `step` keystrokes in: erased back to
- * what the two share, then typed on, in `steps` keystrokes in all.
- */
-export function retype(from: string, to: string) {
-  let shared = 0
-  while (shared < Math.min(from.length, to.length) && from[shared] === to[shared]) shared += 1
-  const erase = from.length - shared
-  return {
-    steps: erase + to.length - shared,
-    at: (step: number) => (step <= erase ? from.slice(0, from.length - step) : to.slice(0, shared + step - erase)),
-  }
-}
-
 // ---------- The radial roads ----------
 
 /** A point `r` from Km 0, `degrees` clockwise from north. */
