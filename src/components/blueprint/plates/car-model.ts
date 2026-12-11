@@ -1,11 +1,12 @@
-// The configurator plate's car as a 3D model: a crossover lofted from
-// cross-sections along its length, its underside rising into an arch over
-// each wheel, with the panel lines drawn on its skin. Built in the plate's
-// own units, so that seen straight from the side it is the drawing's side
-// elevation: east along the car from the turntable's centre (nose west),
-// north across it (the near side is south), up from the ground. Pure, so
-// the build draws what the browser draws (car-render.ts).
+// The configurator plates' cars as 3D models: a body (car-bodies.ts) lofted
+// from cross-sections along its length, its underside rising into an arch
+// over each wheel, with the panel lines drawn on its skin. Built in the
+// plates' own units, so that seen straight from the side it is the body's
+// side elevation: east along the car from the turntable's centre (nose
+// west), north across it (the near side is south), up from the ground. Pure,
+// so the build draws what the browser draws (car-render.ts).
 import type { V3 } from '../projection.ts'
+import { CROSSOVER, type Body, type Profile } from './car-bodies.ts'
 
 /** What a face is made of, which sets how it is shaded. */
 export type FaceKind = 'paint' | 'glass' | 'under'
@@ -51,15 +52,14 @@ export interface CarModel {
   wells: V3[][]
   /** Where each station stands along the car, nose to tail. */
   stations: number[]
+  body: Body
 }
 
-const GROUND_CLEARANCE = 18
-export const HALF_WIDTH = 88
-export const WHEEL = { centres: [-131, 126], radius: 34, arch: 44, track: 82, width: 24 }
+/** The crossover's, which the Experience plate is drawn to. */
+export const HALF_WIDTH = CROSSOVER.halfWidth
+export const WHEEL = CROSSOVER.wheel
 /** Faces that meet at more than this many degrees show their edge. */
 const CREASE = 22
-
-type Profile = [number, number][]
 
 /** Piecewise linear through `profile`, held at its ends. */
 function along(profile: Profile, x: number): number {
@@ -74,59 +74,35 @@ function along(profile: Profile, x: number): number {
   return profile[profile.length - 1][1]
 }
 
-// The roofline and beltline in side elevation, read off the drawing, and how
-// the body narrows to its ends in plan.
-const TOP: Profile = [
-  [-222, 62], [-216, 74], [-206, 79], [-180, 83], [-150, 87], [-120, 91], [-88, 95], [-52, 124], [-16, 152],
-  [20, 159], [60, 162], [110, 163], [156, 157], [182, 149], [200, 134], [210, 117], [217, 98], [220, 90],
-]
-const BELT: Profile = [
-  [-222, 58], [-216, 70], [-206, 76], [-180, 80], [-150, 84], [-120, 88], [-88, 93], [200, 97], [210, 97],
-  [217, 95], [220, 86],
-]
-const PLAN: Profile = [
-  [-222, 0.74], [-216, 0.86], [-206, 0.93], [-180, 0.98], [-150, 1], [180, 1], [200, 0.98], [210, 0.95],
-  [217, 0.9], [220, 0.84],
-]
-/** How wide the top is, as a share of the body: the hood's crown, then the cabin's tumblehome. */
-const CROWN: Profile = [[-88, 0.84], [-52, 0.8], [-16, 0.73], [182, 0.73], [200, 0.76], [210, 0.82], [220, 0.84]]
-const NOSE = { x: -222, bottom: 30 }
-const TAIL = { x: 220, bottom: 26 }
-
-/** Glass, by where a face's middle lies along the car. */
-const WINDSCREEN = [-88, -16]
-const BACKLIGHT = [156, 200]
-const SIDE_GLASS = [[-52, 28], [40, 200]]
 const within = ([from, to]: number[], x: number) => x > from && x < to
 
-/** The underside: at ground clearance, rising round each wheel's arch. */
-function bottomAt(x: number): number {
-  for (const c of WHEEL.centres) {
+/** The underside: at the body's clearance, rising round each wheel's arch. */
+function bottomAt({ wheel, nose, tail, clearance }: Body, x: number): number {
+  for (const c of wheel.centres) {
     const dx = Math.abs(x - c)
-    if (dx <= WHEEL.arch) return WHEEL.radius + Math.sqrt(WHEEL.arch ** 2 - dx ** 2)
+    if (dx <= wheel.arch) return wheel.radius + Math.sqrt(wheel.arch ** 2 - dx ** 2)
   }
-  if (x <= NOSE.x + 6) return NOSE.bottom + ((GROUND_CLEARANCE - NOSE.bottom) * (x - NOSE.x)) / 6
-  if (x >= TAIL.x - 2) return TAIL.bottom
-  return GROUND_CLEARANCE
+  if (x <= nose.x + 6) return nose.bottom + ((along(clearance, nose.x + 6) - nose.bottom) * (x - nose.x)) / 6
+  if (x >= tail.x - 2) return tail.bottom
+  return along(clearance, x)
 }
 
 /** Where the stations stand: the profiles' corners, and closer round the arches. */
-function stationsOf(): number[] {
-  const arches = WHEEL.centres.flatMap((c) => [-1.06, -0.92, -0.62, 0, 0.62, 0.92, 1.06].map((k) => c + k * WHEEL.arch))
-  // The B-pillar is a station either side of it, so the glass stops there.
-  const keys = [...TOP.map(([x]) => x), 28, 40]
+function stationsOf({ wheel, top, pillar }: Body): number[] {
+  const arches = wheel.centres.flatMap((c) => [-1.06, -0.92, -0.62, 0, 0.62, 0.92, 1.06].map((k) => c + k * wheel.arch))
+  const keys = [...top.map(([x]) => x), ...pillar]
   const kept = keys.filter((x) => arches.every((a) => Math.abs(a - x) >= 4))
   return [...arches, ...kept].sort((a, b) => a - b)
 }
 
 /** The cross-section at `x`, south to north: rocker, shoulder, belt, roof edge, and back down the far side. */
-export function sectionAt(x: number): [number, number][] {
-  const w = HALF_WIDTH * along(PLAN, x)
-  const top = along(TOP, x)
-  const belt = Math.min(top - 2, along(BELT, x))
-  const bottom = Math.min(bottomAt(x), belt - 4)
+export function sectionAt(x: number, body: Body = CROSSOVER): [number, number][] {
+  const w = body.halfWidth * along(body.plan, x)
+  const top = along(body.top, x)
+  const belt = Math.min(top - 2, along(body.belt, x))
+  const bottom = Math.min(bottomAt(body, x), belt - 4)
   const shoulder = Math.max(bottom + 2, belt - 14)
-  const crown = (x < -88 ? 0.84 : along(CROWN, x)) * w
+  const crown = along(body.crown, x) * w
   const near: [number, number][] = [
     [-0.92 * w, bottom],
     [-w, shoulder],
@@ -159,25 +135,10 @@ function planeOf(points: V3[]): { normal: V3; centre: V3 } {
   return { normal: unit(n), centre: c }
 }
 
-/** Panel lines in side elevation, east and up, drawn on both sides. */
-const PANEL_LINES: [number, number][][] = [
-  [[-80, 92], [-80, 22]],
-  [[34, 95], [34, 22]],
-  [[128, 95], [126, 82], [116, 72], [100, 66], [90, 62]],
-  [[2, 77], [18, 77]],
-  [[98, 79], [114, 79]],
-  [[-88, 27], [82, 27]],
-  [[-214, 36], [-190, 36]],
-  // Headlamp, tail lamp, mirror.
-  [[-220, 64], [-206, 71], [-188, 74], [-178, 74], [-182, 66], [-198, 64], [-212, 61], [-220, 60]],
-  [[208, 112], [218, 96], [219, 84], [206, 90], [208, 112]],
-  [[-70, 94], [-64, 104], [-50, 102], [-52, 93]],
-]
-
-export function buildCar(): CarModel {
-  const stations = stationsOf()
+export function buildCar(body: Body = CROSSOVER): CarModel {
+  const stations = stationsOf(body)
   const ring = 8
-  const vertices: V3[] = stations.flatMap((x) => sectionAt(x).map(([north, up]) => [x, north, up] as V3))
+  const vertices: V3[] = stations.flatMap((x) => sectionAt(x, body).map(([north, up]) => [x, north, up] as V3))
   const faces: Face[] = []
   /** `inside` is a point within the body, to tell which way is out. */
   const add = (points: number[], kind: FaceKind, inside: V3) => {
@@ -196,8 +157,8 @@ export function buildCar(): CarModel {
       const points = [i * ring + k, i * ring + next, (i + 1) * ring + next, (i + 1) * ring + k]
       const side = k === 2 || k === 4
       const glass =
-        (k === 3 && (within(WINDSCREEN, middle) || within(BACKLIGHT, middle))) ||
-        (side && SIDE_GLASS.some((range) => within(range, middle)))
+        (k === 3 && (within(body.windscreen, middle) || within(body.backlight, middle))) ||
+        (side && body.sideGlass.some((range) => within(range, middle)))
       // The floor is underside, but for the lower bumper either end.
       const end = i === 0 || i + 2 === stations.length
       const kind: FaceKind = k === 7 && !end ? 'under' : glass ? 'glass' : 'paint'
@@ -208,23 +169,23 @@ export function buildCar(): CarModel {
   // Each end closed by a fan round its middle, so no face spans the car.
   ;[0, stations.length - 1].forEach((i) => {
     const centre = vertices.length
-    const section = sectionAt(stations[i])
+    const section = sectionAt(stations[i], body)
     const middle = section.reduce((sum, [, z]) => sum + z, 0) / section.length
     vertices.push([stations[i], 0, middle])
     const inside: V3 = [stations[i] + (i === 0 ? 40 : -40), 0, middle]
     for (let k = 0; k < ring; k += 1) add([centre, i * ring + k, i * ring + ((k + 1) % ring)], 'paint', inside)
   })
 
-  placeDetails(faces, vertices, stations)
-  return { vertices, faces, edges: edgesOf(faces), wheels: wheelsOf(), wells: wellsOf(), stations }
+  placeDetails(faces, vertices, stations, body.panelLines)
+  return { vertices, faces, edges: edgesOf(faces), wheels: wheelsOf(body), wells: wellsOf(body), stations, body }
 }
 
-function wellsOf(): V3[][] {
-  return WHEEL.centres.map((c) =>
+function wellsOf({ wheel, clearance }: Body): V3[][] {
+  return wheel.centres.map((c) =>
     Array.from({ length: 13 }, (_, k) => {
       const a = Math.PI * (1 - k / 12)
-      const reach = WHEEL.arch * 1.06
-      return [c + reach * Math.cos(a), 0, Math.max(GROUND_CLEARANCE, WHEEL.radius + WHEEL.arch * Math.sin(a))] as V3
+      const x = c + wheel.arch * 1.06 * Math.cos(a)
+      return [x, 0, Math.max(along(clearance, x), wheel.radius + wheel.arch * Math.sin(a))] as V3
     })
   )
 }
@@ -256,7 +217,7 @@ function edgesOf(faces: Face[]): Edge[] {
  * one station to the next and in short pieces between, each piece on the
  * face it crosses, so no nearer face is drawn over part of it.
  */
-function placeDetails(faces: Face[], vertices: V3[], stations: number[]) {
+function placeDetails(faces: Face[], vertices: V3[], stations: number[], panelLines: Profile[]) {
   const ring = 8
   const STEP = 3
   const gapOf = (x: number) => {
@@ -265,7 +226,7 @@ function placeDetails(faces: Face[], vertices: V3[], stations: number[]) {
     return i
   }
   for (const side of [-1, 1]) {
-    for (const line of PANEL_LINES) {
+    for (const line of panelLines) {
       for (let k = 1; k < line.length; k += 1) {
         const [[x0, z0], [x1, z1]] = [line[k - 1], line[k]]
         const crossings = stations.filter((x) => x > Math.min(x0, x1) && x < Math.max(x0, x1)).map((x) => (x - x0) / (x1 - x0))
@@ -327,8 +288,8 @@ function skinPoint(vertices: V3[], stations: number[], ring: number, x: number, 
   return [x, side * north, z]
 }
 
-function wheelsOf(): Wheel[] {
-  return WHEEL.centres.flatMap((c) =>
-    [-1, 1].map((side) => ({ hub: [c, side * WHEEL.track, WHEEL.radius] as V3, side, radius: WHEEL.radius, width: WHEEL.width }))
+function wheelsOf({ wheel }: Body): Wheel[] {
+  return wheel.centres.flatMap((c) =>
+    [-1, 1].map((side) => ({ hub: [c, side * wheel.track, wheel.radius] as V3, side, radius: wheel.radius, width: wheel.width }))
   )
 }
