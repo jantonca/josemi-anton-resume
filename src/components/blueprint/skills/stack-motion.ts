@@ -49,13 +49,12 @@ whenMotion(() => {
 
   const index = [...stack.querySelectorAll<HTMLElement>('[data-stack-index]')]
   const layers: Layer[] = [...stack.querySelectorAll<HTMLElement>('[data-film]')].map((film) => {
-    const mesh = film.querySelector<SVGGElement>('[data-mesh]')
     const kind = (film.dataset.run ?? 'page') as RunKind
     return {
       film,
       run: createFilmRun(kind, film),
       length: RUN_LENGTH[kind],
-      motion: mesh ? meshMotion(mesh) : null,
+      motion: meshMotion(film),
     }
   })
   if (!layers.length) return
@@ -125,12 +124,13 @@ whenMotion(() => {
         film.style.zIndex = String(layers.length - k)
         film.style.setProperty('--film-solid', inside.toFixed(3))
         film.classList.toggle('is-up', k === beat.current && inside >= 1 && z <= 0.5)
+        // The sphere goes back to its pose before its render redraws it.
+        if (motion) {
+          if (beat.renders[k] < 1) motion.reset()
+          else if (visible && opacity > 0.05) motion.play()
+          else motion.pause()
+        }
         run.set(beat.renders[k])
-
-        if (!motion) return
-        if (beat.renders[k] <= 0) motion.reset()
-        else if (visible && beat.renders[k] >= 1 && opacity > 0.05) motion.play()
-        else motion.pause()
       })
       notes.style.opacity = (1 - inside).toFixed(3)
       notes.style.visibility = inside < 1 ? '' : 'hidden'
@@ -187,29 +187,24 @@ whenMotion(() => {
     const stops = layers.map(({ film, run, length, motion }) => {
       run.measure()
       run.set(0)
-      let rendered = false
       let inView = false
+      const progress = { share: 0 }
+      // The sphere goes back to its pose before its render redraws it.
       const direct = () => {
         if (!motion) return
-        if (!rendered) motion.reset()
+        if (progress.share < 1) motion.reset()
         else if (inView) motion.play()
         else motion.pause()
       }
-      const progress = { share: 0 }
       const render = gsap.to(progress, {
         share: 1,
         duration: STACKED_RENDER * length,
         ease: 'power1.inOut',
         paused: true,
         onStart: run.measure,
-        onUpdate: () => run.set(progress.share),
-        onComplete: () => {
-          rendered = true
+        onUpdate: () => {
           direct()
-        },
-        onReverseComplete: () => {
-          rendered = false
-          direct()
+          run.set(progress.share)
         },
       })
       const pass = playOnPass(film, render)

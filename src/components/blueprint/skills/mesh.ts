@@ -1,9 +1,10 @@
 // The mesh the 3D & Visual film renders: a geodesic sphere, an icosahedron
-// with each face split in four and pushed out onto the sphere. It is drawn
-// at build time in its opening pose and spun in the browser once inked, so
-// both work it out here. Screen x runs right, y down and z towards the
-// reader; the mesh is convex, so hiding the faces that look away is all the
-// hidden-surface work it needs.
+// with each face split in four and pushed out onto the sphere, as Three.js's
+// IcosahedronGeometry(1, 1) is. It is rasterised at build time in its
+// opening pose and in the browser as it turns (raster.ts), so both work it
+// out here. Screen x runs right, y down and z towards the reader; the mesh
+// is convex, so culling the faces that look away is all the hidden-surface
+// work it needs.
 
 export type V3 = [number, number, number]
 export type Pt = [number, number]
@@ -124,9 +125,6 @@ export function geodesic(levels: number): Mesh {
   return { vertices, faces }
 }
 
-/** How much ink a face takes for its `light`: more the more light it catches, never none. */
-export const toneOf = (light: number) => Math.round((0.05 + 0.42 * light ** 1.3) * 1000) / 1000
-
 /** Every edge once, with the faces either side of it. */
 export function edgeFaces({ faces }: Mesh): { edge: [number, number]; faces: number[] }[] {
   const byKey = new Map<string, { edge: [number, number]; faces: number[] }>()
@@ -140,17 +138,6 @@ export function edgeFaces({ faces }: Mesh): { edge: [number, number]; faces: num
     })
   )
   return [...byKey.values()]
-}
-
-/** Path data for the edges hidden behind the mesh: those between two faces that look away. */
-export function hiddenEdges(mesh: Mesh, pose: Pose, placement: Placement, edges = edgeFaces(mesh)): string {
-  const screen = onScreen(turned(mesh, pose), placement)
-  const seen = facets(mesh, pose, placement)
-  const r1 = (value: number) => Math.round(value * 10) / 10
-  return edges
-    .filter(({ faces }) => faces.every((index) => !seen[index].front))
-    .map(({ edge: [a, b] }) => `M${r1(screen[a][0])} ${r1(screen[a][1])}L${r1(screen[b][0])} ${r1(screen[b][1])}`)
-    .join('')
 }
 
 /** The mesh's vertices turned to `pose`, still in the mesh's own units. */

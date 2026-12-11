@@ -5,12 +5,12 @@
 // skills stream in as bare text and are laid out into the graph, which
 // paints and hydrates (page-render.ts). Architecture & Quality checks a
 // change: pushed, failed fast, fixed and taken all the way to production,
-// inking only what has been checked (ci-render.ts). 3D & Visual
-// rasterises: a scanline runs down the viewport, shading every face it
-// crosses. Supporting serves a request: a push
+// inking only what has been checked (ci-render.ts). 3D & Visual renders
+// one frame from the JSX down to the pixels, and out to a headset
+// (raster-render.ts). Supporting serves a request: a push
 // deploys, the cloud comes up, and a packet runs out to the database and
 // back. A tag rides with each.
-import { split, type Axis } from '../split'
+import { split } from '../split'
 import { VIEW, type Window } from './diagram'
 import {
   NOTES,
@@ -29,11 +29,12 @@ import {
 } from './film-paint'
 import { ci } from './ci-render'
 import { page } from './page-render'
+import { raster } from './raster-render'
 
 export type RunKind = 'page' | 'ci' | 'raster' | 'request'
 
-/** How long each way of rendering takes, against the others: a change's story takes longer to tell. */
-export const RUN_LENGTH: Record<RunKind, number> = { page: 1, ci: 2.2, raster: 1, request: 1 }
+/** How long each way of rendering takes, against the others: a change's story and a frame's take longer to tell. */
+export const RUN_LENGTH: Record<RunKind, number> = { page: 1, ci: 2.2, raster: 2, request: 1 }
 
 export interface FilmRun {
   /** Reads the diagram's size; call after layout changes. */
@@ -42,61 +43,6 @@ export interface FilmRun {
   set(share: number): void
   /** Takes off everything a render set, leaving the ink. */
   clear(): void
-}
-
-/** How far a sweep starts before the diagram and ends past it, in its units. */
-const OVERRUN = 16
-/** How far the sweeps' light trails behind them, in the diagram's units. */
-const TRAIL = 70
-
-/** Shows the ink before `edge` (a share across or down) and the pencil after it. */
-function cut(ink: SVGSVGElement, pencil: SVGSVGElement, edge: number, axis: Axis) {
-  const at = (clamp01(edge) * 100).toFixed(3)
-  const rest = (100 - clamp01(edge) * 100).toFixed(3)
-  ink.style.clipPath = axis === 'x' ? `inset(0 ${rest}% 0 0)` : `inset(0 0 ${rest}% 0)`
-  pencil.style.clipPath = axis === 'x' ? `inset(0 0 0 ${at}%)` : `inset(${at}% 0 0 0)`
-}
-
-/** A cursor swept across (x) or down (y) the diagram, inking what it has passed. */
-function sweep(axis: Axis, describe: (at: number) => string) {
-  return ({ id, ink, pencil, nodes, scan, label, scanner }: Context): Painter => {
-    const span = axis === 'x' ? VIEW.width : VIEW.height
-    // The light fades back from the cursor over what it has passed.
-    const fade = svg('linearGradient', axis === 'x' ? { id: `${id}-light`, x1: '1', x2: '0', y1: '0', y2: '0' } : { id: `${id}-light`, x1: '0', x2: '0', y1: '1', y2: '0' })
-    fade.innerHTML = '<stop offset="0" class="dg-scan__light-near"></stop><stop offset="1" class="dg-scan__light-far"></stop>'
-    const light = svg('rect', { fill: `url(#${id}-light)` })
-    scan.append(fade, light)
-    const line = scanner()
-    return {
-      paint(share) {
-        const at = -OVERRUN + share * (span + 2 * OVERRUN)
-        cut(ink, pencil, at / span, axis)
-        nodes.forEach(({ split: node, box }) => {
-          const [start, size] = axis === 'x' ? [box.x, box.w] : [box.y, box.h]
-          node.set((at - start) / size, axis)
-        })
-        if (axis === 'x') {
-          line.set([at, 0], [at, VIEW.height])
-          setAll(light, { x: at - TRAIL, y: 0, width: TRAIL, height: VIEW.height })
-          label(describe(at), [at + 10, 10])
-        } else {
-          line.set([0, at], [VIEW.width, at])
-          setAll(light, { x: 0, y: at - TRAIL, width: VIEW.width, height: TRAIL })
-          label(describe(at), [VIEW.width - 10, at + 10])
-        }
-      },
-      rest() {
-        ink.style.clipPath = ''
-        pencil.style.clipPath = ''
-      },
-    }
-  }
-}
-
-/** A rasteriser: a scanline down the viewport, counting the faces it has shaded. */
-const raster = (context: Context): Painter => {
-  const faces = [...context.art.querySelectorAll<SVGElement>('[data-cy]')].map((face) => Number(face.dataset.cy))
-  return sweep('y', (at) => `raster · ${faces.filter((y) => y < at).length}/${faces.length} tris`)(context)
 }
 
 /** A request: deployed from Git, served from the cloud, a packet out to the database and back. */

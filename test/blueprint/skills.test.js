@@ -9,13 +9,9 @@ import {
   toCamera,
 } from '../../src/components/blueprint/skills/film-camera.ts'
 import { createFilmSequence } from '../../src/components/blueprint/skills/film-sequence.ts'
-import {
-  edgeFaces,
-  facets,
-  geodesic,
-  hiddenEdges,
-  toneOf,
-} from '../../src/components/blueprint/skills/mesh.ts'
+import { edgeFaces, facets, geodesic } from '../../src/components/blueprint/skills/mesh.ts'
+import { cellAt, cellsPath, coverage, frameOf } from '../../src/components/blueprint/skills/raster.ts'
+import { CODE, NODE_AT, STAGES as RASTER, stageAt } from '../../src/components/blueprint/skills/raster-stages.ts'
 import { placeNodes } from '../../src/components/blueprint/skills/diagram.ts'
 import { pageStages } from '../../src/components/blueprint/skills/page-stages.ts'
 import {
@@ -161,16 +157,134 @@ describe('geodesic mesh', () => {
     seen.forEach(({ light }) => assert.ok(light >= 0 && light <= 1))
   })
 
-  it('hides only the edges between two faces that look away', () => {
+  it('drafts only the edges of a face that looks towards the reader', () => {
+    const grid = { left: -110, top: -110, cell: 10, cols: 22, rows: 22 }
     const seen = facets(mesh, pose, place)
-    const hidden = edgeFaces(mesh).filter(({ faces }) => faces.every((k) => !seen[k].front)).length
-    assert.equal((hiddenEdges(mesh, pose, place).match(/M/g) ?? []).length, hidden)
-    assert.ok(hidden > 0 && hidden < 120)
+    const shown = edgeFaces(mesh).filter(({ faces }) => faces.some((k) => seen[k].front)).length
+    const frame = frameOf(mesh, pose, place, grid)
+    assert.equal((frame.seen.match(/M/g) ?? []).length, shown)
+    assert.ok(shown > 0 && shown < 120)
   })
 
-  it('inks a face more the more light it catches, never none', () => {
-    assert.ok(toneOf(0) > 0)
-    assert.ok(toneOf(1) > toneOf(0.5) && toneOf(0.5) > toneOf(0))
+})
+
+describe('rasteriser', () => {
+  const mesh = geodesic(1)
+  const place = { cx: 520, cy: 245, r: 185 }
+  const grid = { left: 290, top: 28, cell: 11.8, cols: 39, rows: 40 }
+  const poses = [
+    { yaw: 24, pitch: 16 },
+    { yaw: 0, pitch: 0 },
+    { yaw: 137.5, pitch: -40 },
+  ]
+  const centreOf = (index) => [
+    grid.left + ((index % grid.cols) + 0.5) * grid.cell,
+    grid.top + (Math.floor(index / grid.cols) + 0.5) * grid.cell,
+  ]
+
+  it('writes each pixel once at most, and none for a face that looks away', () => {
+    poses.forEach((pose) => {
+      const { faces } = frameOf(mesh, pose, place, grid)
+      const seen = facets(mesh, pose, place)
+      const all = faces.flatMap(({ cells }) => cells)
+      assert.equal(new Set(all).size, all.length, `a pixel written twice at ${JSON.stringify(pose)}`)
+      faces.forEach(({ cells }, k) => seen[k].front || assert.equal(cells.length, 0))
+    })
+  })
+
+  it('covers the sphere: every pixel well inside its outline, none outside it', () => {
+    poses.forEach((pose) => {
+      const written = new Set(frameOf(mesh, pose, place, grid).faces.flatMap(({ cells }) => cells))
+      for (let index = 0; index < grid.cols * grid.rows; index += 1) {
+        const [x, y] = centreOf(index)
+        const off = Math.hypot(x - place.cx, y - place.cy)
+        // A face's flat middle sits a little inside the sphere it is cut from.
+        if (off < place.r * 0.88) assert.ok(written.has(index), `pixel ${index} unwritten`)
+        if (off > place.r) assert.ok(!written.has(index), `pixel ${index} outside the sphere`)
+      }
+    })
+  })
+
+  it('gives a centre on an edge between two faces to one of them, by the top-left rule', () => {
+    const square = { left: 0, top: 0, cell: 1, cols: 4, rows: 4 }
+    // Two clockwise triangles sharing the diagonal through the centres (0.5, 0.5) … (3.5, 3.5).
+    const upper = coverage(
+      [
+        [0, 0],
+        [4, 0],
+        [4, 4],
+      ],
+      square
+    )
+    const lower = coverage(
+      [
+        [0, 0],
+        [4, 4],
+        [0, 4],
+      ],
+      square
+    )
+    const both = [...upper, ...lower]
+    assert.equal(new Set(both).size, both.length)
+    assert.equal(both.length, 16)
+  })
+
+  it('gives a centre on a shared edge to one face even where rounding differs by direction', () => {
+    // An edge whose test from one end rounds to a hair inside, and from the other to exactly on it.
+    const one = { left: 0, top: 0, cell: 1, cols: 1, rows: 1 }
+    const a = [2 ** -54, 0]
+    const b = [1, 1]
+    const both = [
+      ...coverage([a, b, [0, 1]], one),
+      ...coverage([b, a, [1, 0]], one),
+    ]
+    assert.equal(both.length, 1)
+  })
+
+  it('draws a pixel as a square inside its cell, and finds the cell under a point', () => {
+    assert.equal(cellsPath([0, 40], grid, 1.4), 'M290.7 28.7h10.4v10.4h-10.4zM302.5 40.5h10.4v10.4h-10.4z')
+    assert.equal(cellAt(grid, centreOf(41)), 41)
+    assert.equal(cellAt(grid, [289, 30]), -1)
+    assert.equal(cellAt(grid, [grid.left + grid.cols * grid.cell + 1, 30]), -1)
+  })
+
+  it('lights a face flat, the brighter the squarer it is to the light from the upper left', () => {
+    const { faces } = frameOf(mesh, poses[0], place, grid)
+    const lit = faces.filter(({ cells }) => cells.length)
+    lit.forEach(({ light }) => assert.ok(light >= 0 && light <= 1))
+    const middle = (k) => lit[k].points.reduce(([x, y], [px, py]) => [x + px / 3, y + py / 3], [0, 0])
+    const brightest = lit.reduce((best, face, k) => (face.light > lit[best].light ? k : best), 0)
+    const darkest = lit.reduce((worst, face, k) => (face.light < lit[worst].light ? k : worst), 0)
+    const [bx, by] = middle(brightest)
+    const [dx, dy] = middle(darkest)
+    assert.ok(bx < dx && by < dy, 'the light falls on the upper left')
+  })
+})
+
+describe('3D & Visual stages', () => {
+  const windows = Object.values(RASTER)
+
+  it('runs every stage within the render, after the notes, in order', () => {
+    windows.forEach(([from, to]) => assert.ok(from >= 0.12 && from < to && to <= 1))
+    windows.slice(1).forEach(([from], k) => assert.ok(from >= windows[k][0], `stage ${k + 1} starts before ${k}`))
+  })
+
+  it('makes the geometry before the mesh it is attached to, as React completes children first', () => {
+    assert.ok(RASTER.geometry[1] <= RASTER.mesh[0])
+    assert.ok(RASTER.mesh[1] <= RASTER.commit[0] && RASTER.commit[1] <= RASTER.render[0])
+  })
+
+  it('runs every line of the code in a stage of its own, and reads the latest stage where two overlap', () => {
+    CODE.forEach(({ stage }) => assert.ok(RASTER[stage]))
+    assert.equal(stageAt(mid(RASTER.light)), 'light')
+    assert.equal(stageAt(RASTER.left[1] - 0.001), 'right')
+    assert.equal(stageAt(0.05), null)
+  })
+
+  it('renders each skill as its layer takes part', () => {
+    assert.deepEqual(Object.keys(NODE_AT).sort(), [...skillsContent.groups.find(({ id }) => id === 'visual').tags].sort())
+    assert.ok(NODE_AT['React Three Fiber'][0] < NODE_AT['Three.js'][0])
+    assert.ok(NODE_AT['Three.js'][0] < NODE_AT.WebGL[0] && NODE_AT.WebGL[0] < NODE_AT.XR[0])
   })
 })
 
