@@ -10,7 +10,8 @@ export interface FilmTiming {
   intro: number
   /** Diving to a film, from the opening view or through the film before. */
   approach: number
-  render: number
+  /** Rendering each film: one length for all, or one per film. */
+  render: number | number[]
   hold: number
   /** Standing back from the last film to see the stack. */
   orbit: number
@@ -45,31 +46,32 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
 export function createFilmSequence(count: number, timing: FilmTiming): FilmSequence {
-  const { intro, approach, render, hold, orbit, outro } = timing
-  if (count < 1 || approach <= 0 || render <= 0 || orbit <= 0) {
-    throw new Error('A stack needs a film, and time to dive to it, render it and stand back')
+  const { intro, approach, hold, orbit, outro } = timing
+  const renders = typeof timing.render === 'number' ? Array<number>(count).fill(timing.render) : timing.render
+  if (count < 1 || approach <= 0 || orbit <= 0 || renders.length !== count || renders.some((render) => render <= 0)) {
+    throw new Error('A stack needs a film, and time to dive to each, render it and stand back')
   }
-  const step = approach + render + hold
-  const length = intro + count * step + orbit + outro
-  const startOf = (index: number) => intro + index * step
+  // Where each film's dive starts, and after the last, where standing back does.
+  const starts = [intro]
+  renders.forEach((render, index) => starts.push(starts[index] + approach + render + hold))
+  const length = starts[count] + orbit + outro
 
   return {
     length,
     at(progress) {
       const run = clamp01(progress) * length
-      const renders = Array.from({ length: count }, (_, index) =>
-        clamp01((run - startOf(index) - approach) / render)
-      )
-      const dove = Math.min(count - 1, Math.max(0, Math.floor((run - intro) / step)))
-      const diving = clamp01((run - startOf(dove)) / approach)
+      const shares = renders.map((render, index) => clamp01((run - starts[index] - approach) / render))
+      const reached = starts.findLastIndex((start, index) => index < count && run >= start)
+      const dove = Math.max(0, reached)
+      const diving = clamp01((run - starts[dove]) / approach)
       const focus = run < intro ? -1 : dove - 1 + easeInOut(diving)
-      const standing = clamp01((run - startOf(count)) / orbit)
-      const current = run >= intro && run < startOf(count) ? dove : -1
-      return { renders, focus, orbit: easeInOut(standing), current }
+      const standing = clamp01((run - starts[count]) / orbit)
+      const current = run >= intro && run < starts[count] ? dove : -1
+      return { renders: shares, focus, orbit: easeInOut(standing), current }
     },
     holdOf(index) {
       const at = Math.min(count - 1, Math.max(0, index))
-      return (startOf(at) + approach + render + hold / 2) / length
+      return (starts[at] + approach + renders[at] + hold / 2) / length
     },
   }
 }

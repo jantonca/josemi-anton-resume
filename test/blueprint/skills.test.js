@@ -106,6 +106,20 @@ describe('film sequence', () => {
     })
   })
 
+  it('gives a film that takes longer to render more of the run, and still holds each faced and inked', () => {
+    const renders = [0.9, 1.7, 0.9, 0.9]
+    const uneven = createFilmSequence(4, { ...TIMING, render: renders })
+    near(uneven.length, sequence.length + 0.8, 'longer by the extra render')
+    ;[0, 1, 2, 3].forEach((k) => {
+      const beat = uneven.at(uneven.holdOf(k))
+      near(beat.focus, k, `film ${k} faced`)
+      beat.renders.forEach((share, j) => assert.equal(share, j <= k ? 1 : 0, `film ${j} at film ${k}'s hold`))
+    })
+    const start = (TIMING.intro + step + TIMING.approach) / uneven.length
+    near(uneven.at(start + (1.7 / 2) / uneven.length).renders[1], 0.5, 'halfway through its own render')
+    assert.throws(() => createFilmSequence(4, { ...TIMING, render: [0.9, 0.9] }), /render it/)
+  })
+
   it('renders a film only once the camera has reached it', () => {
     const arrive = (TIMING.intro + step + TIMING.approach) / sequence.length
     const before = sequence.at(arrive - 0.001)
@@ -194,3 +208,4 @@ describe('page stages', () => {
     assert.throws(() => pageStages(0), /needs a line/)
   })
 })
+
