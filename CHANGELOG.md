@@ -22,8 +22,8 @@
   competes with the hero; the four first-screen font faces are preloaded; the
   configurators plate's eighteen car stills are drawn in the browser rather
   than shipped as 186 KB of HTML. Lighthouse mobile (median of three runs on
-  previews): performance 80 → 93, LCP 4.4 s → 3.1 s, total blocking time
-  185 ms → 60 ms; desktop 95 → 99
+  previews): performance 80 → 92, LCP 4.4 s → 3.1 s, total blocking time
+  185 ms → 52 ms; desktop 95 → 99
 - The About photo is served as AVIF where supported (147 KB → 103 KB)
 - The 404 page is redrawn as a sheet of the blueprint set, with the set's
   index linking back to every sheet
