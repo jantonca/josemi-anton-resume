@@ -8,7 +8,7 @@
 // develop with the pointer.
 import Sheet from './blueprint/Sheet.astro'
 import GearTrain from './blueprint/GearTrain.astro'
-import R2Image from './R2Image.astro'
+import R2Picture from './R2Picture.astro'
 import { aboutContent } from '@/content/about'
 import { heroContent } from '@/content/hero'
 import './blueprint/blueprint-drawing.css'
@@ -23,10 +23,9 @@ const year = new Date().getFullYear()
 /** The most columns the parts list runs to; CSS hides the head pairs a layout doesn't use. */
 const BOM_COLUMNS = 4
 
+// AVIF first, WebP for older browsers; the surface's aspect ratio holds the space.
 const photo = {
   src: 'profile.jpg',
-  width: 800,
-  height: 800,
   sizes: '(max-width: 1024px) 90vw, 36vw',
 }
 ---
@@ -72,12 +71,12 @@ const photo = {
             class='about-print__surface'
             data-print-surface
           >
-            <R2Image
+            <R2Picture
               {...photo}
               alt={profileImage.alt}
               class='about-print__cyan'
             />
-            <R2Image
+            <R2Picture
               {...photo}
               alt=''
               class='about-print__photo'
