@@ -196,6 +196,13 @@ const profileSchema = profilePage
   </head>
   <body class='font-sans font-light'>
     <div class='min-h-screen bg-background text-foreground'>
+      {/* Every page's <main> carries id="main-content". */}
+      <a
+        href='#main-content'
+        class='sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:outline focus:outline-1 focus:outline-foreground'
+      >
+        Skip to content
+      </a>
       <slot name='header'>
         <header class='container mx-auto px-4 py-2'>
           <Navigation />

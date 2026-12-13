@@ -36,7 +36,10 @@ const pageConfig: HomePageConfig = {
 >
   <MotionBoot slot='head' />
   <SiteHeader slot='header' />
-  <main class='bg-background'>
+  <main
+    id='main-content'
+    class='bg-background'
+  >
     {pageConfig.sections.hero && <BlueprintHero />}
     {pageConfig.sections.about && <About />}
     {pageConfig.sections.experience && <Experience />}
