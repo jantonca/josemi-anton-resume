@@ -2,7 +2,6 @@ import { defineConfig } from 'astro/config'
 import icon from 'astro-icon'
 import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
-import cssnano from 'cssnano'
 
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://www.josemianton.com',
@@ -53,12 +52,6 @@ export default defineConfig({
           drop_console: true,
           drop_debugger: true,
         },
-      },
-    },
-    css: {
-      devSourcemap: true,
-      postcss: {
-        plugins: [cssnano()],
       },
     },
   },
