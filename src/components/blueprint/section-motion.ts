@@ -32,7 +32,8 @@ export function whenMotion(start: () => void) {
 type Load = () => Promise<unknown>
 
 const queue: Load[] = []
-let draining: Promise<void> | undefined
+let heroReady: Promise<void> | undefined
+let draining = false
 
 /**
  * Loads a sheet's motion code once the hero is on screen, or straight away on
@@ -42,14 +43,24 @@ let draining: Promise<void> | undefined
  */
 export function afterHero(load: Load) {
   queue.push(load)
-  draining ??= heroShown().then(drain)
+  heroReady ??= heroShown()
+  if (draining) return
+  draining = true
+  void heroReady.then(drain)
 }
 
 async function drain() {
-  for (const load of queue) {
+  // Taken from the front, so a sheet whose script runs while the ones before
+  // it load still loads, and one that runs after the queue empties starts it
+  // again.
+  for (let load = queue.shift(); load; load = queue.shift()) {
     // One sheet failing to load must not keep the sheets after it still.
     await load().catch(reportError)
   }
+  draining = false
+  // The sheets create their pins once fonts are in (whenMotion), which can be
+  // after their code has loaded; measure and land only then.
+  await motionReady
   ScrollTrigger.refresh()
   landOnLinkedSheet()
 }
@@ -71,6 +82,9 @@ const INPUT_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
 let visitorMoved = false
 for (const type of INPUT_EVENTS) addEventListener(type, () => (visitorMoved = true), { once: true, passive: true })
 
+/** The fragment the visit opened with; if it changes later, it is no longer a link to follow. */
+const linkedHash = location.hash
+
 /**
  * A visit to a link such as /#about lands on that sheet. The browser jumps to
  * it on load, before the pins above it reshape the page, so it lands again
@@ -79,9 +93,9 @@ for (const type of INPUT_EVENTS) addEventListener(type, () => (visitorMoved = tr
  */
 function landOnLinkedSheet() {
   const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-  if (visitorMoved || visit?.type !== 'navigate' || location.hash.length < 2) return
-  const section = document.getElementById(decodeURIComponent(location.hash.slice(1)))
-  if (!section?.matches('[data-sheet]')) return
+  if (visitorMoved || visit?.type !== 'navigate') return
+  const section = linkedSheet()
+  if (!section) return
   const top = startOf(section)
   const lenis = motionReady ? startSmoothScroll() : undefined
   if (lenis) {
@@ -89,6 +103,18 @@ function landOnLinkedSheet() {
     lenis.resize()
     lenis.scrollTo(top, { immediate: true })
   } else window.scrollTo({ top, behavior: 'instant' })
+}
+
+function linkedSheet(): HTMLElement | null {
+  if (linkedHash.length < 2 || location.hash !== linkedHash) return null
+  let id: string
+  try {
+    id = decodeURIComponent(linkedHash.slice(1))
+  } catch {
+    return null // A malformed fragment such as #%ZZ names no sheet.
+  }
+  const section = document.getElementById(id)
+  return section?.matches('[data-sheet]') ? section : null
 }
 
 /** Resolves two frames after the hero appears, or when there is no intro to wait for. */
