@@ -5,6 +5,7 @@
 import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
 import { carriageAt, distanceLabel, railState, sheetNumber, statusOf, type RailState } from './header-rail'
 import { NAV_STRIP_QUERY } from './motion-queries'
+import { startOf } from './section-motion'
 
 /** How long the carriage's readout stays up after the scroll stops, in ms. */
 const TAG_LINGER = 900
@@ -65,17 +66,6 @@ function collect(header: HTMLElement, nav: HTMLElement): Sheet[] {
 function boxOf(section: HTMLElement): HTMLElement {
   const parent = section.parentElement
   return parent?.classList.contains('pin-spacer') ? parent : section
-}
-
-/**
- * Where a sheet starts. A pinned sheet starts where its pin does: once passed,
- * the sheet itself sits at the far end of its spacer.
- */
-function startOf(section: HTMLElement): number {
-  const pin = ScrollTrigger.getAll().find((trigger) => trigger.pin === section)
-  if (pin) return pin.start
-  const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0
-  return section.getBoundingClientRect().top + window.scrollY - margin
 }
 
 function createRail(header: HTMLElement, nav: HTMLElement, sheets: Sheet[], strip: MediaQueryList): Rail {

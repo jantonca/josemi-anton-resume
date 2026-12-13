@@ -1,7 +1,7 @@
 // When the sheets below the hero start their motion. This module loads with
 // the page; each sheet's own motion code loads after the hero is on screen,
 // so it does not hold up the first paint.
-import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
+import { gsap, ScrollTrigger, startSmoothScroll } from '@/lib/motion/scroll'
 import { PINNED_QUERY, REDUCED_MOTION_QUERY } from './motion-queries'
 
 const root = document.documentElement
@@ -13,9 +13,10 @@ function enableSheetMotion() {
     root.classList.add('bp-pinned')
     return () => root.classList.remove('bp-pinned')
   })
-  // This runs in the same task that pinned the hero. Measure that pin now, so
-  // its spacing is in place before the next paint; a frame later, the first
-  // frame would show the next sheet under the hero and then jump it away.
+  // If the hero pinned before this ran, its pin was measured without the
+  // sheet layout. Measure it again now, so its spacing is in place before the
+  // next paint; a frame later, the first frame would show the next sheet
+  // under the hero and then jump it away.
   ScrollTrigger.refresh()
 }
 
@@ -50,9 +51,45 @@ async function drain() {
     await load().catch(reportError)
   }
   ScrollTrigger.refresh()
+  landOnLinkedSheet()
+}
+
+/**
+ * Where a sheet starts. A pinned sheet starts where its pin does: once passed,
+ * the sheet itself sits at the far end of its spacer. Any other starts at its
+ * top, less its scroll margin.
+ */
+export function startOf(section: HTMLElement): number {
+  const pin = ScrollTrigger.getAll().find((trigger) => trigger.pin === section)
+  if (pin) return pin.start
+  const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0
+  return section.getBoundingClientRect().top + window.scrollY - margin
 }
 
 const INPUT_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+
+let visitorMoved = false
+for (const type of INPUT_EVENTS) addEventListener(type, () => (visitorMoved = true), { once: true, passive: true })
+
+/**
+ * A visit to a link such as /#about lands on that sheet. The browser jumps to
+ * it on load, before the pins above it reshape the page, so it lands again
+ * once they all exist; not on a reload or a step back, where the browser
+ * restores its own place, nor once the visitor has moved.
+ */
+function landOnLinkedSheet() {
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  if (visitorMoved || visit?.type !== 'navigate' || location.hash.length < 2) return
+  const section = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+  if (!section?.matches('[data-sheet]')) return
+  const top = startOf(section)
+  const lenis = motionReady ? startSmoothScroll() : undefined
+  if (lenis) {
+    // Lenis clamps to the page height it last measured, before the pins grew it.
+    lenis.resize()
+    lenis.scrollTo(top, { immediate: true })
+  } else window.scrollTo({ top, behavior: 'instant' })
+}
 
 /** Resolves two frames after the hero appears, or when there is no intro to wait for. */
 function heroShown() {
