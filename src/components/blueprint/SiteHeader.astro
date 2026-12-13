@@ -5,6 +5,7 @@
 // cell, and the ones ahead are still hidden lines. Below the strip's
 // breakpoint the cells fold into a drawing register behind an Index button.
 import { avatarSvg } from './avatar-svg'
+import { SHEETS as sheets, indexNumber as numberOf } from './sheet-index'
 import './blueprint-sheet.css'
 import './blueprint-chrome.css'
 import './avatar.css'
@@ -12,16 +13,6 @@ import './site-header.css'
 import './site-rail.css'
 import './site-register.css'
 
-const sheets = [
-  { id: 'about', name: 'About' },
-  { id: 'experience', name: 'Experience' },
-  { id: 'selected-work', name: 'Selected Work' },
-  { id: 'skills', name: 'Skills' },
-  { id: 'education', name: 'Education' },
-  { id: 'contact', name: 'Contact' },
-] as const
-
-const numberOf = (k: number) => String(k + 1).padStart(2, '0')
 const count = numberOf(sheets.length - 1)
 ---
 

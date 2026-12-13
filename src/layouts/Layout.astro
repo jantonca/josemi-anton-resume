@@ -1,7 +1,6 @@
 ---
 import type { LayoutProps } from '@/types'
 import ThemeProvider from '../components/ThemeProvider.astro'
-import Navigation from '../components/Navigation.astro'
 import { socialLinksContent } from '@/content/socialLinksContent'
 import { heroContent } from '@/content/hero'
 import { educationContent } from '@/content/education'
@@ -203,11 +202,7 @@ const profileSchema = profilePage
       >
         Skip to content
       </a>
-      <slot name='header'>
-        <header class='container mx-auto px-4 py-2'>
-          <Navigation />
-        </header>
-      </slot>
+      <slot name='header' />
       <slot />
     </div>
   </body>

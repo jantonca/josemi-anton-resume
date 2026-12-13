@@ -11,9 +11,11 @@ interface Props {
   number: string
   title: string
   class?: string
+  /** The title's level: h2 for a section of the home page, h1 for a page that is one sheet. */
+  heading?: 'h1' | 'h2'
 }
 
-const { id, number, title, class: className } = Astro.props
+const { id, number, title, class: className, heading: Heading = 'h2' } = Astro.props
 ---
 
 <section
@@ -39,15 +41,15 @@ const { id, number, title, class: className } = Astro.props
 
   <div class='sheet__inner'>
     <div class='sheet__head'>
-      <h2
+      <Heading
         class='sheet__title font-heading'
         id={`${id}-heading`}
-        data-render
-        data-note='h2.sheet__title'
+        data-render=''
+        data-note={`${Heading}.sheet__title`}
       >
         <span class='sheet__number'>{number}</span>
         {title}
-      </h2>
+      </Heading>
       <span
         class='sheet__rule'
         aria-hidden='true'

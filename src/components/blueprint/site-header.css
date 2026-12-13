@@ -1,13 +1,7 @@
 /* The header: a title block of cells over the drafting rail (site-rail.css).
-   Theme custom properties come from blueprint-sheet.css. The strip's
-   breakpoint matches NAV_STRIP_QUERY in motion-queries.ts. */
-
-:root {
-  --site-header-h: 4rem;
-  /* Shared with the hero sheet so the logo lines up with the copy and the
-     copy always clears the sheet's frame and rulers. */
-  --site-gutter: clamp(1.5rem, 5vw, 4.5rem);
-}
+   Theme custom properties and the header's height come from
+   blueprint-sheet.css. The strip's breakpoint matches NAV_STRIP_QUERY in
+   motion-queries.ts. */
 
 .site-header {
   --rule: rgb(var(--bp-ink) / 0.36);

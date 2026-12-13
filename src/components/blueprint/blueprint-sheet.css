@@ -2,6 +2,15 @@
    Brand colours only: nonphoto, vivid and honolulu on the federal navy ground
    in dark mode; marian and honolulu on light cyan. */
 
+/* Set here, not with the header, because the sheets measure from them on
+   pages the header is not on. */
+:root {
+  --site-header-h: 4rem;
+  /* Shared with the hero sheet so the logo lines up with the copy and the
+     copy always clears the sheet's frame and rulers. */
+  --site-gutter: clamp(1.5rem, 5vw, 4.5rem);
+}
+
 /* Theme for the hero, every sheet after it and the header over them. */
 .bp,
 .sheet,

@@ -1,25 +1,137 @@
 ---
+// The 404 page: a sheet missing from the set, with the set's index under it
+// to find the way back. Drawn as the home page's sheets are (Sheet.astro).
 import Layout from '../layouts/Layout.astro'
+import Sheet from '../components/blueprint/Sheet.astro'
+import { SHEETS, indexNumber } from '../components/blueprint/sheet-index'
+
+const count = indexNumber(SHEETS.length - 1)
+const index = [
+  { href: '/', no: '00', name: 'Cover' },
+  ...SHEETS.map((sheet, k) => ({ href: `/#${sheet.id}`, no: indexNumber(k), name: sheet.name })),
+]
 ---
 
 <Layout
   title='Page not found | Josemi Antón'
   description='The requested page could not be found.'
 >
-  <main
-    id='main-content'
-    class='container mx-auto flex min-h-screen max-w-4xl flex-col items-start justify-center gap-6 px-4 py-24'
-  >
-    <p class='font-mono text-sm text-pacific'>404</p>
-    <h1 class='font-heading text-4xl font-bold md:text-6xl'>Page not found</h1>
-    <p class='max-w-2xl text-lg text-muted-foreground'>
-      The page you requested does not exist or may have moved.
-    </p>
-    <a
-      href='/'
-      class='rounded-md border border-pacific px-5 py-3 text-pacific transition-colors hover:bg-pacific/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pacific focus-visible:ring-offset-2'
+  <main id='main-content'>
+    <Sheet
+      id='not-found'
+      number='404'
+      title='Sheet not found'
+      heading='h1'
+      class='sheet--lost'
     >
-      Return home
-    </a>
+      <p
+        class='lost__lead'
+        data-render
+      >
+        There is no sheet at this address. It may have moved, or the link may be mistyped. Every sheet in the set is
+        listed below.
+      </p>
+      <nav
+        class='lost__index'
+        aria-label='Sheets in the set'
+      >
+        <p
+          class='lost__caption'
+          aria-hidden='true'
+        >
+          <span>Drawing register</span>
+          <span>{count} sheets</span>
+        </p>
+        <ol>
+          {
+            index.map(({ href, no, name }) => (
+              <li data-render>
+                <a href={href}>
+                  <span
+                    class='lost__no'
+                    aria-hidden='true'
+                  >
+                    {no}
+                  </span>
+                  <span class='lost__name font-heading'>{name}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+    </Sheet>
   </main>
 </Layout>
+
+<style>
+  /* The sheet is rendered by Sheet.astro, outside this page's style scope. */
+  :global(.sheet--lost) {
+    display: flex;
+    min-height: 100svh;
+    align-items: center;
+  }
+
+  :global(.sheet--lost .sheet__inner) {
+    width: 100%;
+    max-width: 52rem;
+  }
+
+  .lost__lead {
+    max-width: 36rem;
+    margin: clamp(1.5rem, 4svh, 2.5rem) 0;
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  .lost__caption {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgb(var(--bp-ink) / 0.36);
+    color: rgb(var(--bp-ink) / 0.7);
+    font: 400 0.6875rem/1 var(--bp-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .lost__index ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lost__index li {
+    border-bottom: 1px solid rgb(var(--bp-ink) / 0.18);
+  }
+
+  .lost__index a {
+    display: flex;
+    gap: 1.25rem;
+    align-items: baseline;
+    padding: 0.75rem 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .lost__index a:is(:hover, :focus-visible) .lost__name {
+    color: rgb(var(--bp-ink));
+  }
+
+  .lost__index a:focus-visible {
+    outline: 1px solid hsl(var(--foreground));
+    outline-offset: 2px;
+  }
+
+  .lost__no {
+    min-width: 2ch;
+    color: rgb(var(--bp-ink) / 0.7);
+    font: 400 0.75rem/1 var(--bp-mono);
+    letter-spacing: 0.08em;
+  }
+
+  .lost__name {
+    font-size: 1.25rem;
+    transition: color 0.2s;
+  }
+</style>
