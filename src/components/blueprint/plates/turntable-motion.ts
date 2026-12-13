@@ -10,12 +10,12 @@ import { BARE, drawThumbnail } from './car-render'
 import { all, light, one, type Choreographer } from './plate-motion'
 import { DISC, STILLS, SWATCH, cameraAt, dialPoint, stillCamera, stillId } from './spin-scene'
 import { ROUND, ghostPlace, sessionAt, type Session } from './spin-session'
+import { THUMBNAIL_PARTS } from './turntable-stills'
 
 const f2 = (n: number) => (Math.round(n * 100) / 100).toString()
 const pad = (n: number, width: number) => String(n).padStart(width, '0')
 /** How far the click ring spreads beyond the swatch's own. */
 const PING = 12
-const LIVE = ['under', 'coat', 'glass', 'lines', 'tyres', 'rims'] as const
 
 export const turntable: Choreographer = (art) => {
   const cars = { nx: buildCar(), hilux: buildCar(UTE) }
@@ -44,7 +44,7 @@ export const turntable: Choreographer = (art) => {
     cursor: one(art, '[data-cursor]'),
     press: one(art, '[data-cursor-press]'),
   }
-  const livePaths = LIVE.map((name) => one(parts.live, `[data-live="${name}"]`))
+  const livePaths = THUMBNAIL_PARTS.map((name) => one(parts.live, `[data-live="${name}"]`))
 
   // Each value as last written, so a tick writes only what has changed.
   const held = new WeakMap<Element, Map<string, string>>()
@@ -101,7 +101,7 @@ export const turntable: Choreographer = (art) => {
     if (s.live.shown > 0 && Math.abs(s.azimuth - liveAzimuth) > 0.05) {
       liveAzimuth = s.azimuth
       const marks = drawThumbnail(cars.hilux, still(s.azimuth), BARE)
-      LIVE.forEach((name, k) => attr(livePaths[k], 'd', marks[name]))
+      THUMBNAIL_PARTS.forEach((name, k) => attr(livePaths[k], 'd', marks[name]))
     }
     const [dx, dy] = dialPoint(s.azimuth)
     attr(parts.dial, 'cx', f2(dx))

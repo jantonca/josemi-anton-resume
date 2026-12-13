@@ -21,6 +21,7 @@ import {
   VIEWER,
 } from '../../src/components/blueprint/plates/spin-scene.ts'
 import { ROUND, orbitAt, sessionAt, turnAt } from '../../src/components/blueprint/plates/spin-session.ts'
+import { THUMBNAIL_PARTS, stillDrawer } from '../../src/components/blueprint/plates/turntable-stills.ts'
 
 const near = (actual, expected, label, within = 0.05) =>
   assert.ok(Math.abs(actual - expected) <= within, `${label}: ${actual} ≠ ${expected}`)
@@ -113,6 +114,22 @@ describe('configurators scene', () => {
     const [, south] = projectView({ azimuth: 0, tilt: STILL.tilt }, [0, -80, 0])
     const [, north] = projectView({ azimuth: 0, tilt: STILL.tilt }, [0, 80, 0])
     assert.ok(south > north)
+  })
+})
+
+describe('configurators stills', () => {
+  it('stacks every part a thumbnail draws, each once', () => {
+    const marks = stillDrawer()(0)
+    assert.deepEqual([...THUMBNAIL_PARTS].sort(), Object.keys(marks).sort())
+  })
+
+  it('draws a still in the browser exactly as the build would', () => {
+    const [nx, ute] = [buildCar(), buildCar(UTE)]
+    const camera = stillCamera([nx, ute])
+    const draw = stillDrawer()
+    for (let k = 0; k < STILLS; k += 1) {
+      assert.deepEqual(draw(k), drawThumbnail(nx, camera(stillPlace(k).turn), BARE), `still ${k}`)
+    }
   })
 })
 

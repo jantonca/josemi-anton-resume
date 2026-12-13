@@ -14,6 +14,7 @@ import './turntable.css'
 import { UTE } from './car-bodies'
 import { buildCar } from './car-model'
 import { BARE, drawThumbnail } from './car-render'
+import { THUMBNAIL_PARTS, stillDrawer } from './turntable-stills'
 import { headOf, type Pt } from './plate-marks'
 import { PRODUCTS, sessionAt } from './spin-session'
 import {
@@ -39,10 +40,15 @@ const cars = { nx: buildCar(), hilux: buildCar(UTE) }
 const still = stillCamera([cars.nx, cars.hilux])
 const pose = sessionAt(0)
 
-/** The NX from every bearing round the ring, each painted as the session opens. */
+/**
+ * The NX from every bearing round the ring, each painted as the session opens.
+ * Only the still at the gate is drawn here; the browser draws the rest
+ * (turntable-stills.ts).
+ */
+const drawStill = stillDrawer()
 const stills = Array.from({ length: STILLS }, (_, k) => ({
   ...stillPlace(k),
-  marks: drawThumbnail(cars.nx, still(stillPlace(k).turn), BARE),
+  marks: k === pose.gate ? drawStill(k) : null,
   tone: pose.stills[k].tone,
 }))
 const live = drawThumbnail(cars.hilux, still(pose.azimuth), BARE)
@@ -197,30 +203,13 @@ const counter = `still ${String(pose.gate + 1).padStart(2, '0')} / ${STILLS}`
             style={`--tone: ${tone}`}
             data-still={k}
           >
-            <path
-              class='pl-thumb__under'
-              d={marks.under}
-            />
-            <path
-              class='pl-thumb__coat'
-              d={marks.coat}
-            />
-            <path
-              class='pl-thumb__glass'
-              d={marks.glass}
-            />
-            <path
-              class='pl-thumb__lines'
-              d={marks.lines}
-            />
-            <path
-              class='pl-thumb__tyres'
-              d={marks.tyres}
-            />
-            <path
-              class='pl-thumb__rims'
-              d={marks.rims}
-            />
+            {marks &&
+              THUMBNAIL_PARTS.map((part) => (
+                <path
+                  class={`pl-thumb__${part}`}
+                  d={marks[part]}
+                />
+              ))}
           </g>
         </g>
       ))
@@ -315,30 +304,15 @@ const counter = `still ${String(pose.gate + 1).padStart(2, '0')} / ${STILLS}`
       opacity='0'
       data-viewer-live
     >
-      <path
-        class='pl-thumb__under'
-        d={live.under}
-        data-live='under'></path>
-      <path
-        class='pl-thumb__coat'
-        d={live.coat}
-        data-live='coat'></path>
-      <path
-        class='pl-thumb__glass'
-        d={live.glass}
-        data-live='glass'></path>
-      <path
-        class='pl-thumb__lines'
-        d={live.lines}
-        data-live='lines'></path>
-      <path
-        class='pl-thumb__tyres'
-        d={live.tyres}
-        data-live='tyres'></path>
-      <path
-        class='pl-thumb__rims'
-        d={live.rims}
-        data-live='rims'></path>
+      {
+        THUMBNAIL_PARTS.map((part) => (
+          <path
+            class={`pl-thumb__${part}`}
+            d={live[part]}
+            data-live={part}
+          />
+        ))
+      }
     </g>
   </g>
   <ellipse

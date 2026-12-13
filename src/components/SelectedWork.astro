@@ -214,5 +214,13 @@ const year = new Date().getFullYear()
 <script>
   import { afterHero } from './blueprint/section-motion'
 
+  // The turntable plate's stills are drawn here, not shipped in the HTML;
+  // this runs with or without motion.
+  afterHero(async () => {
+    const plate = document.querySelector('[data-plate="configurators"]')
+    if (!plate) return
+    const { drawStills } = await import('./blueprint/plates/turntable-stills')
+    drawStills(plate)
+  })
   afterHero(() => import('./blueprint/set-motion'))
 </script>
