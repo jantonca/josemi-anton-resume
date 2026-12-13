@@ -20,6 +20,16 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site)
 const homepageURL = new URL('/', Astro.site ?? canonicalURL).href
 const socialUrls = socialLinksContent.socialLinks.map((link) => link.url)
 
+// Every face in src/styles/fonts.css is on the first screen, and the hero
+// waits for document.fonts.ready before it draws, so fetch them alongside the
+// CSS instead of after it has been parsed.
+const preloadFonts = [
+  '/fonts/akzidenz-grotesk-regular.woff2',
+  '/fonts/proto-grotesk-extralight.woff2',
+  '/fonts/proto-grotesk-light.woff2',
+  '/fonts/proto-grotesk-regular.woff2',
+]
+
 const profileImageURL = 'https://cdn.josemianton.com/images/profile.jpg'
 const profileImageAlt = 'Josemi Antón, Senior Frontend Engineer'
 
@@ -77,6 +87,17 @@ const profileSchema = profilePage
       name='viewport'
       content='width=device-width'
     />
+    {
+      preloadFonts.map((href) => (
+        <link
+          rel='preload'
+          href={href}
+          as='font'
+          type='font/woff2'
+          crossorigin
+        />
+      ))
+    }
     <link
       rel='icon'
       type='image/svg+xml'
