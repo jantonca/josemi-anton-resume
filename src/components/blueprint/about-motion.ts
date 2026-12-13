@@ -7,7 +7,8 @@ import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
 import { createScan } from './about-scan'
 import { PINNED_QUERY } from './motion-queries'
 import { createExposure } from './print-exposure'
-import { playOnPass, whenMotion, wipe } from './sheet-motion'
+import { whenMotion } from './section-motion'
+import { playOnPass, wipe } from './sheet-motion'
 import { split } from './split'
 
 /** How far the driver gear turns over the whole roll, in degrees. */

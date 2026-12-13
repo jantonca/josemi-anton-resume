@@ -254,5 +254,7 @@ const photo = {
 </Sheet>
 
 <script>
-  import './blueprint/about-motion'
+  import { afterHero } from './blueprint/section-motion'
+
+  afterHero(() => import('./blueprint/about-motion'))
 </script>

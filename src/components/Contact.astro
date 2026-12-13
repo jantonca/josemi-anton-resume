@@ -234,5 +234,7 @@ const year = new Date().getFullYear()
 </Sheet>
 
 <script>
-  import './blueprint/contact/send-motion'
+  import { afterHero } from './blueprint/section-motion'
+
+  afterHero(() => import('./blueprint/contact/send-motion'))
 </script>

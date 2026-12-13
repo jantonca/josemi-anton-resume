@@ -13,7 +13,8 @@ import { cornersOf, deskTransform, drawingTransform, frame, mixViews, type Place
 import { draftOf } from './set-draft'
 import { createReveal, type Reveal, type RevealKind } from './set-reveals'
 import { createSetSequence, easeInOut } from './set-sequence'
-import { playOnPass, whenMotion } from './sheet-motion'
+import { whenMotion } from './section-motion'
+import { playOnPass } from './sheet-motion'
 
 /** Scroll for each part of the run, in viewport heights. */
 const TIMING = { intro: 0.35, lift: 0.8, render: 0.85, hold: 0.55, lower: 0.7, outro: 0.4 }

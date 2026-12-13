@@ -101,5 +101,7 @@ const films = groups.map((group, index) => {
 </Sheet>
 
 <script>
-  import './blueprint/skills/stack-motion'
+  import { afterHero } from './blueprint/section-motion'
+
+  afterHero(() => import('./blueprint/skills/stack-motion'))
 </script>

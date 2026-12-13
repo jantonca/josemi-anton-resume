@@ -58,7 +58,10 @@ const { id, number, title, class: className } = Astro.props
 </section>
 
 <script>
-  import { drawSheet, whenMotion } from './sheet-motion'
+  import { afterHero, whenMotion } from './section-motion'
 
-  whenMotion(() => document.querySelectorAll<HTMLElement>('[data-sheet]').forEach(drawSheet))
+  afterHero(async () => {
+    const { drawSheet } = await import('./sheet-motion')
+    whenMotion(() => document.querySelectorAll<HTMLElement>('[data-sheet]').forEach(drawSheet))
+  })
 </script>

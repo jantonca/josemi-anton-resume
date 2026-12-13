@@ -9,7 +9,8 @@
 // render as they come up the page.
 import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
 import { PINNED_QUERY } from '../motion-queries'
-import { playOnPass, whenMotion } from '../sheet-motion'
+import { whenMotion } from '../section-motion'
+import { playOnPass } from '../sheet-motion'
 import { cornersAt, facing, filmTransform, frame, mixCameras, toCamera, type Camera, type Size } from './film-camera'
 import { RUN_LENGTH, createFilmRun, type FilmRun, type RunKind } from './film-runs'
 import { createFilmSequence } from './film-sequence'

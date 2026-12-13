@@ -11,7 +11,8 @@
 // address and opens a message (send-address.ts).
 import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
 import { PINNED_QUERY } from '../motion-queries'
-import { playOnPass, RENDER_LINE, whenMotion, wipe } from '../sheet-motion'
+import { whenMotion } from '../section-motion'
+import { playOnPass, RENDER_LINE, wipe } from '../sheet-motion'
 import { split } from '../split'
 import { createStageScan } from '../stage-scan'
 import { createPainter } from './plane-paint'

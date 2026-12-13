@@ -204,5 +204,7 @@ const STREAKS = Array.from({ length: 16 }, (_, k) => {
 </Sheet>
 
 <script>
-  import './blueprint/work-motion'
+  import { afterHero } from './blueprint/section-motion'
+
+  afterHero(() => import('./blueprint/work-motion'))
 </script>

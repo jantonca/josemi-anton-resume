@@ -13,7 +13,8 @@
 // size changes.
 import { gsap, ScrollTrigger } from '@/lib/motion/scroll'
 import { PINNED_QUERY } from '../motion-queries'
-import { playOnPass, whenMotion, wipe } from '../sheet-motion'
+import { whenMotion } from '../section-motion'
+import { playOnPass, wipe } from '../sheet-motion'
 import { split, type Split } from '../split'
 import { createStageScan } from '../stage-scan'
 import australia from '../australia-coast.json'
