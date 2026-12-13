@@ -1,30 +1,24 @@
 ---
 // src/components/ThemeProvider.astro
 import type { ThemeConfig } from '../types/theme'
+import InlineScript from './InlineScript.astro'
 
 interface Props extends ThemeConfig {}
 
 const { defaultTheme = 'dark', storageKey = 'theme-preference' } = Astro.props
----
 
-<!--
-  Initialized in head, so it only runs once and applies theme immediately
--->
-<script is:inline define:vars={{ defaultTheme, storageKey }}>
-  function getInitialTheme() {
-    const savedTheme = localStorage.getItem(storageKey)
-    const prefersDark = window.matchMedia(
-      '(prefers-color-scheme: dark)'
-    ).matches
-
-    return savedTheme || (prefersDark ? 'dark' : defaultTheme)
-  }
-
-  // Apply theme immediately to avoid flash
-  const theme = getInitialTheme()
+// Runs in <head> before first paint, so the saved theme applies without a flash.
+const initialTheme = `(() => {
+  const storageKey = ${JSON.stringify(storageKey)}
+  const savedTheme = localStorage.getItem(storageKey)
+  const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches
+  const theme = savedTheme || (prefersDark ? 'dark' : ${JSON.stringify(defaultTheme)})
   document.documentElement.classList.toggle('dark', theme === 'dark')
   localStorage.setItem(storageKey, theme)
-</script>
+})()`
+---
+
+<InlineScript code={initialTheme} />
 
 <script>
   const storageKey = 'theme-preference'
