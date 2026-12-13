@@ -14,7 +14,9 @@ export default defineConfig({
 
   // Astro hashes the page's scripts and styles into a CSP <meta>; inline
   // scripts register their own hashes through InlineScript.astro. Everything
-  // the page does not use is denied. Markup sets CSS variables through style
+  // the page does not use is denied, except same-origin requests: auditing
+  // tools such as Lighthouse read /robots.txt and /llms.txt from inside the
+  // page, and would report them missing. Markup sets CSS variables through style
   // attributes, so style-src-attr allows them; style-src repeats that for
   // browsers without the -elem/-attr directives (Safari before 15.4), which
   // would otherwise block every attribute. A meta CSP cannot set
@@ -25,6 +27,7 @@ export default defineConfig({
         "default-src 'none'",
         "img-src 'self' https://cdn.josemianton.com",
         "font-src 'self'",
+        "connect-src 'self'",
         "worker-src 'none'",
         "base-uri 'none'",
         "form-action 'none'",
