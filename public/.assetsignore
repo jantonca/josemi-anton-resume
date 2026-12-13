@@ -1,2 +1,6 @@
 _worker.js
 _routes.json
+# Local-only copies: /images/* is served from R2 by the Worker, and the
+# manifest is a build record for the asset sync, not a public file.
+images/
+assets-manifest.json
