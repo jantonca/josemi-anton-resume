@@ -1,5 +1,48 @@
 # Changelog
 
+## [2026-12-13] - Launch hardening
+
+### Added
+
+- **Security headers** (`public/_headers`): HSTS, `nosniff`,
+  Referrer-Policy, Permissions-Policy, COOP, `X-Frame-Options` and
+  `frame-ancestors 'none'` on every static response; `/assets` cached for a
+  year, fonts for a week; `noindex` on the CDN host's copies of the site
+- **Content Security Policy**: Astro hashes every script and style into a
+  CSP `<meta>`; inline scripts register theirs through `InlineScript.astro`
+- **`/llms.txt`**: the résumé as Markdown for AI assistants, generated from
+  the content modules
+- **Skip link** to the page content, the first stop for keyboard users
+- Structured data now lists education (`alumniOf`) and languages, and links
+  the profile page to a WebSite node
+
+### Changed
+
+- Each sheet's motion code loads once the hero is on screen, so it no longer
+  competes with the hero; the four first-screen font faces are preloaded; the
+  configurators plate's eighteen car stills are drawn in the browser rather
+  than shipped as 186 KB of HTML. Lighthouse mobile (median of three runs on
+  previews): performance 80 → 93, LCP 4.4 s → 3.1 s, total blocking time
+  185 ms → 60 ms; desktop 95 → 99
+- The About photo is served as AVIF where supported (147 KB → 103 KB)
+- The 404 page is redrawn as a sheet of the blueprint set, with the set's
+  index linking back to every sheet
+- Dependencies updated within their ranges (Astro 7.5); cssnano dropped in
+  favour of Vite's own CSS minifier
+
+### Fixed
+
+- Opening the home page at a sheet's address (`/#skills`) now lands on that
+  sheet on desktop; the pins used to leave it short
+- Lighthouse could not read `robots.txt` once the CSP was in place;
+  same-origin fetches are allowed again
+- The viewport meta sets `initial-scale=1`
+
+### Removed
+
+- The old design's hero, navigation, theme toggle and logo components, their
+  styles and types, and the `clsx` and `tailwind-merge` packages
+
 ## [2026-08-31] - SEO & Selected Work
 
 ### Added

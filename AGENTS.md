@@ -56,6 +56,11 @@ reason.
 - **Secrets:** R2/Cloudflare credentials (`CF_ACCOUNT_ID`,
   `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`) come from
   env only. Never commit `.env`; never hardcode keys.
+- **Content Security Policy:** `security.csp` in `astro.config.mjs` hashes
+  every bundled script and style into a `<meta>`. Write any inline script
+  with `InlineScript.astro`, which registers its hash; a bare `is:inline`
+  script runs only while it sits above that `<meta>`. Security and cache
+  headers live in `public/_headers`.
 - **Styling:** Tailwind v4 utilities via `@tailwindcss/vite`. No CSS-in-JS,
   no new styling system without justification.
 - **Accessibility:** all `<img>` / `R2Image` need descriptive alt text
