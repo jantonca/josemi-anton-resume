@@ -19,6 +19,13 @@ html:not(.dark) .sheet {
   --sheet-shadow: rgb(3 4 94 / 0.22);
 }
 
+/* The shadow reaches into the first screen while the hero waits to draw; on
+   desktop the hero's pin then pushes the sheet a screen down, which browsers
+   count as a layout shift. Cast it only once the hero is drawn. */
+html.bp-hero-motion:not(.bp-ready) .sheet {
+  box-shadow: none;
+}
+
 .sheet__frame {
   position: absolute;
   inset: var(--bp-inset);

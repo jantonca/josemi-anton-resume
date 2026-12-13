@@ -13,6 +13,10 @@ function enableSheetMotion() {
     root.classList.add('bp-pinned')
     return () => root.classList.remove('bp-pinned')
   })
+  // This runs in the same task that pinned the hero. Measure that pin now, so
+  // its spacing is in place before the next paint; a frame later, the first
+  // frame would show the next sheet under the hero and then jump it away.
+  ScrollTrigger.refresh()
 }
 
 const motionReady = window.matchMedia(REDUCED_MOTION_QUERY).matches
