@@ -1,6 +1,9 @@
 ---
 // The 404 page: a sheet missing from the set, with the set's index under it
-// to find the way back. Drawn as the home page's sheets are (Sheet.astro).
+// to find the way back. Drawn as the home page's sheets are (Sheet.astro),
+// except that its copy carries no data-render: a block renders as it scrolls
+// past the render line, and on a page this short a block that starts below
+// the line could never pass it.
 import Layout from '../layouts/Layout.astro'
 import Sheet from '../components/blueprint/Sheet.astro'
 import { SHEETS, indexNumber } from '../components/blueprint/sheet-index'
@@ -24,10 +27,7 @@ const index = [
       heading='h1'
       class='sheet--lost'
     >
-      <p
-        class='lost__lead'
-        data-render
-      >
+      <p class='lost__lead'>
         There is no sheet at this address. It may have moved, or the link may be mistyped. Every sheet in the set is
         listed below.
       </p>
@@ -45,7 +45,7 @@ const index = [
         <ol>
           {
             index.map(({ href, no, name }) => (
-              <li data-render>
+              <li>
                 <a href={href}>
                   <span
                     class='lost__no'
