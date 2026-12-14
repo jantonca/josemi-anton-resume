@@ -1,0 +1,372 @@
+/* The Contact sheet: the notes and the flight plan beside the drawing of
+   the plane (PlaneDrawing.astro), with the set's title block along its
+   foot. Stacked by default; on desktop with motion the sheet pins and the
+   drawing fills the stage beside the notes. */
+
+.send {
+  position: relative;
+  display: grid;
+  gap: clamp(2rem, 6svh, 3.5rem);
+}
+
+.send__notes,
+.send__figure,
+.send__block {
+  position: relative;
+  z-index: 1;
+}
+
+.send__kicker,
+.send__plan-title,
+.send__step {
+  margin: 0 0 0.75rem;
+  font: 400 11px/1.2 var(--bp-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-accent));
+}
+
+:is(.send__kicker, .send__plan-title, .send__step) span[lang] {
+  color: rgb(var(--bp-ink) / 0.6);
+}
+
+.send__intro {
+  max-width: 34rem;
+  margin: 0 0 2rem;
+  font-size: 1.125rem;
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgb(var(--bp-ink) / 0.85);
+}
+
+/* ---------- The flight plan ---------- */
+
+.send__plan {
+  container: send-plan / inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgb(var(--bp-ink) / 0.36);
+}
+
+.send__route {
+  border-bottom: 1px solid rgb(var(--bp-ink) / 0.2);
+  transition: background-color 0.2s ease;
+}
+
+.send__route:hover,
+.send__route:focus-within {
+  background-color: rgb(var(--bp-accent) / 0.08);
+}
+
+.send__link,
+.send__route--mail {
+  display: grid;
+  grid-template-columns: 1.75rem 6.25rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  padding: 0.6rem 0.5rem;
+}
+
+.send__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.send__link:focus-visible,
+.send__launch:focus-visible,
+.send__copy:focus-visible,
+.send__source:focus-visible,
+.send__address-link:focus-visible {
+  outline: 2px solid rgb(var(--bp-accent));
+  outline-offset: 2px;
+}
+
+.send__no,
+.send__heading {
+  font: 400 11px/1.4 var(--bp-mono);
+  letter-spacing: 0.06em;
+}
+
+.send__no {
+  color: rgb(var(--bp-accent));
+}
+
+.send__heading {
+  color: rgb(var(--bp-ink) / 0.55);
+  transition: color 0.2s ease;
+}
+
+.send__route:is(:hover, :focus-within) :is(.send__heading, .send__name) {
+  color: rgb(var(--bp-accent));
+}
+
+.send__name {
+  font-size: 1rem;
+  white-space: nowrap;
+  color: rgb(var(--bp-ink) / 0.95);
+  transition: color 0.2s ease;
+}
+
+.send__icon {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.45em;
+  vertical-align: -0.12em;
+}
+
+.send__handle {
+  min-width: 0;
+  font: 400 11.5px/1.4 var(--bp-mono);
+  white-space: nowrap;
+  color: rgb(var(--bp-ink) / 0.7);
+}
+
+/* Rendered, the handle's text sits in its ink layer: that is what is cut short. */
+.send__handle,
+.send__handle > .split-ink {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The email: its address, wireframe until it is launched, and its controls. */
+.send__route--mail {
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    'no name heading'
+    '. address address'
+    '. actions actions';
+  padding-block: 0.85rem;
+}
+
+.send__route--mail .send__no {
+  grid-area: no;
+}
+
+.send__route--mail .send__name {
+  grid-area: name;
+  font-size: 1.15rem;
+}
+
+.send__route--mail .send__heading {
+  grid-area: heading;
+}
+
+.send__address {
+  grid-area: address;
+  min-width: 0;
+  font: 400 14px/1.6 var(--bp-mono);
+  color: rgb(var(--bp-ink) / 0.95);
+}
+
+.send__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@container send-plan (width > 25rem) {
+  .send__route--mail {
+    grid-template-areas:
+      'no name heading'
+      '. address actions';
+  }
+
+  .send__actions {
+    justify-content: flex-end;
+  }
+}
+
+.send__wire > span {
+  display: inline-block;
+  width: calc(var(--n) * 1ch);
+  height: 0.55em;
+  background: rgb(var(--bp-ink) / 0.22);
+}
+
+.send__wire {
+  color: rgb(var(--bp-ink) / 0.45);
+}
+
+.send__address-link {
+  color: inherit;
+  text-decoration: underline dotted rgb(var(--bp-accent));
+  text-underline-offset: 0.25em;
+  overflow-wrap: anywhere;
+}
+
+.send__launch,
+.send__copy {
+  padding: 0.45rem 0.8rem;
+  font: 400 11px/1 var(--bp-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-accent));
+  background: transparent;
+  border: 1px solid rgb(var(--bp-accent));
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.send__launch:hover,
+.send__copy:hover {
+  background: rgb(var(--bp-accent) / 0.16);
+}
+
+.send__launch:active,
+.send__copy:active {
+  translate: 0 1px;
+}
+
+.send__copy {
+  color: rgb(var(--bp-ink) / 0.85);
+  border-color: rgb(var(--bp-ink) / 0.5);
+}
+
+.send__copy[hidden] {
+  display: none;
+}
+
+.send__launch-arrow {
+  margin-left: 0.5em;
+}
+
+/* ---------- The drawing ---------- */
+
+.send__figure {
+  margin: 0;
+}
+
+.send__plot {
+  position: relative;
+}
+
+/* Stacked, the drawing is given height to fold in; the protractor fits its width. */
+.send__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 78svh;
+  aspect-ratio: 4 / 3;
+  overflow: visible;
+  /* Only the marks round the protractor take the pointer. */
+  pointer-events: none;
+}
+
+.send__art .sd-target {
+  pointer-events: auto;
+}
+
+.send__figure .sheet-caption {
+  flex-wrap: wrap;
+}
+
+.send__legend {
+  display: flex;
+  gap: 1.25rem;
+  white-space: nowrap;
+}
+
+.send__legend > span::before {
+  content: '';
+  display: inline-block;
+  width: 2rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  border-top: 1.5px dashed rgb(var(--bp-accent));
+}
+
+/* A mountain fold is dash-dotted: drawn with a gradient, as borders have no such style. */
+.send__legend .send__legend-mountain::before {
+  height: 1.5px;
+  border: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(var(--bp-accent)) 0 8px,
+    transparent 8px 11px,
+    rgb(var(--bp-accent)) 11px 13px,
+    transparent 13px 16px
+  );
+}
+
+.send__source {
+  color: inherit;
+  text-decoration: underline dotted rgb(var(--bp-accent));
+  text-underline-offset: 0.25em;
+}
+
+/* Wide enough, the notes stand beside the drawing, as when pinned. */
+@media (min-width: 900px) {
+  .send {
+    grid-template-columns: minmax(18rem, 32%) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 3vw, 3.5rem);
+  }
+
+  .send__notes {
+    grid-row: 1 / span 2;
+  }
+
+  .send__block {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Pinned: the drawing beside the notes ---------- */
+
+html.bp-pinned .sheet--send .sheet__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* The stage: the page's blue under a lamp, on grid paper, out to the frame. */
+html.bp-pinned .send {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(19rem, 30%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem clamp(1.5rem, 3vw, 3.5rem);
+  margin: 0 calc(var(--bp-inset) - var(--site-gutter)) var(--bp-inset);
+  padding: clamp(0.75rem, 2.5svh, 1.75rem) clamp(1.25rem, 2.4vw, 2.75rem);
+  overflow: hidden;
+  background: radial-gradient(ellipse 60% 65% at 64% 45%, var(--bp-lamp), var(--bp-desk));
+}
+
+html.bp-pinned .send__notes {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+html.bp-pinned .send__intro {
+  margin-bottom: 1.5rem;
+  font-size: 1rem;
+}
+
+html.bp-pinned .send__figure {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+html.bp-pinned .send__plot {
+  flex: 1;
+  min-height: 0;
+}
+
+html.bp-pinned .send__art {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  overflow: hidden;
+}
+
+html.bp-pinned .send__block {
+  grid-column: 2;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

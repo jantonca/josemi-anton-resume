@@ -33,8 +33,9 @@ reason.
 - Deploy: `pnpm deploy` (`pnpm build && pnpm exec wrangler deploy` → Cloudflare Workers)
 - Assets: `pnpm run assets:sync` / `pnpm run assets:status` /
   `pnpm run dev:images:pull`
-- Test: `pnpm test` (`node --test` — asset processor + Worker helper units;
-  no browser/E2E framework)
+- Test: `pnpm test` (`node --test` — asset processor + Worker helper units
+  in `lib/assets/test/`, blueprint geometry in `test/`; no browser/E2E
+  framework)
 
 ## Architecture constraints
 - **R2 asset pipeline:** source images go in `public/images/`. Run
@@ -55,6 +56,11 @@ reason.
 - **Secrets:** R2/Cloudflare credentials (`CF_ACCOUNT_ID`,
   `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`) come from
   env only. Never commit `.env`; never hardcode keys.
+- **Content Security Policy:** `security.csp` in `astro.config.mjs` hashes
+  every bundled script and style into a `<meta>`. Write any inline script
+  with `InlineScript.astro`, which registers its hash; a bare `is:inline`
+  script runs only while it sits above that `<meta>`. Security and cache
+  headers live in `public/_headers`.
 - **Styling:** Tailwind v4 utilities via `@tailwindcss/vite`. No CSS-in-JS,
   no new styling system without justification.
 - **Accessibility:** all `<img>` / `R2Image` need descriptive alt text
@@ -74,7 +80,7 @@ reason.
 ## Verification requirements
 `pnpm build` must pass before declaring done (it runs `astro check` first,
 so it covers typecheck + diagnostics). `pnpm test` covers the asset
-pipeline and Worker helper units; there is no standalone linter beyond
+pipeline, Worker helper units and the About gear train's geometry; there is no standalone linter beyond
 `astro check`.
 
 ## Precedence

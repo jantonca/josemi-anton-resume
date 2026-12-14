@@ -2,7 +2,6 @@ import { defineConfig } from 'astro/config'
 import icon from 'astro-icon'
 import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
-import cssnano from 'cssnano'
 
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://www.josemianton.com',
@@ -12,6 +11,40 @@ export default defineConfig({
     assets: 'assets',
     inlineStylesheets: 'auto',
   },
+
+  // Astro hashes the page's scripts and styles into a CSP <meta>; inline
+  // scripts register their own hashes through InlineScript.astro. Everything
+  // the page does not use is denied, except same-origin requests: auditing
+  // tools such as Lighthouse read /robots.txt and /llms.txt from inside the
+  // page, and would report them missing. Markup sets CSS variables through style
+  // attributes, so style-src-attr allows them; style-src repeats that for
+  // browsers without the -elem/-attr directives (Safari before 15.4), which
+  // would otherwise block every attribute. A meta CSP cannot set
+  // frame-ancestors, so public/_headers sends it.
+  security: {
+    csp: {
+      directives: [
+        "default-src 'none'",
+        "img-src 'self' https://cdn.josemianton.com",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "worker-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+      ],
+      styleDirective: {
+        resources: [
+          "'self'",
+          "'unsafe-inline'",
+          { resource: "'self'", kind: 'element' },
+          { resource: "'unsafe-inline'", kind: 'attribute' },
+        ],
+      },
+    },
+  },
+
+  // No Markdown content; this also stops the Shiki-versus-CSP build warning.
+  markdown: { syntaxHighlight: false },
   integrations: [
     icon({
       svgoOptions: {
@@ -53,12 +86,6 @@ export default defineConfig({
           drop_console: true,
           drop_debugger: true,
         },
-      },
-    },
-    css: {
-      devSourcemap: true,
-      postcss: {
-        plugins: [cssnano()],
       },
     },
   },

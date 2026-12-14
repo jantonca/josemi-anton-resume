@@ -1,0 +1,153 @@
+---
+// The drafting tools lying on the Selected Work desk, drawn from above: a
+// rolled drawing, a scale rule, a 30/60 set square, a compass and a pencil.
+// They lie over the drawings resting on the desk, so they are drawn in their
+// own layer, which the motion lays under the same view as the desk.
+import { r1 } from './plates/plate-marks'
+
+const ruleTicks = Array.from({ length: 99 }, (_, k) => {
+  const x = (k + 1) * 10
+  const tall = (k + 1) % 10 === 0 ? 20 : (k + 1) % 5 === 0 ? 14 : 8
+  return `M${x} 0V${tall}`
+}).join('')
+
+const squareTicks = Array.from({ length: 29 }, (_, k) => {
+  const x = (k + 1) * 20
+  return `M${x} 346V${346 - ((k + 1) % 5 === 0 ? 16 : 9)}`
+}).join('')
+
+// The end of the roll, wound in on itself.
+const spiral = Array.from({ length: 60 }, (_, k) => {
+  const a = k * 0.42
+  const r = 2 + k * 0.52
+  return `${k ? 'L' : 'M'}${r1(22 + Math.cos(a) * r * 0.32)} ${r1(45 + Math.sin(a) * r)}`
+}).join('')
+---
+
+<div
+  class='set-tools'
+  aria-hidden='true'
+>
+  <svg
+    class='set-tool set-tool--roll'
+    viewBox='0 0 520 90'
+  >
+    <path d='M22 10H500M22 80H500'></path>
+    <path d='M500 10C512 10 516 30 516 45C516 60 512 80 500 80'></path>
+    <ellipse
+      cx='22'
+      cy='45'
+      rx='11'
+      ry='35'></ellipse>
+    <path
+      class='set-tool__thin'
+      d={spiral}></path>
+    <path
+      class='set-tool__thin'
+      d='M150 10V80M158 10V80'></path>
+  </svg>
+
+  <svg
+    class='set-tool set-tool--rule'
+    viewBox='0 0 1000 60'
+  >
+    <rect
+      class='set-tool__face'
+      x='0'
+      y='0'
+      width='1000'
+      height='60'
+      rx='2'></rect>
+    <path
+      class='set-tool__thin'
+      d={ruleTicks + 'M0 34H1000'}></path>
+    {
+      Array.from({ length: 9 }, (_, k) => (
+        <text
+          x={(k + 1) * 100}
+          y='31'
+          text-anchor='middle'
+        >
+          {k + 1}
+        </text>
+      ))
+    }
+    <text
+      x='980'
+      y='52'
+      text-anchor='end'>1:100</text>
+  </svg>
+
+  <svg
+    class='set-tool set-tool--square'
+    viewBox='0 0 600 350'
+  >
+    <path
+      class='set-tool__face'
+      d='M2 346H598L2 2ZM56 290H390.5L56 97Z'
+      fill-rule='evenodd'></path>
+    <path
+      class='set-tool__thin'
+      d={squareTicks}></path>
+    <text
+      x='70'
+      y='326'>30° · 60°</text>
+  </svg>
+
+  <svg
+    class='set-tool set-tool--compass'
+    viewBox='0 0 120 420'
+  >
+    <rect
+      class='set-tool__face'
+      x='53'
+      y='0'
+      width='14'
+      height='26'
+      rx='3'></rect>
+    <path
+      class='set-tool__thin'
+      d='M53 6H67M53 12H67M53 18H67'></path>
+    <path
+      class='set-tool__face'
+      d='M50 44L22 380L30 381L60 50ZM70 44L90 360L98 359L60 50Z'></path>
+    <circle
+      class='set-tool__face'
+      cx='60'
+      cy='42'
+      r='16'></circle>
+    <circle
+      cx='60'
+      cy='42'
+      r='5'></circle>
+    <path d='M26 381L24 412M91 360L96 392L99 360'></path>
+    <path
+      class='set-tool__thin'
+      d='M34 230L80 222'></path>
+  </svg>
+
+  <svg
+    class='set-tool set-tool--pencil'
+    viewBox='0 0 700 40'
+  >
+    <path
+      class='set-tool__face'
+      d='M6 8C2 8 0 12 0 20C0 28 2 32 6 32H40V8Z'></path>
+    <path
+      class='set-tool__face'
+      d='M40 6H82V34H40Z'></path>
+    <path
+      class='set-tool__thin'
+      d='M50 6V34M58 6V34M72 6V34'></path>
+    <path
+      class='set-tool__face'
+      d='M82 6H620V34H82Z'></path>
+    <path
+      class='set-tool__thin'
+      d='M82 15H620M82 25H620'></path>
+    <path d='M620 6L690 20L620 34'></path>
+    <path
+      class='set-tool__lead'
+      d='M668 15.5L690 20L668 24.5Z'></path>
+  </svg>
+</div>

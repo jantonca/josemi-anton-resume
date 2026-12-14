@@ -2,18 +2,19 @@
 // src/pages/index.astro
 import type { HomePageConfig } from '@/types/pages'
 import Layout from '../layouts/Layout.astro'
-import Hero from '../components/Hero.astro'
+import BlueprintHero from '../components/blueprint/BlueprintHero.astro'
+import MotionBoot from '../components/blueprint/MotionBoot.astro'
+import SiteHeader from '../components/blueprint/SiteHeader.astro'
 import About from '../components/About.astro'
 import Skills from '../components/Skills.astro'
 import Education from '../components/Education.astro'
 import Experience from '../components/Experience.astro'
 import SelectedWork from '../components/SelectedWork.astro'
-import Footer from '../components/Footer.astro'
 import Contact from '../components/Contact.astro'
 
 // Page configuration
 const pageConfig: HomePageConfig = {
-  seoTitle: 'Josemi Anton — Senior Frontend Engineer',
+  seoTitle: 'Josemi Antón — Senior Frontend Engineer',
   seoDescription:
     'Senior Frontend Engineer based in Sydney with 10+ years in web development and React since 2018. Frontend architecture, TypeScript, Next.js, Astro, WebGL, automated testing and CI/CD.',
   sections: {
@@ -24,7 +25,6 @@ const pageConfig: HomePageConfig = {
     skills: true,
     education: true,
     contact: true,
-    footer: true,
   },
 }
 ---
@@ -34,14 +34,18 @@ const pageConfig: HomePageConfig = {
   description={pageConfig.seoDescription}
   profilePage
 >
-  <main class='bg-background'>
-    {pageConfig.sections.hero && <Hero />}
+  <MotionBoot slot='head' />
+  <SiteHeader slot='header' />
+  <main
+    id='main-content'
+    class='bg-background'
+  >
+    {pageConfig.sections.hero && <BlueprintHero />}
     {pageConfig.sections.about && <About />}
     {pageConfig.sections.experience && <Experience />}
     {pageConfig.sections.selectedWork && <SelectedWork />}
     {pageConfig.sections.skills && <Skills />}
     {pageConfig.sections.education && <Education />}
     {pageConfig.sections.contact && <Contact />}
-    {pageConfig.sections.footer && <Footer />}
   </main>
 </Layout>

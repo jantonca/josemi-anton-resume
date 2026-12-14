@@ -1,0 +1,36 @@
+---
+// Architecture & Quality: every change, checked. Across the top, the system
+// it changes (CiSystem.astro): the architecture's layers, each importing
+// only those to its right, and the component library. Through the middle,
+// the gates a change goes through, cheap checks first: lint, the unit
+// runners side by side, end to end, the performance budget, and a person's
+// review last (CiGates.astro). At the foot, CI/CD: the runners the pipeline
+// is written for and a chart of one run's jobs against the clock
+// (CiChart.astro). Drawn finished, as revision 2 of a change ringed in its
+// revision cloud, and approved. It renders as that change's story
+// (ci-render.ts); where everything goes is in ci-drawing.ts.
+import Diagram from './Diagram.astro'
+import CiChart from './CiChart.astro'
+import CiGates from './CiGates.astro'
+import CiSystem from './CiSystem.astro'
+import { placeNodes } from './diagram'
+import { PLACES } from './ci-drawing'
+import './ci.css'
+
+interface Props {
+  label: string
+  tags: string[]
+}
+
+const { label, tags } = Astro.props
+const nodes = placeNodes('Architecture & Quality', tags, PLACES)
+---
+
+<Diagram
+  label={label}
+  nodes={nodes}
+>
+  <CiSystem />
+  <CiGates />
+  <CiChart />
+</Diagram>

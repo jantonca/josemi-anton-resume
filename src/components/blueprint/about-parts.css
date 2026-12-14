@@ -1,0 +1,306 @@
+/* The About sheet's drawn parts: the stack as a gear train over its parts
+   list, and the drawing's title block at the end of the roll. */
+
+/* ---------- The stack: gear train over its parts list ---------- */
+
+.about-gears {
+  display: grid;
+  gap: clamp(1.5rem, 3svh, 2.5rem);
+  margin: 0;
+}
+
+.gears {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--gears-ratio);
+}
+
+.gears__layer {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gears__notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gears path,
+.gears circle,
+.gears line {
+  vector-effect: non-scaling-stroke;
+}
+
+.gear__teeth {
+  fill: rgb(var(--bp-ink) / 0.04);
+  stroke: rgb(var(--bp-ink) / 0.9);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  transition:
+    fill 0.3s ease,
+    stroke 0.3s ease;
+}
+
+.gear__line {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.55);
+}
+
+.gear__hub {
+  fill: url(#gear-hatch);
+  stroke: rgb(var(--bp-ink) / 0.75);
+}
+
+.gear__hatch {
+  stroke: rgb(var(--bp-ink) / 0.45);
+}
+
+.gear__centre {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.4);
+  stroke-width: 0.75;
+  stroke-dasharray: 10 3 2 3;
+}
+
+.gears__spec {
+  fill: rgb(var(--bp-ink) / 0.55);
+  font: 400 8px/1 var(--bp-mono);
+}
+
+.gear-note__leader {
+  fill: none;
+  stroke: rgb(var(--bp-ink) / 0.6);
+}
+
+.gear-note__dot,
+.gear-note__arrow {
+  fill: rgb(var(--bp-ink) / 0.8);
+}
+
+.gear-note__balloon {
+  fill: hsl(var(--background));
+  stroke: rgb(var(--bp-ink) / 0.8);
+  transition:
+    fill 0.3s ease,
+    stroke 0.3s ease;
+}
+
+.gear-note__number {
+  fill: rgb(var(--bp-ink));
+  font: 400 10px/1 var(--bp-mono);
+  text-anchor: middle;
+}
+
+.gear-note__label {
+  fill: rgb(var(--bp-accent));
+  font: 400 8px/1 var(--bp-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-anchor: middle;
+}
+
+/* A part pointed at, in the list or the drawing, lights in both. */
+.gear.is-lit .gear__teeth {
+  fill: rgb(var(--bp-accent) / 0.14);
+  stroke: rgb(var(--bp-accent));
+}
+
+.gear-note.is-lit .gear-note__balloon {
+  fill: rgb(var(--bp-accent) / 0.2);
+  stroke: rgb(var(--bp-accent));
+}
+
+.gear-note.is-lit .gear-note__number {
+  fill: rgb(var(--bp-accent));
+}
+
+/* ---------- Parts list, ruled like a bill of materials ---------- */
+
+/* One column of item and part, two from tablet up and four on the desktop
+   row; the head repeats its pair once per column. */
+.about-bom {
+  --bom-cols: 1;
+  border: 1px solid rgb(var(--bp-ink) / 0.5);
+}
+
+.about-bom__head,
+.about-bom__list {
+  display: grid;
+  grid-template-columns: repeat(var(--bom-cols), minmax(0, 1fr));
+}
+
+.about-bom__pair,
+.about-bom__row {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+}
+
+.about-bom__pair > span,
+.about-bom__row > span {
+  padding: 0.6em 0.8rem;
+}
+
+.about-bom__pair > span + span,
+.about-bom__row > span + span {
+  border-left: 1px solid rgb(var(--bp-ink) / 0.3);
+}
+
+.about-bom__head {
+  border-bottom: 1px solid rgb(var(--bp-ink) / 0.5);
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.7);
+}
+
+.about-bom__pair:nth-child(n + 2) {
+  display: none;
+}
+
+.about-bom__list {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  list-style: none;
+}
+
+.about-bom__row {
+  transition: background-color 0.3s ease;
+}
+
+.about-bom__row + .about-bom__row {
+  border-top: 1px solid rgb(var(--bp-ink) / 0.22);
+}
+
+.about-bom__row.is-lit {
+  background-color: rgb(var(--bp-accent) / 0.1);
+}
+
+.about-bom__no {
+  display: flex;
+  align-items: center;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  color: rgb(var(--bp-accent));
+}
+
+.about-bom__name {
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 640px) {
+  .about-bom {
+    --bom-cols: 2;
+  }
+
+  .about-bom__pair:nth-child(2) {
+    display: grid;
+  }
+
+  .about-bom__pair + .about-bom__pair,
+  .about-bom__row:nth-child(even) {
+    border-left: 1px solid rgb(var(--bp-ink) / 0.5);
+  }
+
+  .about-bom__row:nth-child(2) {
+    border-top: 0;
+  }
+}
+
+/* ---------- Title block ---------- */
+
+.about-title-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: clamp(14rem, 18vw, 19rem);
+  border: 1px solid rgb(var(--bp-ink) / 0.6);
+  font: 400 10px/1.2 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--foreground));
+}
+
+.about-title-block__name {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  border-bottom: 1px solid rgb(var(--bp-ink) / 0.6);
+}
+
+.about-title-block__name .font-heading {
+  font-size: 1.375rem;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.about-title-block__cell {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.about-title-block__cell:nth-child(even) {
+  border-right: 1px solid rgb(var(--bp-ink) / 0.4);
+}
+
+.about-title-block__cell:nth-child(-n + 3) {
+  border-bottom: 1px solid rgb(var(--bp-ink) / 0.4);
+}
+
+.about-title-block__cell > :first-child {
+  font-size: 8px;
+  color: rgb(var(--bp-ink) / 0.6);
+}
+
+/* ---------- Desktop row ---------- */
+
+/* The drawing sits over a four-column parts list at least as wide as it, so
+   pointing at a part lights its gear while both are in view. The list adds
+   nothing to the column's width; the drawing or the floor sets it. */
+html.bp-pinned .about-gears {
+  grid-template-columns: minmax(46vw, max-content);
+}
+
+html.bp-pinned .gears {
+  justify-self: start;
+  width: auto;
+  height: calc(var(--field) * 0.62);
+}
+
+html.bp-pinned .about-bom {
+  --bom-cols: 4;
+  contain: inline-size;
+}
+
+html.bp-pinned .about-bom__pair {
+  display: grid;
+}
+
+html.bp-pinned .about-bom__row:nth-child(even) {
+  border-left: 0;
+}
+
+html.bp-pinned .about-bom__row:not(:nth-child(4n + 1)) {
+  border-left: 1px solid rgb(var(--bp-ink) / 0.5);
+}
+
+html.bp-pinned .about-bom__row:nth-child(-n + 4) {
+  border-top: 0;
+}
+
+html.bp-pinned .about-bom__list {
+  font-size: min(1.25vw, calc(var(--field) * 0.032));
+}
+
+/* Far enough past the last panel that it has cleared the scan head when the
+   roll ends, so the block itself sits in the undrawn paper. */
+html.bp-pinned .about-panel--title {
+  margin-left: 8vw;
+}

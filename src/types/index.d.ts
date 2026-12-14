@@ -2,7 +2,6 @@ export * from './theme'
 export * from './components'
 export * from './layout'
 export * from './pages'
-export * from './sections'
 
 // Utility types
 export type Prettify<T> = {

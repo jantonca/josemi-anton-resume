@@ -14,6 +14,5 @@ export interface HomePageConfig {
     skills: boolean
     education: boolean
     contact: boolean
-    footer: boolean
   }
 }

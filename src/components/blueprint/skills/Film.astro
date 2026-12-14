@@ -1,0 +1,87 @@
+---
+// One Skills film: a sheet of gridded drafting film punched for the pin
+// bar, with register marks in its corners, carrying one layer of the stack:
+// its notes beside its diagram (the slot).
+import type { RunKind } from './film-runs'
+import './film.css'
+
+interface Props {
+  id: string
+  no: string
+  total: string
+  label: string
+  count: number
+  run: RunKind
+  /** The command the render stands for, shown as it runs. */
+  command: string
+  caption: string
+}
+
+const { id, no, total, label, count, run, command, caption } = Astro.props
+const parts = String(count).padStart(2, '0')
+---
+
+<li
+  class='film'
+  id={`layer-${id}`}
+  data-film
+  data-run={run}
+>
+  <article
+    class='film__face'
+    aria-labelledby={`layer-${id}-title`}
+  >
+    <span
+      class='film__paper'
+      aria-hidden='true'></span>
+    <span
+      class='film__grid bp-paper'
+      aria-hidden='true'></span>
+    <span
+      class='film__pins'
+      aria-hidden='true'
+    >
+      <span></span><span></span><span></span>
+    </span>
+    <span
+      class='film__marks'
+      aria-hidden='true'
+    >
+      <span></span><span></span><span></span><span></span>
+    </span>
+
+    <header class='film__notes'>
+      <p
+        class='film__kicker'
+        data-film-text
+      >
+        <span aria-hidden='true'>layer {no} / {total}</span>
+      </p>
+      <h3
+        class='film__title font-heading'
+        id={`layer-${id}-title`}
+        data-film-text
+      >
+        {label}
+      </h3>
+      <p
+        class='film__meta'
+        aria-hidden='true'
+        data-film-text
+      >
+        {parts} parts · <span class='film__command'>$ {command}</span>
+      </p>
+    </header>
+
+    <figure class='film__figure'>
+      <slot />
+      <figcaption
+        class='sheet-caption'
+        aria-hidden='true'
+      >
+        <span>fig. {no} — {caption}</span>
+        <span>film {no} of {total}</span>
+      </figcaption>
+    </figure>
+  </article>
+</li>

@@ -1,0 +1,124 @@
+---
+// The Education drawing (scene.ts), drawn here in its finished isometric
+// view so it reads without script; passage-paint.ts redraws it for every
+// view and year. Marks share a data-mark with their pencil or ink twin, so
+// one path data fills both. What the opening scan prints (the land, the
+// route, the places) sits under a clip the scan opens.
+import { createScene, type SceneData } from './scene'
+import { ISOMETRIC } from './views'
+import { distanceKm, formatKm, PLACES } from './chart'
+import './passage-art.css'
+
+interface Props {
+  data: SceneData
+}
+
+const { data } = Astro.props
+const scene = createScene(data)
+const WIDTH = 1000
+const height = Math.round(WIDTH * scene.aspectOf(ISOMETRIC))
+const drawing = scene.draw(ISOMETRIC, data.today, { left: 0, top: 0, right: WIDTH, bottom: height })
+const { marks, labels } = drawing
+const km = distanceKm(PLACES.bilbao.at, PLACES.sydney.at)
+const xy = ([x, y]: number[]) => ({ x: x.toFixed(1), y: y.toFixed(1) })
+const pad = (n: number) => String(n).padStart(2, '0')
+---
+
+<svg
+  class='passage__art'
+  viewBox={`0 0 ${WIDTH} ${height}`}
+  style={`--aspect: ${WIDTH} / ${height}`}
+  aria-hidden='true'
+  data-passage-art
+  data-km={Math.round(km)}
+>
+  <defs>
+    <filter
+      id='passage-glow'
+      x='-20%'
+      y='-20%'
+      width='140%'
+      height='140%'
+    >
+      <feGaussianBlur stdDeviation='3'></feGaussianBlur>
+    </filter>
+    <clipPath id='passage-printed'>
+      <rect
+        data-printed
+        x='-9999'
+        y='-9999'
+        width='99999'
+        height='99999'></rect>
+    </clipPath>
+  </defs>
+
+  <!-- The floor: the chart, ruled in pencil, and what the scan prints on it. -->
+  <path class='pg-grid' data-mark='grid' d={marks.grid}></path>
+  <path class='pg-frame' data-mark='frame' d={marks.frame}></path>
+  <g clip-path='url(#passage-printed)'>
+    <path class='pg-dots' data-mark='dots' d={marks.dots}></path>
+    <path class='pg-land' data-mark='spain' d={marks.spain}></path>
+    <path class='pg-land pg-land--ink' data-mark='spain' data-ink='spain' d={marks.spain}></path>
+    <path class='pg-land' data-mark='australia' d={marks.australia}></path>
+    <path class='pg-land pg-land--ink' data-mark='australia' data-ink='australia' d={marks.australia}></path>
+    <path class='pg-route' data-mark='route' d={marks.route}></path>
+    <path class='pg-route pg-route--done' data-mark='routeDone' d={marks.routeDone}></path>
+    <text class='pg-label pg-label--place' data-label='bilbao' {...xy(labels.bilbao)}>{PLACES.bilbao.name}</text>
+    <text class='pg-label pg-label--place' data-label='sydney' {...xy(labels.sydney)}>{PLACES.sydney.name}</text>
+    <text class='pg-label pg-label--dim' data-label='distance' {...xy(labels.distance)}>{formatKm(km)} km</text>
+  </g>
+  <!-- The opening scan, where the stage's own scan bar is not shown. -->
+  <g class='pg-scan' data-scan>
+    <line class='pg-scan__glow' data-scan-line filter='url(#passage-glow)'></line>
+    <line class='pg-scan__core' data-scan-line></line>
+  </g>
+
+  <!-- Up from the floor: the time axis and the drops to the stations. -->
+  <path class='pg-drop' data-mark='drops' d={marks.drops}></path>
+  <path class='pg-leader' data-mark='leaders' d={marks.leaders}></path>
+  <path class='pg-ruler' data-mark='ruler' d={marks.ruler}></path>
+  {
+    drawing.ruler.map(({ year, at }) => (
+      <text class='pg-label pg-label--ruler' data-ruler={year} {...xy(at)}>
+        {year}
+      </text>
+    ))
+  }
+
+  <!-- The scanner: a gridded plane rising through the years. -->
+  <g class='pg-plane' data-plane>
+    <path class='pg-plane__sheet' data-mark='plane' d={marks.plane}></path>
+    <path class='pg-plane__grid' data-mark='planeGrid' d={marks.planeGrid}></path>
+    <path class='pg-plane__glow' data-mark='planeFront' d={marks.planeFront} filter='url(#passage-glow)'></path>
+    <path class='pg-plane__edge' data-mark='planeFront' d={marks.planeFront}></path>
+  </g>
+
+  <!-- The path through space and time, inked below the plane. -->
+  <path class='pg-path' data-mark='pathAhead' d={marks.pathAhead}></path>
+  <path class='pg-path pg-path--glow' data-mark='pathDone' d={marks.pathDone} filter='url(#passage-glow)'></path>
+  <path class='pg-path pg-path--done' data-mark='pathDone' d={marks.pathDone}></path>
+
+  {
+    drawing.stations.map((station, k) => (
+      <g class='pg-seal' data-station={k}>
+        <path class='pg-seal__pencil' data-seal-outline d={station.outline}></path>
+        <path class='pg-seal__ring' data-seal-ring d={station.ring}></path>
+        <path class='pg-seal__inner' data-seal-inner d={station.inner}></path>
+        <text
+          class:list={['pg-label pg-label--station', { 'pg-label--west': station.west }]}
+          data-seal-label
+          {...xy(station.label)}
+        >
+          {pad(k + 1)} · {data.stations[k].year}
+        </text>
+      </g>
+    ))
+  }
+
+  <text class='pg-label pg-label--today' data-label='today' {...xy(labels.today)}>today</text>
+  <circle class='pg-now' data-now r='4' cx={labels.now[0].toFixed(1)} cy={labels.now[1].toFixed(1)}></circle>
+  <text class='pg-tag' data-tag>
+    <tspan data-tag-when></tspan>
+    <tspan class='pg-tag__where' data-tag-where dy='1.35em'></tspan>
+  </text>
+</svg>

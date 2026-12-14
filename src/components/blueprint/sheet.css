@@ -1,0 +1,245 @@
+/* The sheets after the hero. Theme custom properties come from
+   blueprint-sheet.css; the frame and corners reuse the hero's chrome from
+   blueprint-chrome.css. */
+
+.sheet {
+  --sheet-shadow: rgb(0 0 0 / 0.4);
+
+  /* Above the hero, which drifts under it. */
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 12svh, 8rem) 0 clamp(4.5rem, 12svh, 8rem);
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+  box-shadow: 0 -2.5rem 3rem -2.5rem var(--sheet-shadow);
+  scroll-margin-top: var(--site-header-h);
+}
+
+html:not(.dark) .sheet {
+  --sheet-shadow: rgb(3 4 94 / 0.22);
+}
+
+/* The shadow reaches into the first screen while the hero waits to draw; on
+   desktop the hero's pin then pushes the sheet a screen down, which browsers
+   count as a layout shift. Cast it only once the hero is drawn. */
+html.bp-hero-motion:not(.bp-ready) .sheet {
+  box-shadow: none;
+}
+
+.sheet__frame {
+  position: absolute;
+  inset: var(--bp-inset);
+  pointer-events: none;
+}
+
+.sheet__inner {
+  padding-inline: var(--site-gutter);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2vw, 1.75rem);
+  margin-bottom: clamp(2.5rem, 8svh, 5rem);
+}
+
+.sheet__title {
+  flex: none;
+  margin: 0;
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.sheet__number {
+  margin-right: 0.6em;
+  font: 400 0.42em/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  vertical-align: 0.5em;
+  color: rgb(var(--bp-accent));
+}
+
+.sheet__rule {
+  flex: 1;
+  height: 1px;
+  background: rgb(var(--bp-ink) / 0.36);
+  transform-origin: 0 50%;
+}
+
+/* A sheet that pins on desktop (html.bp-pinned) fills the viewport under the
+   site header, its title row a fixed height so the rest can be measured. */
+html.bp-pinned .sheet--pinned {
+  --head: clamp(4.5rem, 11svh, 7rem);
+  height: 100svh;
+  padding: var(--site-header-h) 0 0;
+  overflow: hidden;
+}
+
+html.bp-pinned .sheet--pinned .sheet__head {
+  height: var(--head);
+  margin: 0;
+}
+
+/* The mono captions under a sheet's figures. */
+.sheet-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  font: 400 11px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.75);
+}
+
+/* A title block ruled along the foot of a sheet's drawing: labelled cells
+   that wrap onto as many rows as they need. */
+.title-block {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 0;
+  border: 1px solid rgb(var(--bp-ink) / 0.36);
+}
+
+.title-block > div {
+  padding: 0.6rem 0.85rem;
+  border: 0 solid rgb(var(--bp-ink) / 0.36);
+  border-width: 0 1px 1px 0;
+  margin: 0 -1px -1px 0;
+}
+
+.title-block dt {
+  margin-bottom: 0.3rem;
+  font: 400 10px/1.2 var(--bp-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-ink) / 0.6);
+}
+
+.title-block dd {
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgb(var(--bp-ink) / 0.92);
+}
+
+/* A block shown as ink and drawing at once, split at an edge (split.ts). The
+   drawing lies over the ink at the same size; script clips the two. Text's
+   drawing is its own copy with wireframe bars on the line boxes. */
+.is-split {
+  position: relative;
+}
+
+.split-ink {
+  display: block;
+}
+
+.split-wire {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+.split-bars {
+  background-image: linear-gradient(
+    rgb(var(--bp-ink) / 0.2),
+    rgb(var(--bp-ink) / 0.2)
+  );
+  background-repeat: no-repeat;
+  background-position: 0 62%;
+  background-size: 100% 36%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Links keep their weight in the copy, so lines break the same, but no ink. */
+.split-bars * {
+  color: transparent;
+  text-decoration-color: transparent;
+}
+
+/* Drafting notes over a block's drawing (sheet-notes.ts): its CSS, its type
+   spec and a dimension line with its width, stacked above it; a square block
+   also gets its height down its right side. */
+.sheet-note {
+  position: absolute;
+  bottom: calc(100% + 0.9rem);
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 0.45rem;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+  color: rgb(var(--bp-ink) / 0.7);
+}
+
+.sheet-note__rule {
+  color: rgb(var(--bp-accent));
+}
+
+.sheet-note__dim {
+  position: relative;
+  display: block;
+  height: 9px;
+  margin-top: 0.2rem;
+  border-inline: 1px solid rgb(var(--bp-ink) / 0.5);
+}
+
+.sheet-note__dim::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgb(var(--bp-ink) / 0.5);
+}
+
+.sheet-note__value {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0 0.5em;
+  translate: -50% -50%;
+  font: 400 10px/1 var(--bp-mono);
+  color: rgb(var(--bp-ink) / 0.85);
+  background: hsl(var(--background));
+}
+
+.sheet-note__dim--side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 0.9rem);
+  width: 9px;
+  height: auto;
+  margin: 0;
+  border-inline: 0;
+  border-block: 1px solid rgb(var(--bp-ink) / 0.5);
+}
+
+.sheet-note__dim--side::before {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  right: auto;
+  width: 1px;
+  height: auto;
+}
+
+.sheet-note__dim--side .sheet-note__value {
+  padding: 0.5em 0;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  translate: -50% -50%;
+}
+
+/* Drawings a component brings with it stay out of sight without motion. */
+html:not(.bp-motion) .split-wire {
+  display: none;
+}

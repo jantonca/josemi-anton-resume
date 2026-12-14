@@ -1,0 +1,331 @@
+---
+// Rotor Studios: a vehicle configurator. A crossover on a turntable, drawn
+// by a small 3D renderer of the plate's own (car-model.ts, car-render.ts),
+// as the configurators' shared engine draws theirs. At rest it is the side
+// elevation, dimensioned, its paint and wheel options called out, over the
+// web, kiosk and tablet screens the configurators ship to. In motion it lifts
+// into three-quarters and turns on the turntable while the options are
+// chosen on it and every screen takes them (configurator-motion.ts).
+import Plate from './Plate.astro'
+import './configurator.css'
+import { buildCar } from './car-model'
+import { BARE, drawCar, drawStage, drawThumbnail, fitCamera, flatten, projector, type Camera } from './car-render'
+import {
+  ELEVATION,
+  LEADERS,
+  PAINTS,
+  PLATTER,
+  RIMS,
+  SCREENS,
+  THUMBNAIL,
+  rimMark,
+  roofMark,
+  screenBox,
+} from './configurator-scene'
+import { dimension, headOf, poly, pointsOf, spokes } from './plate-marks'
+
+const GROUND = ELEVATION.origin[1]
+const model = buildCar()
+// At rest nothing overlaps but the tyres, so the elevation is a few paths;
+// the motion fills out the pool a face at a time when it first draws.
+const marks = flatten(drawCar(model, ELEVATION, BARE))
+const stage = drawStage(model, ELEVATION, PLATTER)
+const turnHead = headOf(pointsOf(stage.turn).slice(-2), 8)
+
+const length = dimension([98, 146], [540, 146])
+const height = dimension([586, 167], [586, GROUND])
+const wheelbase = dimension([189, 346], [446, 346])
+
+const paint = PAINTS.map((tone, k) => ({ x: 368 + k * 22, tone }))
+const rims = RIMS.map((count, k) => ({ x: 70 + k * 36, count }))
+
+// Every screen shows the same still: drawn once, in the first screen, and
+// placed in the others, scaled from its camera to theirs.
+const THUMB_ID = 'plate-configurator-thumb'
+const cameras = SCREENS.map((screen) => fitCamera(model, THUMBNAIL, screenBox(screen)))
+const thumb = drawThumbnail(model, cameras[0], BARE)
+const relay = (from: Camera, to: Camera) => {
+  const k = to.scale / from.scale
+  return `matrix(${k} 0 0 ${k} ${to.origin[0] - k * from.origin[0]} ${to.origin[1] - k * from.origin[1]})`
+}
+const screens = SCREENS.map((screen, k) => ({ ...screen, place: k ? relay(cameras[0], cameras[k]) : null }))
+const KIOSK_DOTS = { y: 50, from: 9, gap: 7 }
+
+const at = projector(ELEVATION)
+const leaders = [
+  { name: 'paint', from: LEADERS.paint, to: at(roofMark()) },
+  { name: 'rims', from: LEADERS.rims, to: at(rimMark(model.wheels[0])) },
+]
+---
+
+<Plate
+  id='configurator'
+  label='A crossover on a 360° turntable, drawn in side elevation with its length, height and wheelbase, its paint and wheel options called out, over the web, kiosk and tablet screens the configurators run on.'
+>
+  <!-- The turntable, seen edge on at rest, and the way it turns. -->
+  <path
+    class='pl-hatch'
+    d={stage.footprint}
+    data-stage='footprint'></path>
+  <path
+    class='pl-thin'
+    d={stage.rim}
+    data-stage='rim'></path>
+  <path
+    class='pl-thin'
+    d={stage.ticks}
+    data-stage='ticks'></path>
+  <path
+    class='pl-accent'
+    d={stage.turn}
+    data-stage='turn'></path>
+  <path
+    class='pl-solid pl-solid--accent'
+    d={turnHead}
+    data-stage='turn-head'></path>
+  <text
+    class='pl-label pl-label--accent'
+    x='40'
+    y='380'>360° showroom</text>
+
+  <!-- The car, a face at a time, far to near. -->
+  <g data-car>
+    {
+      marks.map(({ cls, d, shade }) => (
+        <path
+          class={cls}
+          d={d}
+          style={shade === undefined ? undefined : `--shade: ${shade.toFixed(0)}`}
+        />
+      ))
+    }
+  </g>
+
+  <!-- The section the renderer cuts as it lifts the car into three dimensions. -->
+  <path
+    class='pl-section pl-section--cut'
+    d=''
+    data-section='cut'></path>
+  <path
+    class='pl-section pl-section--far'
+    d=''
+    data-section='far'></path>
+  <path
+    class='pl-section'
+    d=''
+    data-section='near'></path>
+
+  <!-- Dimensions: overall length, height, wheelbase. -->
+  <g data-dims>
+    <path
+      class='pl-faint'
+      d={`M98 262V140M540 272V140M546 167H592M546 ${GROUND}H592`}></path>
+    <path
+      class='pl-thin'
+      d={length.d + height.d + wheelbase.d}></path>
+    <text
+      class='pl-label pl-label--dim'
+      x={length.mid.x}
+      y={length.mid.y + 3.5}>L</text>
+    <text
+      class='pl-label pl-label--dim'
+      x={height.mid.x}
+      y={height.mid.y + 3.5}>H</text>
+    <text
+      class='pl-label pl-label--dim'
+      x={wheelbase.mid.x}
+      y={wheelbase.mid.y + 3.5}>WB</text>
+  </g>
+
+  <!-- Options: paint over the roof, wheels by the front wheel, each led to where it goes on. -->
+  <text
+    class='pl-label pl-label--soft'
+    x='357'
+    y='62'>paint</text>
+  {
+    paint.map(({ x, tone }, k) => (
+      <g>
+        <circle
+          class='pl-line pl-swatch'
+          cx={x}
+          cy='84'
+          r='8'
+          style={`--tone: ${tone}`}
+        />
+        <circle
+          class='pl-accent'
+          cx={x}
+          cy='84'
+          r='12'
+          opacity='0'
+          data-paint={k}
+        />
+      </g>
+    ))
+  }
+  <text
+    class='pl-label pl-label--soft'
+    x='55'
+    y='62'>wheels</text>
+  {
+    rims.map(({ x, count }, k) => (
+      <g>
+        <circle
+          class='pl-line'
+          cx={x}
+          cy='84'
+          r='13'
+          data-rim={k}
+        />
+        <circle
+          class='pl-thin'
+          cx={x}
+          cy='84'
+          r='9'
+        />
+        <path
+          class='pl-thin'
+          d={spokes(count, 3, 9, x, 84)}
+        />
+      </g>
+    ))
+  }
+  {
+    leaders.map(({ name, from, to: [x, y] }) => (
+      <g data-leader={name}>
+        <path
+          class='pl-thin'
+          d={poly([from, [x, y]])}
+          data-leader-line
+        />
+        <circle
+          class='pl-solid'
+          r='2'
+          cx={x}
+          cy={y}
+          data-leader-end
+        />
+        {name === 'paint' && (
+          <circle
+            class='pl-solid pl-solid--accent'
+            r='2.6'
+            cx={x}
+            cy={y}
+            opacity='0'
+            data-leader-pen
+          />
+          <circle
+            class='pl-accent'
+            r='2.2'
+            cx={x}
+            cy={y}
+            opacity='0'
+            data-leader-ping
+          />
+        )}
+      </g>
+    ))
+  }
+
+  <!-- What it ships to: each screen shows the car as configured. -->
+  <text
+    class='pl-label pl-label--big pl-label--accent'
+    x='40'
+    y='432'>40+ models</text>
+  <text
+    class='pl-label pl-label--soft'
+    x='40'
+    y='452'>toyota · lexus · nissan</text>
+  {
+    screens.map(({ id, at: [x, y], frame, place }) => (
+      <g data-screen={id}>
+        <rect
+          class='pl-line'
+          x={x}
+          y={y}
+          width={frame.width}
+          height={frame.height}
+          rx={frame.radius}
+          data-screen-frame
+        />
+        {id === 'web' && (
+          <path
+            class='pl-thin'
+            d={`M${x} ${y + 9}h${frame.width}M${x + 6} ${y + 4.5}h0.5M${x + 11} ${y + 4.5}h0.5M${x + 16} ${y + 4.5}h0.5`}
+          />
+        )}
+        {id === 'kiosk' && (
+          <path
+            class='pl-thin'
+            d={`M${x + frame.width / 2} ${y + frame.height}v10M${x + 9} ${y + frame.height + 10}h${frame.width - 18}`}
+          />
+        )}
+        {id === 'tablet' && (
+          <rect
+            class='pl-thin'
+            x={x + 5}
+            y={y + 5}
+            width={frame.width - 10}
+            height={frame.height - 10}
+            rx='1'
+          />
+        )}
+        {place ? (
+          <use
+            href={`#${THUMB_ID}`}
+            transform={place}
+          />
+        ) : (
+          <g
+            id={THUMB_ID}
+            style='--tone: 0'
+            data-thumb
+          >
+            <path
+              class='pl-thumb__under'
+              d={thumb.under}
+            />
+            <path
+              class='pl-thumb__coat'
+              d={thumb.coat}
+            />
+            <path
+              class='pl-thumb__glass'
+              d={thumb.glass}
+            />
+            <path
+              class='pl-thumb__lines'
+              d={thumb.lines}
+            />
+            <path
+              class='pl-thumb__tyres'
+              d={thumb.tyres}
+            />
+            <path
+              class='pl-thumb__rims'
+              d={thumb.rims}
+              data-thumb-rims
+            />
+          </g>
+        )}
+        {id === 'kiosk' &&
+          paint.map((_, k) => (
+            <circle
+              class='pl-thin pl-kiosk-dot'
+              cx={x + KIOSK_DOTS.from + k * KIOSK_DOTS.gap}
+              cy={y + KIOSK_DOTS.y}
+              r='2'
+              data-kiosk-paint={k}
+            />
+          ))}
+        <text
+          class='pl-label pl-label--small pl-label--soft'
+          x={x}
+          y={y + (id === 'kiosk' ? frame.height + 22 : frame.height + 14)}
+        >
+          {id}
+        </text>
+      </g>
+    ))
+  }
+</Plate>

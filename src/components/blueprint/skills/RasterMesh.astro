@@ -1,0 +1,327 @@
+---
+// 3D & Visual: one frame, from the code to the pixels. React Three Fiber's
+// JSX makes Three.js's scene graph; Three.js draws it through a camera;
+// WebGL rasterises the geodesic sphere into the viewport's pixels, shaded
+// flat by a light from the upper left, with its edges drafted faint over
+// them;
+// and a headset sees the same scene once for each eye. The renderer's stats
+// sit in the corner. The film renders it stage by stage (raster-render.ts,
+// raster-stages.ts); once inked, the sphere turns and answers the pointer
+// (mesh-motion.ts).
+import Diagram from './Diagram.astro'
+import { placeNodes, atOf, type NodePlace } from './diagram'
+import { LEVELS, geodesic, type Placement, type Pose } from './mesh'
+import { cellsPath, frameOf, gridAttr, type Grid } from './raster'
+import { CODE, NODE_AT, STAGES } from './raster-stages'
+import { poly, spokes, viewCone } from '../plates/plate-marks'
+
+interface Props {
+  label: string
+  tags: string[]
+}
+
+const { label, tags } = Astro.props
+
+const PLACES: Record<string, NodePlace> = {
+  'Three.js': { x: 40, y: 40, w: 200, h: 64, at: NODE_AT['Three.js'] },
+  WebGL: { x: 430, y: 474, w: 180, h: 56, at: NODE_AT.WebGL },
+  'React Three Fiber': { x: 40, y: 436, w: 210, h: 64, at: NODE_AT['React Three Fiber'] },
+  XR: { x: 815, y: 290, w: 120, h: 60, at: NODE_AT.XR },
+}
+const nodes = placeNodes('3D & Visual', tags, PLACES)
+
+const mesh = geodesic(LEVELS)
+const POSE: Pose = { yaw: 24, pitch: 16 }
+
+/** A view of the sphere: where it sits, how it is turned and the framebuffer it is rasterised on. */
+interface View {
+  place: Placement
+  pose: Pose
+  grid: Grid
+  /** How much narrower than its cell a pixel is drawn. */
+  gap: number
+}
+
+/** The viewport, open at the foot where WebGL's box sits on it, and its pixels. */
+const FRAME = 'M430 500H290V28H750V500H610'
+const MAIN: View = {
+  place: { cx: 520, cy: 245, r: 185 },
+  pose: POSE,
+  grid: { left: 290, top: 28, cell: 11.8, cols: 39, rows: 40 },
+  gap: 1.4,
+}
+
+/**
+ * The headset's lenses, each showing its eye's view: the sphere seen from
+ * the headset's side, from two eyes a little apart, both looking at it.
+ */
+const LENS_R = 32
+const lensView = (cx: number, cy: number, eye: number): View => ({
+  place: { cx, cy, r: 24 },
+  pose: { yaw: POSE.yaw - 90 + eye, pitch: POSE.pitch },
+  grid: { left: cx - LENS_R, top: cy - LENS_R, cell: 3.2, cols: 20, rows: 20 },
+  gap: 0.5,
+})
+const LENSES = [lensView(836, 214, -4), lensView(914, 214, 4)]
+
+const frameAttrs = ({ place: { cx, cy, r }, pose, grid, gap }: View) => ({
+  'data-frame': '',
+  'data-place': `${cx} ${cy} ${r}`,
+  'data-pose': `${pose.yaw} ${pose.pitch}`,
+  'data-grid': gridAttr(grid),
+  'data-gap': String(gap),
+})
+const pixelsOf = (view: View) =>
+  frameOf(mesh, view.pose, view.place, view.grid).faces.map(({ cells, light }) => ({
+    d: cellsPath(cells, view.grid, view.gap),
+    light,
+  }))
+const main = frameOf(mesh, MAIN.pose, MAIN.place, MAIN.grid)
+
+const CROPS = [
+  [290, 28, -1, -1],
+  [750, 28, 1, -1],
+  [750, 500, 1, 1],
+  [290, 500, -1, 1],
+]
+  .map(([x, y, sx, sy]) => `M${x + sx * 6} ${y}h${sx * 14}M${x} ${y + sy * 6}v${sy * 14}`)
+  .join('')
+
+/** Three.js's scene graph as the commit leaves it: the light and the mesh in the scene, the geometry on the mesh. */
+const TREE = [
+  { name: 'light', x: 74, y: 168, at: STAGES.light },
+  { name: 'mesh', x: 74, y: 196, at: STAGES.mesh },
+  { name: 'geometry', x: 100, y: 224, at: STAGES.geometry },
+]
+const STATS = [
+  ['fps', '60'],
+  ['calls', '1'],
+  ['tris', String(mesh.faces.length)],
+  ['frame', '1'],
+]
+
+const camera: [number, number] = [248, 300]
+const cone = viewCone(camera, [MAIN.place.cx, MAIN.place.cy], 20, 0.6)
+const eyes = [
+  viewCone([788, 206], [MAIN.place.cx, MAIN.place.cy], 8, 0.5),
+  viewCone([788, 222], [MAIN.place.cx, MAIN.place.cy], 8, 0.5),
+]
+---
+
+<Diagram
+  label={label}
+  nodes={nodes}
+>
+  <!-- The viewport: the canvas WebGL draws into. -->
+  <path
+    class='pl-line'
+    d={FRAME}
+    data-canvas></path>
+  <path
+    class='pl-accent'
+    d={CROPS}></path>
+  <text
+    class='pl-label pl-label--small pl-label--soft'
+    x='304'
+    y='496'>canvas · webgl2</text>
+
+  <!-- The ground it stands on. -->
+  {
+    [120, 170, 220].map((rx, k) => (
+      <ellipse
+        class='pl-faint'
+        cx={MAIN.place.cx}
+        cy='446'
+        rx={rx}
+        ry={12 + k * 5}
+      />
+    ))
+  }
+  <ellipse
+    class='pl-swatch'
+    style='--tone: 0.14'
+    cx={MAIN.place.cx}
+    cy='444'
+    rx='140'
+    ry='11'
+    data-at={atOf(STAGES.present)}></ellipse>
+
+  <!-- The light. -->
+  <g data-at={atOf(STAGES.light)}>
+    <circle
+      class='pl-accent'
+      cx='340'
+      cy='78'
+      r='9'></circle>
+    <path
+      class='pl-accent'
+      d={spokes(8, 14, 21, 340, 78)}></path>
+    <path
+      class='pl-hidden'
+      d={poly([
+        [358, 96],
+        [404, 140],
+      ])}></path>
+  </g>
+
+  <!-- Three.js's scene graph. -->
+  <text
+    class='pl-label pl-label--small'
+    x='48'
+    y='140'
+    data-tree='scene'
+    data-at={atOf(STAGES.canvas)}>scene</text>
+  <path
+    class='pl-thin'
+    d='M54 147V193M54 165H68M54 193H68'
+    data-at={atOf(STAGES.commit)}></path>
+  <path
+    class='pl-thin'
+    d='M80 200V221H94'
+    data-at={atOf(STAGES.mesh)}></path>
+  {
+    TREE.map(({ name, x, y, at }) => (
+      <text
+        class='pl-label pl-label--small pl-label--soft'
+        x={x}
+        y={y}
+        data-tree={name}
+        data-at={atOf(at)}
+      >
+        {name}
+      </text>
+    ))
+  }
+
+  <!-- The camera <Canvas> makes, and what it sees. -->
+  <g data-at={atOf(STAGES.canvas)}>
+    <path
+      class='pl-glow'
+      d={cone.wedge}
+      data-frustum></path>
+    <path
+      class='pl-hidden'
+      d={cone.lines}></path>
+    <rect
+      class='pl-body'
+      x='204'
+      y='288'
+      width='34'
+      height='24'
+      rx='3'></rect>
+    <path
+      class='pl-body'
+      d='M238 296L250 290V310L238 304Z'></path>
+  </g>
+
+  <!-- React Three Fiber's JSX. -->
+  {
+    CODE.map(({ text }, k) => (
+      <text
+        class='pl-label pl-label--soft pl-code dg-code'
+        x='44'
+        y={340 + k * 13}
+        data-code={k}
+      >
+        {text}
+      </text>
+    ))
+  }
+
+  <!-- XR: a headset, each lens showing its eye's view of the scene. -->
+  <g data-at={atOf(STAGES.eyes)}>
+    {
+      eyes.map((eye) => (
+        <path
+          class='pl-hidden'
+          d={eye.lines}
+        />
+      ))
+    }
+  </g>
+  <rect
+    class='pl-body'
+    x='788'
+    y='166'
+    width='174'
+    height='96'
+    rx='30'></rect>
+  {
+    LENSES.map((view) => (
+      <>
+        <circle
+          class='pl-thin'
+          cx={view.place.cx}
+          cy={view.place.cy}
+          r={LENS_R}
+        />
+        <g
+          class='dg-frame dg-frame--lens'
+          {...frameAttrs(view)}
+        >
+          <g class='dg-frame__pixels dg-ink-only'>
+            {pixelsOf(view).map(({ d, light }) => (
+              <path
+                class='dg-pixel'
+                d={d}
+                style={`--light: ${light}`}
+              />
+            ))}
+          </g>
+        </g>
+      </>
+    ))
+  }
+
+  <!-- The renderer's stats. -->
+  <rect
+    class='pl-thin'
+    x='790'
+    y='40'
+    width='170'
+    height='98'></rect>
+  {
+    STATS.map(([name, value], k) => (
+      <>
+        <text
+          class='pl-label pl-label--small pl-label--soft'
+          x='804'
+          y={64 + k * 20}
+        >
+          {name}
+        </text>
+        <text
+          class='pl-label pl-label--small pl-label--end'
+          x='946'
+          y={64 + k * 20}
+          data-stat={name}
+        >
+          {value}
+        </text>
+      </>
+    ))
+  }
+
+  <!-- The frame: the sphere's pixels, its edges drafted over them. -->
+  <g
+    class='dg-frame dg-frame--main'
+    data-mesh
+    {...frameAttrs(MAIN)}
+  >
+    <g class='dg-frame__pixels dg-ink-only'>
+      {
+        pixelsOf(MAIN).map(({ d, light }) => (
+          <path
+            class='dg-pixel'
+            d={d}
+            style={`--light: ${light}`}
+          />
+        ))
+      }
+    </g>
+    <path
+      class='dg-frame__seen'
+      d={main.seen}
+      data-at={atOf(STAGES.present)}></path>
+  </g>
+</Diagram>

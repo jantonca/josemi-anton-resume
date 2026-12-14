@@ -1,0 +1,399 @@
+---
+// The Shortest History of Madrid: the site's walk across the city, drawn on
+// a sketch map of Madrid measured from Kilómetro Cero. Every place lies at
+// its true bearing from Km 0 and at the square root of its distance
+// (madrid-geo.ts), so the old town opens out in the middle, every street
+// drawn out to the 1 km ring, while the Manzanares, the M-30 and the parks
+// reach out to 7 km (madrid-map.json, from OpenStreetMap). The six radial
+// roads leave the map's edge towards the cities they reach.
+//
+// The walk is drawn as it stands at its end: the route inked from Km 0
+// through the seven stops, the roundel at 07 with its lantern inking the map
+// round it, and the card that stop opens, with the page's route called out.
+// In motion the walk fades and sets out again from Km 0 (madrid-motion.ts).
+import Plate from './Plate.astro'
+import { ROOT_KM, project } from './madrid-geo'
+import { GLIMPSES, routeOf, stopNo } from './madrid-glimpses'
+import map from './madrid-map.json'
+import {
+  CARD,
+  KM0,
+  LANTERN_R,
+  LEGS,
+  MAP_R,
+  PROGRESS_TRACK,
+  RINGS,
+  ROAD_MARKS,
+  STOPS,
+  arcOf,
+  around,
+  cardOf,
+  onPlate,
+  progressAt,
+} from './madrid-scene'
+import { headOf, poly, r1, type Pt } from './plate-marks'
+import './madrid.css'
+
+/** The walk at its end: at 07, the route inked behind it. */
+const END = GLIMPSES.length - 1
+const face = cardOf(END)
+const [roundelX, roundelY] = STOPS[END]
+
+// Where each stop's number sits beside its pin, clear of the legs and of its neighbours.
+const PIN_LABELS: { at: Pt; anchor: 'start' | 'end' }[] = [
+  { at: [-7, -7], anchor: 'end' },
+  { at: [8, 11], anchor: 'start' },
+  { at: [8, 12], anchor: 'start' },
+  { at: [-8, -6], anchor: 'end' },
+  { at: [8, -7], anchor: 'start' },
+  { at: [-8, -6], anchor: 'end' },
+  { at: [-8, 13], anchor: 'end' },
+]
+
+// The landmarks the site's own map names.
+const PLACES = [
+  { text: 'Casa de Campo', lat: 40.4185, lng: -3.758 },
+  { text: 'El Retiro', lat: 40.4065, lng: -3.6827 },
+  { text: 'Manzanares', lat: 40.405, lng: -3.7305, rotate: -80 },
+  { text: 'M-30', lat: 40.4385, lng: -3.6655 },
+].map((place) => ({ ...place, at: onPlate(project(place)) }))
+
+// Labelled due north, where the walk never goes.
+const ringLabels = RINGS.map((km) => ({ km, at: around(0, Math.sqrt(km) * ROOT_KM + 4) }))
+const north: Pt[] = [
+  [612, 70],
+  [612, 36],
+]
+const routeLeader = poly([
+  [CARD.x + CARD.width - 8, CARD.y + CARD.height],
+  [CARD.x + CARD.width - 8, CARD.y + CARD.height + 10],
+])
+---
+
+<Plate
+  id='madrid'
+  label='A sketch map of Madrid drawn from Kilómetro Cero in the Puerta del Sol, the old town opened out at its centre, with the Manzanares, the M-30 and the parks around it and the six radial roads leaving its edge. The route of the site’s walk is inked from Km 0 through seven numbered stops, from Plaza de España to the memorial on Calle del Rollo, and the last stop’s card is shown with its page, /glimpses/monumento-mauthausen/. Map data © OpenStreetMap contributors.'
+>
+  <defs>
+    <clipPath id='madrid-disc'>
+      <circle
+        cx={KM0[0]}
+        cy={KM0[1]}
+        r={r1(MAP_R)}></circle>
+    </clipPath>
+    <radialGradient id='madrid-lantern-light'>
+      <stop
+        offset='0.5'
+        stop-color='#fff'></stop>
+      <stop
+        offset='1'
+        stop-color='#fff'
+        stop-opacity='0'></stop>
+    </radialGradient>
+    <mask
+      id='madrid-lantern'
+      maskUnits='userSpaceOnUse'
+      x='0'
+      y='0'
+      width='640'
+      height='480'
+    >
+      <circle
+        cx={roundelX}
+        cy={roundelY}
+        r={LANTERN_R}
+        fill='url(#madrid-lantern-light)'
+        data-lantern></circle>
+    </mask>
+    <!-- The map, drawn once and shown twice: one pen lighter, and inked where the lantern falls. -->
+    <g
+      id='madrid-map'
+      transform={`translate(${KM0.join(' ')})`}
+    >
+      <path
+        class='pl-faint pl-fill'
+        d={map.parks}></path>
+      <path
+        class='pl-faint'
+        d={map.roads}></path>
+      <path
+        class='pl-faint'
+        d={map.streets}></path>
+      <path
+        class='pl-thin pl-fill'
+        d={map.squares}></path>
+      <path
+        class='pl-thin'
+        d={map.named}></path>
+      <path
+        class='pl-hidden'
+        d={map.m30Hidden}></path>
+      <path
+        class='pl-thin madrid-m30'
+        d={map.m30}></path>
+      <path
+        class='madrid-river'
+        d={map.river}></path>
+      <path
+        class='madrid-river-core'
+        d={map.river}></path>
+    </g>
+  </defs>
+
+  <g clip-path='url(#madrid-disc)'>
+    <use
+      href='#madrid-map'
+      class='madrid-dim'></use>
+    <use
+      href='#madrid-map'
+      mask='url(#madrid-lantern)'></use>
+  </g>
+
+  <!-- The rings at 1 km, as far as every street is drawn, and 4 km, about where the M-30 runs; and the map's edge. -->
+  {
+    RINGS.map((km) => (
+      <circle
+        class='pl-faint pl-dotted'
+        cx={KM0[0]}
+        cy={KM0[1]}
+        r={r1(Math.sqrt(km) * ROOT_KM)}
+      />
+    ))
+  }
+  <circle
+    class='pl-line'
+    cx={KM0[0]}
+    cy={KM0[1]}
+    r={r1(MAP_R)}></circle>
+  {
+    ringLabels.map(({ km, at }) => (
+      <text
+        class='pl-label pl-label--soft pl-label--small pl-label--middle madrid-halo'
+        x={at[0]}
+        y={at[1]}
+      >
+        {km} km
+      </text>
+    ))
+  }
+  {
+    PLACES.map(({ text, at, rotate }) => (
+      <text
+        class='pl-label pl-label--soft pl-label--small pl-label--middle madrid-halo'
+        x={at[0]}
+        y={at[1]}
+        transform={rotate ? `rotate(${rotate} ${at[0]} ${at[1]})` : undefined}
+      >
+        {text}
+      </text>
+    ))
+  }
+
+  <!-- The radial roads, leaving the map's edge at their bearings from Km 0. -->
+  <g data-roads={ROAD_MARKS.map(({ degrees }) => degrees).join(' ')}>
+    {
+      ROAD_MARKS.map(({ id, city, tick, label, anchor }) => (
+        <>
+          <path
+            class='pl-line'
+            d={poly(tick)}
+          />
+          <path
+            class='pl-solid'
+            d={headOf(tick, 6)}
+          />
+          <text
+            class:list={['pl-label pl-label--small', anchor === 'end' && 'pl-label--end']}
+            x={label[0]}
+            y={label[1] + 3}
+          >
+            {id} · {city}
+          </text>
+        </>
+      ))
+    }
+  </g>
+
+  <!-- The walk: the route ahead in pencil, and inked as far as the roundel has come. -->
+  {
+    LEGS.map((leg) => (
+      <path
+        class='pl-thin pl-dotted'
+        d={arcOf(leg)}
+      />
+    ))
+  }
+  <g data-walk>
+    {
+      LEGS.map((leg) => (
+        <path
+          class='pl-accent madrid-walk'
+          d={arcOf(leg)}
+          data-leg
+        />
+      ))
+    }
+  </g>
+  <path
+    class='pl-comet'
+    d=''
+    data-comet></path>
+
+  <!-- The stops. -->
+  {
+    STOPS.map((at, k) => (
+      <>
+        <circle
+          class='pl-body is-lit'
+          cx={at[0]}
+          cy={at[1]}
+          r='4.5'
+          data-stop
+        />
+        <text
+          class:list={[
+            'pl-label pl-label--small madrid-halo is-lit',
+            PIN_LABELS[k].anchor === 'end' && 'pl-label--end',
+          ]}
+          x={r1(at[0] + PIN_LABELS[k].at[0])}
+          y={r1(at[1] + PIN_LABELS[k].at[1])}
+          data-stop-no
+        >
+          {stopNo(k)}
+        </text>
+      </>
+    ))
+  }
+
+  <!-- Km 0: the plaque's rings. -->
+  <g
+    data-origin={KM0.join(' ')}
+    data-root-km={ROOT_KM}
+  >
+    <circle
+      class='pl-body'
+      cx={KM0[0]}
+      cy={KM0[1]}
+      r='9'></circle>
+    <circle
+      class='pl-line'
+      cx={KM0[0]}
+      cy={KM0[1]}
+      r='6'></circle>
+    <circle
+      class='pl-solid pl-solid--accent'
+      cx={KM0[0]}
+      cy={KM0[1]}
+      r='3'></circle>
+  </g>
+  <path
+    class='pl-thin'
+    d={poly([
+      [KM0[0] + 7, KM0[1] - 7],
+      [KM0[0] + 40, KM0[1] - 40],
+      [KM0[0] + 46, KM0[1] - 40],
+    ])}></path>
+  <text
+    class='pl-label pl-label--accent pl-label--small madrid-halo'
+    x={KM0[0] + 49}
+    y={KM0[1] - 37}>km 0 · puerta del sol</text>
+
+  <!-- The roundel, which rides the route, and the ring it sends out on arriving. -->
+  <circle
+    class='pl-accent'
+    cx={roundelX}
+    cy={roundelY}
+    r='7'
+    opacity='0'
+    data-pulse></circle>
+  <g
+    transform={`translate(${roundelX} ${roundelY})`}
+    data-roundel
+  >
+    <circle
+      class='pl-body is-lit'
+      r='7'></circle>
+    <circle
+      class='pl-line'
+      r='4.4'></circle>
+    <circle
+      class='pl-solid pl-solid--accent'
+      r='2.2'></circle>
+  </g>
+
+  <!-- The card the stop opens, the walk's progress, and the page's route. -->
+  <rect
+    class='pl-body'
+    x={CARD.x}
+    y={CARD.y}
+    width={CARD.width}
+    height={CARD.height}></rect>
+  <g data-card>
+    <path
+      class='pl-thin'
+      d={face.frame}
+      data-card-frame></path>
+    <path
+      class='pl-faint'
+      d={face.cross}
+      data-card-cross></path>
+    <text
+      class='pl-label pl-label--small pl-label--accent'
+      x={CARD.x + CARD.pad}
+      y={CARD.y + 68}
+      data-card-eyebrow>{face.eyebrow}</text>
+    {
+      [0, 1, 2].map((line) => (
+        <text
+          class='madrid-title'
+          x={CARD.x + CARD.pad}
+          y={CARD.y + 84 + line * 12}
+          data-card-line
+        >
+          {face.title[line] ?? ''}
+        </text>
+      ))
+    }
+  </g>
+  <text
+    class='pl-label pl-label--small'
+    x={CARD.x + CARD.width - CARD.pad}
+    y={CARD.y + 18}
+    text-anchor='end'
+    data-card-counter>{face.counter}</text>
+  <path
+    class='pl-faint'
+    d={PROGRESS_TRACK}></path>
+  <path
+    class='pl-accent'
+    d={progressAt(LEGS.length)}
+    data-progress></path>
+  <path
+    class='pl-thin'
+    d={routeLeader}></path>
+  <text
+    class='pl-label pl-label--small pl-label--accent pl-label--end pl-route'
+    x={CARD.x + CARD.width}
+    y={CARD.y + CARD.height + 20}
+    data-route>{routeOf(GLIMPSES[END])}</text>
+
+  <!-- The plan's title, north, and the map's source. -->
+  <text
+    class='pl-label pl-label--soft pl-label--small'
+    x='20'
+    y='26'>plan · √ km from km 0</text>
+  <path
+    class='pl-line'
+    d={poly(north)}></path>
+  <path
+    class='pl-solid'
+    d={headOf(north, 9)}></path>
+  <text
+    class='pl-label pl-label--middle'
+    x={north[0][0]}
+    y={north[0][1] + 15}>N</text>
+  <text
+    class='pl-label pl-label--soft pl-label--small pl-route'
+    x='20'
+    y='470'>© OpenStreetMap contributors</text>
+</Plate>

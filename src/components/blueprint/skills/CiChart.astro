@@ -1,0 +1,111 @@
+---
+// Architecture & Quality's foot (CiPipeline.astro), inside CI/CD: the
+// runners the pipeline is written for feeding a chart of one run's jobs,
+// a lane each against the clock, review's bar broken where a person takes
+// longer than the clock shows. And run #418, which only a render shows:
+// lint's bar cut short and crossed, and the jobs it skipped, outlined.
+import { atOf } from './diagram'
+import { BARS, CHART, LANES, barOf, clockX } from './ci-drawing'
+import { FAILS, SCHEDULE, STAGES } from './ci-run'
+import { headOf } from '../plates/plate-marks'
+
+const [r0, r1] = STAGES.rig
+const rigAt = atOf([r0 + (r1 - r0) * 0.3, r1])
+const review = barOf('review')
+/** Run #418's lint, cut short where it failed. */
+const failed = { x1: clockX(SCHEDULE.lint[0]), x2: clockX(FAILS), y: barOf('lint').y }
+---
+
+<!-- CI/CD: the runners the pipeline is written for, and the run it made. -->
+<path
+  class='pl-thin'
+  d='M260 467H272V517H260M272 492H284'
+  data-at={rigAt}></path>
+<path
+  class='pl-solid'
+  d={headOf(
+    [
+      [276, 492],
+      [286, 492],
+    ],
+    6
+  )}
+  data-at={rigAt}></path>
+{
+  LANES.map((job, k) => (
+    <g data-at={rigAt}>
+      <text
+        class='pl-label pl-label--small pl-label--soft'
+        x={CHART.label}
+        y={CHART.top + k * CHART.lane + 3.5}
+      >
+        {job}
+      </text>
+      <path
+        class='pl-faint pl-dotted'
+        d={`M${CHART.left} ${CHART.top + k * CHART.lane}H${CHART.right}`}
+      />
+    </g>
+  ))
+}
+<path
+  class='pl-thin'
+  d={`M${CHART.left} ${CHART.axis}H${CHART.right}M${CHART.left} ${CHART.axis - 4}v8`}
+  data-at={rigAt}></path>
+{
+  BARS.map(({ job, x1, x2, y }) => (
+    <rect
+      class:list={job === 'deploy' ? 'pl-solid pl-solid--accent' : 'pl-swatch'}
+      style={job === 'deploy' ? undefined : '--tone: 0.5'}
+      x={x1}
+      y={y - CHART.bar / 2}
+      width={x2 - x1}
+      height={CHART.bar}
+      data-bar={job}
+    />
+  ))
+}
+<!-- A person takes longer than the clock shows: review's bar is broken. -->
+<g
+  class='dg-ink-only'
+  data-break
+>
+  <path
+    class='ci-break__gap'
+    d={`M${(review.x1 + review.x2) / 2 - 5} ${review.y + 7}l6 -14h6l-6 14Z`}></path>
+  <path
+    class='ci-break'
+    d={`M${(review.x1 + review.x2) / 2 - 5} ${review.y + 7}l6 -14M${(review.x1 + review.x2) / 2 + 1} ${review.y + 7}l6 -14`}
+  ></path>
+</g>
+
+<!-- Run #418, while the render runs: lint's bar cut short and crossed, and
+     the jobs it skipped, outlined where they would have run. -->
+<g
+  class='dg-run-only'
+  data-failed-run
+>
+  {
+    BARS.filter(({ job }) => job !== 'lint').map(({ x1, x2, y }) => (
+      <rect
+        class='ci-ghost'
+        x={x1}
+        y={y - CHART.bar / 2}
+        width={x2 - x1}
+        height={CHART.bar}
+      />
+    ))
+  }
+  <rect
+    class='pl-swatch'
+    style='--tone: 0.5'
+    x={failed.x1}
+    y={failed.y - CHART.bar / 2}
+    width={failed.x2 - failed.x1}
+    height={CHART.bar}
+    data-failed-bar></rect>
+  <path
+    class='ci-gate__cross'
+    d={`M${failed.x2 + 3} ${failed.y - 5}l10 10M${failed.x2 + 13} ${failed.y - 5}l-10 10`}
+    data-failed-cross></path>
+</g>

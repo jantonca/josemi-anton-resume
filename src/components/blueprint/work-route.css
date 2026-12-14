@@ -1,0 +1,238 @@
+/* The Experience route: a line map of the years. The axis, lines and
+   stations are placed by their dates in percent, so the map stretches to any
+   width; the station marked current lights its stretch of line. */
+
+.work-route {
+  --row-main: 2.1rem;
+  --row-side: 4rem;
+  --route-line: rgb(var(--bp-ink) / 0.7);
+  position: relative;
+  height: 5.4rem;
+}
+
+/* The axis stops short of the right edge, leaving room for "now". */
+.work-route__map,
+.work-route__stations {
+  position: absolute;
+  inset: 0 2.75rem 0 0;
+}
+
+/* Years along the top, each with a faint rule down through the lines. */
+.work-route__year {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.04em;
+  color: rgb(var(--bp-ink) / 0.6);
+}
+
+.work-route__year::before {
+  content: attr(data-year);
+}
+
+.work-route__year::after {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(rgb(var(--bp-ink) / 0.4) 0 5px, rgb(var(--bp-ink) / 0.08) 5px);
+}
+
+.work-route__line {
+  position: absolute;
+  top: calc(var(--row-main) - 1px);
+  height: 2px;
+  background: var(--route-line);
+}
+
+.work-route__line--side {
+  top: calc(var(--row-side) - 1px);
+}
+
+/* The main line runs on past now, as an arrow. */
+.work-route__line--main::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 9px;
+  height: 9px;
+  translate: -2px -50%;
+  background: var(--route-line);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.work-route__branch {
+  position: absolute;
+  top: var(--row-main);
+  height: calc(var(--row-side) - var(--row-main));
+  overflow: visible;
+}
+
+.work-route__branch line {
+  stroke: var(--route-line);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.work-route__now {
+  position: absolute;
+  top: var(--row-main);
+  translate: 1rem -50%;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--bp-accent));
+}
+
+/* ---------- Stations ---------- */
+
+.work-route__stations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-route__station {
+  position: absolute;
+  top: var(--row-main);
+  width: 0;
+  height: 0;
+}
+
+.work-route__station--side {
+  top: var(--row-side);
+}
+
+/* Lit, the job's stretch of line. */
+.work-route__station::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: var(--span);
+  height: 2px;
+  background: rgb(var(--bp-accent));
+  box-shadow: 0 0 8px rgb(var(--bp-accent) / 0.7);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.work-route__station::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  translate: -50% -50%;
+  border: 2px solid var(--route-line);
+  border-radius: 50%;
+  background: hsl(var(--background));
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.work-route__link {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.15rem;
+  display: flex;
+  gap: 0.5em;
+  padding: 0.2rem 0.3rem;
+  font: 400 10px/1 var(--bp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(var(--bp-ink) / 0.8);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.work-route__station--above .work-route__link {
+  top: auto;
+  bottom: 0.45rem;
+}
+
+.work-route__link:hover,
+.work-route__link:focus-visible {
+  color: rgb(var(--bp-accent));
+}
+
+.work-route__link:focus-visible {
+  outline: 1px solid rgb(var(--bp-accent));
+  outline-offset: 2px;
+}
+
+.work-route__no {
+  color: rgb(var(--bp-accent));
+}
+
+.work-route__station.is-current::before {
+  transform: scaleX(1);
+}
+
+.work-route__station.is-current::after {
+  border-color: rgb(var(--bp-accent));
+  background: rgb(var(--bp-accent));
+}
+
+.work-route__station.is-current .work-route__link {
+  color: rgb(var(--bp-accent));
+}
+
+/* The target that follows the plate on show; desktop only. */
+.work-route__cursor {
+  display: none;
+}
+
+html.bp-pinned .work-route__cursor {
+  position: absolute;
+  top: calc(var(--row-main) + var(--cy, 0) * (var(--row-side) - var(--row-main)));
+  left: calc(var(--cx, 0) * 100%);
+  display: block;
+  width: 23px;
+  height: 23px;
+  translate: -50% -50%;
+  border: 1px solid rgb(var(--bp-accent));
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgb(var(--bp-accent) / 0.45);
+  pointer-events: none;
+}
+
+html.bp-pinned .work-route__cursor::before,
+html.bp-pinned .work-route__cursor::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: rgb(var(--bp-accent));
+  translate: -50% -50%;
+}
+
+html.bp-pinned .work-route__cursor::before {
+  width: 31px;
+  height: 1px;
+}
+
+html.bp-pinned .work-route__cursor::after {
+  width: 1px;
+  height: 31px;
+}
+
+/* Narrow screens keep the numbers and every other year. */
+@media (max-width: 767px) {
+  .work-route__name {
+    display: none;
+  }
+
+  .work-route__year:nth-child(even)::before {
+    content: none;
+  }
+}

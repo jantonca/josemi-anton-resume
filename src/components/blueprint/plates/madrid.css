@@ -1,0 +1,50 @@
+/* The Madrid plate's own pens (MadridPlate.astro). */
+
+/* The map outside the lantern's light: the same drawing, one pen lighter. */
+.madrid-dim {
+  opacity: 0.42;
+}
+
+/* The Manzanares, drawn hollow: a wide line, its core cut back to the paper. */
+.madrid-river,
+.madrid-river-core {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.madrid-river {
+  stroke: var(--pl-line);
+  stroke-width: 3.4;
+  stroke-dasharray: var(--pl-dash);
+}
+
+.madrid-river-core {
+  stroke: var(--pl-paper);
+  stroke-width: 1.4;
+}
+
+/* The M-30: a wide road in a light pen, so it rings the city without outweighing the walk. */
+.madrid-m30 {
+  stroke-width: 2;
+}
+
+/* The walk's inked legs. */
+.madrid-walk {
+  stroke-width: 1.6;
+}
+
+/* Lettering laid over the map keeps a margin of paper round it. */
+.madrid-halo {
+  paint-order: stroke;
+  stroke: var(--pl-paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* A card's title, set as the site sets it: in sentence case. */
+.madrid-title {
+  fill: var(--pl-text);
+  font: 400 9px/1 var(--bp-mono);
+  letter-spacing: 0.01em;
+}

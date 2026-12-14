@@ -1,0 +1,179 @@
+---
+// Supporting's foot (RequestRoute.astro): the response time of every
+// request the stack served, one dot each, stacked in columns on a log scale
+// so each layer's answers pile up under it. The first request's dot and the
+// same page's second are called out; the median and the 95th percentile are
+// marked on the axis, and counted beside it with the share served from a
+// cache. The traffic is simulated, and says so. A footnote is left for the
+// reader's own request for this page, which only a render fills in, as
+// their browser timed it (serve-render.ts).
+import { atOf } from './diagram'
+import { CHART, LAYERS, SKILL_OF, TICKS, columnX, middleOf, rowY, xOf, type Layer } from './serve-drawing'
+import { FALL, FINAL, REQUESTS, STAGES, toldOf } from './serve-run'
+
+const [t0, t1] = STAGES.traffic
+const axisAt = atOf([STAGES.first[0], STAGES.first[0] + 0.04])
+const statsAt = atOf([t0, t0 + 0.03])
+const ms = (value: number | null) => (value === null ? '–' : `${Math.round(value)} ms`)
+const percent = (part: number) => `${Math.round((100 * part) / FINAL.count)}%`
+
+/** Each layer's pile, named under its box, in a row over the tallest. */
+const NAMES: Record<Layer, string> = { node: 'page cache hit', wordpress: 'object cache hit', mysql: 'database read' }
+const pilesY = rowY(Math.max(...REQUESTS.map(({ row }) => row))) - 16
+const piles = LAYERS.map((layer) => ({ layer, x: middleOf(SKILL_OF[layer]), y: pilesY }))
+
+/** The two requests for the new post, called out: read from the database, then kept. */
+const dotOf = (name: 'first' | 'again') => {
+  const { column, row, ms: time } = toldOf(name)
+  return { x: columnX(column), y: rowY(row), ms: time }
+}
+const first = dotOf('first')
+const again = dotOf('again')
+/** A callout inks as its dot lands. */
+const noteAt = (name: 'first' | 'again') => {
+  const landed = toldOf(name).end + FALL.told
+  return atOf([landed, landed + 0.015])
+}
+
+const STATS = [
+  { name: 'count', label: 'requests', value: String(FINAL.count) },
+  { name: 'cached', label: 'from cache', value: percent(FINAL.answered.node + FINAL.answered.wordpress) },
+  { name: 'p50', label: 'p50', value: ms(FINAL.p50) },
+  { name: 'p95', label: 'p95', value: ms(FINAL.p95) },
+]
+const MARKERS = [
+  { name: 'p50', x: xOf(FINAL.p50 ?? 10) },
+  { name: 'p95', x: xOf(FINAL.p95 ?? 260) },
+]
+---
+
+<!-- The axis, read in milliseconds on a log scale. -->
+<g data-at={axisAt}>
+  <path
+    class='pl-thin'
+    d={`M${CHART.left} ${CHART.base}H${CHART.right}`}></path>
+  {
+    TICKS.map((tick) => (
+      <>
+        <path
+          class='pl-thin'
+          d={`M${xOf(tick)} ${CHART.base}v6`}
+        />
+        <text
+          class='pl-label pl-label--small pl-label--soft pl-label--middle'
+          x={xOf(tick)}
+          y={CHART.base + 18}
+        >
+          {tick === TICKS.at(-1) ? `${tick} ms` : tick}
+        </text>
+      </>
+    ))
+  }
+  <text
+    class='pl-label pl-label--small pl-label--soft'
+    x={CHART.left}
+    y={CHART.base + 18}>response time · simulated</text>
+</g>
+
+<!-- The median and the 95th percentile, marked on the axis as the traffic comes. -->
+{
+  MARKERS.map(({ name, x }) => (
+    <g
+      class='sv-marker'
+      data-marker={name}
+      data-x={x}
+      data-at={statsAt}
+    >
+      <path
+        class='pl-faint pl-dotted'
+        d={`M${x} ${CHART.base}V${CHART.top + 34}`}
+      />
+      <text
+        class='pl-label pl-label--small pl-label--accent pl-label--middle'
+        x={x}
+        y={CHART.top + 26}
+      >
+        {name}
+      </text>
+    </g>
+  ))
+}
+
+<!-- The counters, beside the axis's fast end. -->
+<g data-at={statsAt}>
+  {
+    STATS.map(({ name, label, value }, k) => (
+      <>
+        <text
+          class='pl-label pl-label--small pl-label--soft'
+          x={CHART.left - 10}
+          y={CHART.top + 12 + k * 15}
+        >
+          {label}
+        </text>
+        <text
+          class='pl-label pl-label--small pl-label--end'
+          x={CHART.left + 98}
+          y={CHART.top + 12 + k * 15}
+          data-stat={name}
+        >
+          {value}
+        </text>
+      </>
+    ))
+  }
+</g>
+<!-- Aside, the reader's own request for this page: written in only by a render that could time it. -->
+<text
+  class='pl-label pl-label--small pl-label--accent pl-label--end sv-you'
+  x={CHART.right - 14}
+  y={CHART.top - 8}
+  data-you>this page, for you · <tspan data-you-ms></tspan></text>
+
+<!-- The piles' names, over each. -->
+{
+  piles.map(({ layer, x, y }) => (
+    <text
+      class='pl-label pl-label--small pl-label--soft pl-label--middle'
+      x={x}
+      y={y}
+      data-at={atOf([t1 - 0.02, t1 + 0.02])}
+    >
+      {NAMES[layer]} · <tspan data-share={layer}>{percent(FINAL.answered[layer])}</tspan>
+    </text>
+  ))
+}
+
+<!-- Every request's dot, where it lands; the render drops each in as it comes back. -->
+<g class='dg-ink-only sv-dots'>
+  {
+    REQUESTS.map(({ layer, column, row, told }) => (
+      <circle
+        class:list={['sv-dot', `sv-dot--${layer}`, told && 'sv-dot--told']}
+        cx={columnX(column)}
+        cy={rowY(row)}
+        r={CHART.dot}
+      />
+    ))
+  }
+</g>
+
+<!-- The new post, read from the database, then kept: its two requests, called out. -->
+<g data-at={noteAt('first')}>
+  <path
+    class='pl-accent'
+    d={`M${first.x} ${first.y - 5}V${first.y - 40}`}></path>
+  <text
+    class='pl-label pl-label--small pl-label--accent pl-label--middle'
+    x={first.x - 6}
+    y={first.y - 46}>new post · {first.ms} ms</text>
+</g>
+<g data-at={noteAt('again')}>
+  <path
+    class='pl-accent'
+    d={`M${again.x - 4} ${again.y - 3}L${again.x - 34} ${again.y - 40}H${CHART.left + 96}`}></path>
+  <text
+    class='pl-label pl-label--small pl-label--accent pl-label--end'
+    x={CHART.left + 92}
+    y={again.y - 37}>again · {again.ms} ms</text>
+</g>

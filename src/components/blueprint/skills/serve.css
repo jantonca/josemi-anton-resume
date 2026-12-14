@@ -1,0 +1,56 @@
+/* Supporting's drawing (RequestRoute.astro, ServeChart.astro) and the marks
+   its render works (serve-render.ts). Each request lands as a dot, marked
+   by what answered it: Node.js's page cache inks it solid, WordPress's
+   object cache rings it, a read from MySQL takes the accent. */
+
+.sv-dot {
+  fill: var(--pl-solid);
+  stroke: none;
+}
+
+.sv-dot--wordpress {
+  fill: var(--pl-paper);
+  stroke: var(--pl-line);
+  stroke-width: 1.1;
+}
+
+.sv-dot--mysql {
+  fill: var(--pl-solid-accent);
+}
+
+/* The two requests for the new post, called out. */
+.sv-dot--told {
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.8;
+}
+
+.sv-slot {
+  --tone: 0.55;
+}
+
+/* A box at work on a request. */
+.dg-node.is-busy .pl-body {
+  stroke: var(--pl-accent);
+  fill: var(--pl-glow);
+}
+
+/* The traffic's requests on their way: unblurred, as there are dozens at once. */
+.sv-flight {
+  fill: rgb(var(--bp-accent));
+}
+
+/* The reader's own request: only a render that could time it shows it. */
+.sv-you {
+  visibility: hidden;
+}
+
+.sv-you.is-timed {
+  visibility: visible;
+}
+
+/* Where a told request's dot lands. */
+.sv-ripple {
+  fill: none;
+  stroke: rgb(var(--bp-accent));
+  stroke-width: 1.4;
+}

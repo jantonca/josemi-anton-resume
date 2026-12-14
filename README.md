@@ -1,4 +1,4 @@
-# Personal Website/Resume - Josemi Anton
+# Personal Website/Resume - Josemi Antón
 
 ## Overview
 
@@ -92,7 +92,7 @@ pnpm lint
 # Clean build files
 pnpm clean
 
-# Unit tests (asset pipeline + Worker helpers)
+# Unit tests (asset pipeline, Worker helpers, gear-train geometry)
 pnpm test
 
 # Build and deploy to Cloudflare Workers
@@ -112,12 +112,12 @@ pnpm audit --prod
 
 The project includes several optimizations:
 
-- CSS minification with cssnano
+- CSS minification with Vite's default minifier (Lightning CSS)
 - JavaScript minification with Terser
 - Image optimization for multiple formats (avif, webp)
 - Code splitting and vendor chunk optimization
 - Console stripping in production
-- Automatic CSS prefixing
+- Vendor prefixes added by Tailwind CSS v4
 
 ### Build Configuration
 
@@ -133,38 +133,54 @@ The build process is configured in `astro.config.mjs` with the following feature
 
 ## Components
 
-The website consists of several key components:
+The home page is a blueprint set: a hero (`BlueprintHero`) and six sheets,
+each drawn by `Sheet.astro` with its own motion module under
+`src/components/blueprint/`:
 
-- Hero
 - About
 - Experience
 - Selected Work
 - Skills
 - Education
 - Contact
-- Interactive Background
-- Theme Toggle
-- Navigation
-- Footer
+
+`SiteHeader` is the title block and index over them. The 404 page is one
+more sheet, with the set's index to find the way back. Both pages share the
+list of sheets in `src/components/blueprint/sheet-index.ts`.
 
 ## Styling
 
 The project uses Tailwind CSS with custom configurations:
 
-- Custom animations
-- Theme variables
-- Global styles
-- Component-specific styles
+- Theme variables (`src/styles/theme.css`)
+- Font faces (`src/styles/fonts.css`)
+- Blueprint styles beside the components that use them
+  (`src/components/blueprint/*.css`)
 
 ## Performance Considerations
 
 - Images are optimized and served in modern formats (AVIF, WebP)
 - JavaScript is split into chunks (vendor, astro-vendor)
-- Styles are minified with cssnano
-- Development source maps are available
+- The hero loads first; each sheet's motion code loads once the hero is on
+  screen, or on the visitor's first scroll, tap or key
+- The four font faces the first screen uses are preloaded
+- The configurators plate's car stills are drawn in the browser instead of
+  shipped in the HTML
 - Console logs are stripped in production
 - Global CDN delivery via Cloudflare Workers
-- Static assets cached at the edge
+- Fingerprinted files in `/assets` are cached for a year (`public/_headers`)
+
+## Security and Crawlers
+
+- `public/_headers` sends HSTS, `nosniff`, Referrer-Policy,
+  Permissions-Policy, COOP, `X-Frame-Options` and `frame-ancestors 'none'`
+  with every static response, and `noindex` on the CDN host
+- Astro writes a hashed Content Security Policy into each page
+  (`security.csp` in `astro.config.mjs`); inline scripts go through
+  `InlineScript.astro`, which registers their hashes
+- `/llms.txt` is the résumé as Markdown for AI assistants, generated from
+  the same content modules as the page (`src/pages/llms.txt.ts`)
+- The home page carries ProfilePage JSON-LD built from those modules too
 
 ## Configuration Files
 
@@ -224,7 +240,7 @@ pnpm exec wrangler deployments list
 
 MIT License
 
-Copyright (c) 2024 Josemi Anton
+Copyright (c) 2024 Josemi Antón
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -250,4 +266,4 @@ You can reach out to me through various channels:
 
 - **Personal Website**: [josemianton.com](https://josemianton.com)
 - **GitHub**: [@jantonca](https://github.com/jantonca)
-- **LinkedIn**: [Josemi Anton](https://linkedin.com/in/josemiantoncasado)
+- **LinkedIn**: [Josemi Antón](https://linkedin.com/in/josemiantoncasado)

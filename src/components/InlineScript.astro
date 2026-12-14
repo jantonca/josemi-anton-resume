@@ -1,0 +1,25 @@
+---
+// A classic inline <script> that runs where it sits in the document, before
+// any bundled module. Astro's CSP hashes the scripts it bundles but not inline
+// ones. Astro currently writes the CSP <meta> after these head scripts, so the
+// policy does not cover them yet; registering the hash of exactly the code
+// rendered keeps them running if the meta ever moves above them.
+import { createHash } from 'node:crypto'
+
+interface Props {
+  /** Trusted, build-time code only. */
+  code: string
+}
+
+const { code } = Astro.props
+
+// Either sequence would end or corrupt the script element in the HTML parser.
+if (/<\/script|<!--/i.test(code)) {
+  throw new Error('InlineScript: code must not contain "</script" or "<!--"; write "<" as "\\x3C" inside strings')
+}
+
+const hash = createHash('sha256').update(code).digest('base64')
+Astro.csp?.insertScriptHash(`sha256-${hash}`)
+---
+
+<script is:inline set:html={code} />

@@ -1,0 +1,224 @@
+---
+// The header is the set's title block, ruled over a drafting rail. Each sheet
+// has a cell on the rail, and a carriage rides it as the page renders: sheets
+// behind it are inked, the one under it renders as the carriage crosses its
+// cell, and the ones ahead are still hidden lines. Below the strip's
+// breakpoint the cells fold into a drawing register behind an Index button.
+import { avatarSvg } from './avatar-svg'
+import { SHEETS as sheets, indexNumber as numberOf } from './sheet-index'
+import './blueprint-sheet.css'
+import './blueprint-chrome.css'
+import './avatar.css'
+import './site-header.css'
+import './site-rail.css'
+import './site-register.css'
+
+const count = numberOf(sheets.length - 1)
+---
+
+<header
+  class='site-header'
+  data-site-header
+>
+  <div class='site-header__inner'>
+    <a
+      href='#top'
+      class='site-header__logo'
+      aria-label='Josemi Antón, back to top'
+      data-header-logo
+    >
+      {/* The mark in outline, and over it the rendered mark that a scan line uncovers on hover. */}
+      <span
+        class='site-header__mark'
+        data-header-mark
+        set:html={avatarSvg('site-header__avatar') +
+          avatarSvg('site-header__avatar site-header__avatar--rendered')}
+      />
+    </a>
+
+    <nav
+      class='site-nav'
+      aria-label='Sections'
+      data-site-nav
+    >
+      <button
+        type='button'
+        class='site-nav__toggle'
+        aria-expanded='false'
+        aria-controls='site-nav-sheets'
+        data-nav-toggle
+      >
+        <span
+          class='site-nav__toggle-icon'
+          aria-hidden='true'
+        >
+          <span></span><span></span><span></span>
+        </span>
+        Index
+      </button>
+
+      <div
+        class='site-nav__sheets bp-paper'
+        id='site-nav-sheets'
+        data-nav-sheets
+      >
+        <div
+          class='site-nav__frame'
+          aria-hidden='true'
+        >
+          <span class='bp-frame__edge bp-frame__edge--top'></span>
+          <span class='bp-frame__edge bp-frame__edge--right'></span>
+          <span class='bp-frame__edge bp-frame__edge--bottom'></span>
+          <span class='bp-frame__edge bp-frame__edge--left'></span>
+          <span class='bp-corner bp-corner--tl'></span>
+          <span class='bp-corner bp-corner--tr'></span>
+          <span class='bp-corner bp-corner--br'></span>
+          <span class='bp-corner bp-corner--bl'></span>
+        </div>
+
+        <p
+          class='site-nav__caption'
+          aria-hidden='true'
+        >
+          <span>Drawing register</span>
+          <span>{count} sheets</span>
+        </p>
+        <p
+          class='site-nav__columns'
+          aria-hidden='true'
+        >
+          <span>No. · Title</span>
+          <span>Status</span>
+        </p>
+
+        <ol class='site-nav__list'>
+          {
+            sheets.map((sheet, k) => (
+              <li
+                class='site-nav__cell'
+                style={`--i: ${k}`}
+                data-rail-for={sheet.id}
+              >
+                <a
+                  class='site-nav__link'
+                  href={`#${sheet.id}`}
+                >
+                  {/* The face, then the same face inked, which the carriage uncovers. */}
+                  {['', 'site-nav__face--lit'].map((lit) => (
+                    <span
+                      class:list={['site-nav__face', lit]}
+                      aria-hidden={lit ? 'true' : undefined}
+                    >
+                      <span
+                        class='site-nav__no'
+                        aria-hidden='true'
+                      >
+                        {numberOf(k)}
+                      </span>
+                      <span class='site-nav__name font-heading'>{sheet.name}</span>
+                      <span
+                        class='site-nav__status'
+                        aria-hidden='true'
+                        data-status-for={sheet.id}
+                      >
+                        —
+                      </span>
+                    </span>
+                  ))}
+                </a>
+                <span
+                  class='rail-track'
+                  aria-hidden='true'
+                />
+              </li>
+            ))
+          }
+        </ol>
+
+        <span
+          class='site-nav__scan bp-scan'
+          aria-hidden='true'
+          data-nav-scan
+        >
+          <span class='bp-scan__tag'>render 0%</span>
+        </span>
+      </div>
+
+      <span
+        class='site-nav__dim'
+        aria-hidden='true'
+        data-nav-dim
+      >
+        <span
+          class='site-nav__dim-value'
+          data-nav-dim-value></span>
+      </span>
+      <span
+        class='site-nav__tag'
+        aria-hidden='true'
+        data-nav-tag></span>
+    </nav>
+
+    <div
+      class='site-header__sheet'
+      aria-hidden='true'
+    >
+      <span class='site-header__sheet-label'>
+        Sheet{' '}
+        <span
+          class='site-header__sheet-number'
+          data-readout-number>00 / {count}</span
+        >
+      </span>
+      <span
+        class='site-header__sheet-name font-heading'
+        data-readout-name>Cover</span
+      >
+    </div>
+
+    <button
+      type='button'
+      class='site-header__theme'
+      aria-label='Toggle theme'
+      data-theme-toggle
+    >
+      <svg
+        viewBox='0 0 20 20'
+        aria-hidden='true'
+        focusable='false'
+      >
+        <circle
+          cx='10'
+          cy='10'
+          r='7.5'
+        ></circle>
+        <path d='M10 2.5a7.5 7.5 0 0 1 0 15z'></path>
+      </svg>
+    </button>
+
+    <div
+      class='site-rail'
+      aria-hidden='true'
+    >
+      {
+        sheets.map((sheet) => (
+          <span
+            class='site-rail__seg'
+            data-rail-for={sheet.id}
+          >
+            <span class='rail-track' />
+          </span>
+        ))
+      }
+    </div>
+  </div>
+</header>
+
+<script>
+  import { startSiteNav } from './site-nav'
+
+  document
+    .querySelector('[data-theme-toggle]')
+    ?.addEventListener('click', () => window.handleThemeChange())
+  startSiteNav()
+</script>

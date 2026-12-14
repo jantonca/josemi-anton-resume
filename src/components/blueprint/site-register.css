@@ -1,0 +1,241 @@
+/* Below the strip's breakpoint the header is the logo, the sheet you are on,
+   an Index button and the theme, over a rail one stretch a sheet. Index
+   opens the drawing register: the sheets listed on a framed sheet of their
+   own, printed by a scan bar as it opens (site-nav.ts). */
+
+@media not all and (min-width: 1024px) {
+  .site-nav {
+    flex: none;
+  }
+
+  .site-header__logo {
+    order: -2;
+  }
+
+  .site-header__sheet {
+    order: -1;
+    flex: 1;
+    min-width: 0;
+    padding-left: 0;
+  }
+
+  .site-header__sheet::before {
+    display: none;
+  }
+
+  .site-header__sheet-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- Index button ---------- */
+
+  .site-nav__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0 1rem;
+    font: 400 10px/1 var(--bp-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: hsl(var(--foreground) / 0.85);
+  }
+
+  /* Three dimension lines that cross into a close mark. */
+  .site-nav__toggle-icon {
+    position: relative;
+    width: 18px;
+    height: 13px;
+  }
+
+  .site-nav__toggle-icon > span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 5px;
+    border-inline: 1px solid currentColor;
+    transition:
+      transform 0.4s var(--ease-draw),
+      opacity 0.2s ease;
+  }
+
+  .site-nav__toggle-icon > span::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2px;
+    height: 1px;
+    background: currentColor;
+  }
+
+  .site-nav__toggle-icon > span:nth-child(1) {
+    top: 0;
+  }
+
+  .site-nav__toggle-icon > span:nth-child(2) {
+    top: 4px;
+    left: 5px;
+  }
+
+  .site-nav__toggle-icon > span:nth-child(3) {
+    top: 8px;
+  }
+
+  [aria-expanded='true'] > .site-nav__toggle-icon > span:nth-child(1) {
+    transform: translateY(4px) rotate(45deg);
+  }
+
+  [aria-expanded='true'] > .site-nav__toggle-icon > span:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  [aria-expanded='true'] > .site-nav__toggle-icon > span:nth-child(3) {
+    transform: translateY(-4px) rotate(-45deg);
+  }
+
+  /* ---------- The register ---------- */
+
+  /* Placed from the header's own top, which is also the viewport's: the
+     header's backdrop blur makes it the box fixed children are placed in. */
+  .site-nav__sheets {
+    position: fixed;
+    top: var(--site-header-h);
+    left: 0;
+    right: 0;
+    height: calc(100dvh - var(--site-header-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(var(--bp-inset) + clamp(1.25rem, 4svh, 2.25rem)) calc(var(--site-gutter)) 2.5rem;
+    background-color: hsl(var(--background));
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+
+  .site-nav.is-open .site-nav__sheets {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.15s ease;
+  }
+
+  .site-nav__frame {
+    position: absolute;
+    inset: var(--bp-inset);
+    pointer-events: none;
+  }
+
+  /* The frame is ruled as the register opens: top and bottom left to right,
+     the sides top to bottom, the corners popping in after. */
+  .site-nav__frame .bp-frame__edge {
+    transition: transform 0.5s var(--ease-draw) 0.05s;
+  }
+
+  .site-nav__frame .bp-frame__edge--top,
+  .site-nav__frame .bp-frame__edge--bottom {
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+
+  .site-nav__frame .bp-frame__edge--left,
+  .site-nav__frame .bp-frame__edge--right {
+    transform: scaleY(0);
+    transform-origin: 50% 0;
+  }
+
+  .site-nav__frame .bp-corner {
+    transform: scale(0) rotate(-90deg);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s;
+  }
+
+  .site-nav.is-open .site-nav__frame .bp-frame__edge,
+  .site-nav.is-open .site-nav__frame .bp-corner {
+    transform: none;
+  }
+
+  .site-nav__caption {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 clamp(1rem, 3svh, 1.75rem);
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--rule);
+    font: 400 10px/1 var(--bp-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim-ink);
+  }
+
+  .site-nav__columns {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    font: 400 9px/1 var(--bp-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgb(var(--bp-ink) / 0.5);
+  }
+
+  /* A row is a title-block cell: its number and status on a label line, and
+     the sheet's name below it across the register's whole width. */
+  .site-nav__face {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'no status'
+      'name name';
+    row-gap: 0.5rem;
+    align-items: baseline;
+    padding: clamp(0.6rem, 2svh, 1.1rem) 0 clamp(0.75rem, 2.4svh, 1.3rem);
+  }
+
+  .site-nav__no {
+    grid-area: no;
+    font-size: 11px;
+  }
+
+  .site-nav__name {
+    grid-area: name;
+    overflow: hidden;
+    font-size: clamp(1.75rem, min(6svh, 10vw), 2.6rem);
+    font-weight: 300;
+    text-overflow: ellipsis;
+  }
+
+  .site-nav__status {
+    grid-area: status;
+    font: 400 10px/1 var(--bp-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .site-nav__cell::before {
+    display: none;
+  }
+
+  .site-nav__link::after {
+    inset: 0.35rem -0.5rem 0.6rem;
+  }
+
+  /* A row is printed top to bottom as the scan bar passes it. */
+  .site-nav.is-printing .site-nav__link {
+    clip-path: inset(0 0 calc((1 - var(--reveal, 1)) * 100%) 0);
+  }
+
+  .site-nav__scan {
+    left: 0;
+    right: 0;
+  }
+}
+
+/* Without motion the register is simply there. */
+html:not(.bp-motion) .site-nav__frame > * {
+  transition: none;
+}
+
+/* Behind the open register the page holds still. */
+html.nav-open {
+  overflow: hidden;
+}

@@ -1,0 +1,181 @@
+---
+// The Contact drawing (scene.ts), drawn here finished: the plane folded,
+// held over the protractor and aimed at the first heading, so it reads
+// without script. plane-paint.ts redraws it for every moment of the fold
+// and the flight. Each facet of the sheet is a group that a matrix lays
+// flat on screen; the sheet's print is drawn once and shown through each
+// facet's outline.
+import { FACETS, PRINT, createScene, finishedFrame, type Matrix } from './scene'
+import './plane-art.css'
+
+interface Props {
+  /** The headings round the protractor, in the order the flight plan lists them. */
+  routes: { name: string; heading: number }[]
+}
+
+const { routes } = Astro.props
+/** The drawing's size before script measures it: the 4:3 it is given stacked (send.css). */
+const WIDTH = 1000
+const height = 750
+const headings = routes.map(({ heading }) => heading)
+const drawing = createScene().draw(finishedFrame(headings[0]), { left: 0, top: 0, right: WIDTH, bottom: height }, headings)
+
+const f1 = (n: number) => n.toFixed(1)
+const matrixOf = (m: Matrix) => `matrix(${m.map((v) => v.toFixed(4)).join(' ')})`
+const xy = ([x, y]: number[]) => ({ x: f1(x), y: f1(y) })
+/** The sheet's print runs east and down the page, PRINT units to a sheet unit. */
+const printed = ([x, y]: number[]) => [x * PRINT, -y * PRINT]
+const pointsOf = (outline: number[][]) => outline.map((p) => printed(p).map(f1).join(',')).join(' ')
+
+// Each facet's sides: the sheet's own edges drawn always, each crease once its fold is begun.
+const sidesOf = (outline: number[][], edges: number[]) => {
+  const byFold = new Map<number, string>()
+  outline.forEach((p, k) => {
+    const [ax, ay] = printed(p)
+    const [bx, by] = printed(outline[(k + 1) % outline.length])
+    byFold.set(edges[k], `${byFold.get(edges[k]) ?? ''}M${f1(ax)} ${f1(ay)}L${f1(bx)} ${f1(by)}`)
+  })
+  return byFold
+}
+
+// The print: grid paper inside a ruled border, corner marks, a big
+// question for what comes next, and the sheet's title block at the tail.
+const W = PRINT
+const L = PRINT * Math.SQRT2
+const gridOf = (step: number) => {
+  let d = ''
+  for (let x = -W + step; x < W - 1e-6; x += step) d += `M${f1(x)} ${f1(-L)}V${f1(L)}`
+  for (let y = -Math.floor(L / step) * step; y < L - 1e-6; y += step) d += `M${f1(-W)} ${f1(y)}H${f1(W)}`
+  return d
+}
+const INSET = 8
+const [bx, by] = [W - INSET, L - INSET]
+const CORNER = 9
+const corners = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+]
+  .map(([sx, sy]) => `M${f1(sx * bx)} ${f1(sy * (by - CORNER))}V${f1(sy * by)}H${f1(sx * (bx - CORNER))}`)
+  .join('')
+const block = { x: 22, y: L - INSET - 40, w: W - INSET - 22, h: 40 }
+---
+
+<svg
+  class='send__art'
+  viewBox={`0 0 ${WIDTH} ${height}`}
+  aria-hidden='true'
+  data-send-art
+>
+  <defs>
+    <g id='send-print'>
+      <path class='sp-grid' d={gridOf(12.5)}></path>
+      <path class='sp-grid sp-grid--major' d={gridOf(50)}></path>
+      <rect class='sp-border' x={-bx} y={f1(-by)} width={2 * bx} height={f1(2 * by)}></rect>
+      <path class='sp-corner' d={corners}></path>
+      <text class='sp-question' x='0' y='38'>?</text>
+      <g class='sp-block'>
+        <rect x={block.x} y={f1(block.y)} width={block.w} height={block.h}></rect>
+        <path d={`M${block.x + 22} ${f1(block.y)}v${block.h}M${block.x + 22} ${f1(block.y + 14)}h${block.w - 22}M${block.x + 22} ${f1(block.y + 27)}h${block.w - 22}`}></path>
+        <text class='sp-block__no' x={block.x + 3} y={f1(block.y + 27)}>06</text>
+        <text x={block.x + 25} y={f1(block.y + 10)}>What's next?</text>
+        <text x={block.x + 25} y={f1(block.y + 23)}>Sheet 06 of 06</text>
+        <text x={block.x + 25} y={f1(block.y + 36)}>For · you</text>
+      </g>
+    </g>
+    {
+      FACETS.map(({ outline }, k) => (
+        <clipPath id={`send-facet-${k}`}>
+          <polygon points={pointsOf(outline)} />
+        </clipPath>
+      ))
+    }
+    <clipPath id='send-printed'>
+      <rect
+        data-send-printed
+        x='-9999'
+        y='-9999'
+        width='99999'
+        height='99999'></rect>
+    </clipPath>
+    <marker
+      id='send-head'
+      viewBox='0 0 10 10'
+      refX='8'
+      refY='5'
+      markerWidth='9'
+      markerHeight='9'
+      markerUnits='userSpaceOnUse'
+      orient='auto-start-reverse'
+    >
+      <path
+        class='sd-head'
+        d='M0 0L10 5L0 10z'></path>
+    </marker>
+  </defs>
+
+  <!-- The desk: the protractor, the plane's footprint and the way it will fly. -->
+  <path class='sd-shadow' data-send-mark='shadow' d={drawing.shadow}></path>
+  <path class='sd-dial' data-send-mark='arc' d={drawing.dial.arc}></path>
+  <path class='sd-ticks' data-send-mark='ticks' d={drawing.dial.ticks}></path>
+  {
+    drawing.dial.numbers.map(({ text, at }) => (
+      <text class='sd-number' data-send-number {...xy(at)}>
+        {text}
+      </text>
+    ))
+  }
+  <path class='sd-path' data-send-mark='ahead' d={drawing.path?.ahead}></path>
+  <path class='sd-path sd-path--flown' data-send-mark='flown' d={drawing.path?.flown}></path>
+  {
+    routes.map(({ name }, k) => (
+      <g class:list={['sd-target', { 'is-aimed': k === 0 }]} data-send-target={k}>
+        <circle class='sd-target__hit' r='22' cx={f1(drawing.dial.marks[k][0])} cy={f1(drawing.dial.marks[k][1])} />
+        <circle class='sd-target__pulse' r='9' cx={f1(drawing.dial.marks[k][0])} cy={f1(drawing.dial.marks[k][1])} />
+        <circle class='sd-target__ring' r='9' cx={f1(drawing.dial.marks[k][0])} cy={f1(drawing.dial.marks[k][1])} />
+        <circle class='sd-target__dot' r='2.5' cx={f1(drawing.dial.marks[k][0])} cy={f1(drawing.dial.marks[k][1])} />
+        <text class='sd-target__name' {...xy(drawing.dial.names[k])}>
+          {name}
+        </text>
+      </g>
+    ))
+  }
+
+  <!-- The sheet, facet by facet, under a clip the opening scan opens. -->
+  <g clip-path='url(#send-printed)' data-send-sheet>
+    {
+      drawing.order.map((k) => {
+        const { outline, edges } = FACETS[k]
+        const { matrix, front } = drawing.facets[k]
+        const sides = sidesOf(outline, edges)
+        return (
+          <g class:list={['sd-facet', { 'is-back': !front }]} data-facet={k} transform={matrixOf(matrix)}>
+            <polygon class='sd-facet__paper' points={pointsOf(outline)} />
+            <g class='sd-facet__print' clip-path={`url(#send-facet-${k})`}>
+              <use href='#send-print' />
+            </g>
+            {[...sides].map(([fold, d]) =>
+              fold < 0 ? (
+                <path class='sd-facet__edge' d={d} />
+              ) : (
+                <path class='sd-facet__crease' data-fold={fold} d={d} />
+              )
+            )}
+          </g>
+        )
+      })
+    }
+  </g>
+
+  <!-- The fold being made: its crease and the path its paper takes. -->
+  <g class='sd-guide' data-send-guide>
+    <path class='sd-crease' data-send-mark='crease'></path>
+    <path class='sd-arrow' data-send-mark='arrow' marker-end='url(#send-head)'></path>
+  </g>
+
+  <text class='sd-readout' data-send-readout {...xy([drawing.nose[0] + 14, drawing.nose[1] - 18])}>
+    <tspan data-send-readout-heading>HDG 000°</tspan>
+    <tspan class='sd-readout__to' data-send-readout-to dy='1.35em' x={f1(drawing.nose[0] + 14)}>{routes[0].name}</tspan>
+  </text>
+</svg>

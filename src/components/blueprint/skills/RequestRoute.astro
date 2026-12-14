@@ -1,0 +1,237 @@
+---
+// Supporting: what the frontend runs on, and what it costs a reader to be
+// served. Across the top, Git and a deploy into the cloud, on AWS or Azure.
+// Through the middle, the stack a request runs through: Node.js, keeping
+// pages in its cache; WordPress, its REST API at its door, on PHP, keeping
+// data in its object cache; and MySQL. At the foot, the response time of
+// every request it served (ServeChart.astro), laid out under the layers
+// that answered them. Drawn finished; it renders as the stack's first
+// requests, told one at a time, then everyone's (serve-render.ts). Where
+// everything goes is in serve-drawing.ts, when in serve-run.ts.
+import Diagram from './Diagram.astro'
+import ServeChart from './ServeChart.astro'
+import { atOf, placeNodes, type Window } from './diagram'
+import { CACHES, CLIENT, CLOUD, GAPS, LANES, PLACES, alongOf } from './serve-drawing'
+import { NODE_AT, STAGES, toldOf, whenAlong } from './serve-run'
+import { headOf, poly, type Pt } from '../plates/plate-marks'
+import './serve.css'
+
+interface Props {
+  label: string
+  tags: string[]
+}
+
+const { label, tags } = Astro.props
+const places = Object.fromEntries(Object.entries(PLACES).map(([name, place]) => [name, { ...place, at: NODE_AT[name] }]))
+const nodes = placeNodes('Supporting', tags, places)
+
+/** The lanes ink as the first request crosses them, out and back. */
+const first = toldOf('first')
+const at = (along: number) => whenAlong(first, along)
+const crossing = ([a, b]: [number, number], back: boolean): Window =>
+  back ? [at(alongOf('mysql', b, true)), at(alongOf('mysql', a, true))] : [at(alongOf('mysql', a, false)), at(alongOf('mysql', b, false))]
+const lanes = GAPS.flatMap((gap) => {
+  const [a, b] = gap
+  const out: Pt[] = [
+    [a, LANES.out],
+    [b, LANES.out],
+  ]
+  const back: Pt[] = [
+    [b, LANES.back],
+    [a, LANES.back],
+  ]
+  return [
+    { points: out, at: crossing(gap, false), back: false },
+    { points: back, at: crossing(gap, true), back: true },
+  ]
+})
+
+const [u0, u1] = STAGES.up
+const up = (from: number, to: number) => atOf([u0 + (u1 - u0) * from, u0 + (u1 - u0) * to])
+const deploy: Pt[] = [
+  [302, 36],
+  [340, 36],
+  [340, 74],
+]
+/** The repository: a main line with a branch merged back. */
+const COMMITS: Pt[] = [
+  [146, 36],
+  [196, 18],
+  [232, 18],
+  [268, 36],
+  [302, 36],
+]
+const slotsOf = ({ x, y, w, h, slots }: (typeof CACHES)['node']) =>
+  Array.from({ length: slots }, (_, k) => ({ x: x + (k * w) / slots + 1.5, y: y + 1.5, w: w / slots - 3, h: h - 3 }))
+const [t0] = STAGES.traffic
+---
+
+<Diagram
+  label={label}
+  nodes={nodes}
+>
+  <!-- The repository, and the push that deploys it. -->
+  <path
+    class='dg-edge pl-line'
+    d='M116 36H302'
+    data-at={atOf(STAGES.commits)}></path>
+  <path
+    class='dg-edge pl-line'
+    d='M178 36C186 22 188 18 196 18H232C244 18 252 22 268 36'
+    data-at={atOf([0.04, 0.08])}></path>
+  {
+    COMMITS.map(([x, y], k) => (
+      <circle
+        class='pl-body'
+        cx={x}
+        cy={y}
+        r='5'
+        data-at={atOf([0.03 + k * 0.012, 0.045 + k * 0.012])}
+      />
+    ))
+  }
+  <path
+    class='dg-edge pl-accent'
+    d={poly(deploy)}
+    data-at={atOf(STAGES.deploy)}></path>
+  <path
+    class='pl-solid pl-solid--accent'
+    d={headOf(deploy, 9)}
+    data-at={atOf([STAGES.deploy[1] - 0.01, STAGES.deploy[1]])}></path>
+  <text
+    class='pl-label pl-label--small pl-label--accent'
+    x='352'
+    y='56'
+    data-at={atOf(STAGES.deploy)}>deploy</text>
+
+  <!-- The cloud, on one provider or the other. -->
+  <rect
+    class='dg-edge pl-hidden'
+    x={CLOUD.x}
+    y={CLOUD.y}
+    width={CLOUD.w}
+    height={CLOUD.h}
+    rx='18'
+    data-at={up(0, 0.5)}></rect>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle'
+    x='789'
+    y='81'
+    data-at={up(0, 0.4)}>or</text>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--end'
+    x={CLOUD.x + CLOUD.w - 16}
+    y={CLOUD.y + CLOUD.h - 12}
+    data-at={up(0.3, 0.6)}>cloud</text>
+
+  <!-- The readers' browsers, outside it: one, and in the traffic, many. -->
+  <g
+    class='sv-crowd'
+    data-at={atOf([t0, t0 + 0.03])}
+  >
+    <rect
+      class='pl-thin'
+      x={CLIENT.x + 10}
+      y={CLIENT.y - 14}
+      width={CLIENT.w}
+      height={CLIENT.h}
+      rx='4'></rect>
+    <rect
+      class='pl-body'
+      x={CLIENT.x + 5}
+      y={CLIENT.y - 7}
+      width={CLIENT.w}
+      height={CLIENT.h}
+      rx='4'></rect>
+  </g>
+  <g data-at={up(0.4, 0.8)}>
+    <rect
+      class='pl-body'
+      x={CLIENT.x}
+      y={CLIENT.y}
+      width={CLIENT.w}
+      height={CLIENT.h}
+      rx='4'></rect>
+    <path
+      class='pl-thin'
+      d={`M${CLIENT.x} ${CLIENT.y + 16}H${CLIENT.x + CLIENT.w}`}></path>
+    <path
+      class='pl-solid'
+      d={`M${CLIENT.x + 9} ${CLIENT.y + 8}h.1M${CLIENT.x + 17} ${CLIENT.y + 8}h.1M${CLIENT.x + 25} ${CLIENT.y + 8}h.1`}
+      stroke-width='4'></path>
+    <path
+      class='pl-faint'
+      d={`M${CLIENT.x + 10} ${CLIENT.y + 32}H${CLIENT.x + 62}M${CLIENT.x + 10} ${CLIENT.y + 44}H${CLIENT.x + 52}M${CLIENT.x + 10} ${CLIENT.y + 56}H${CLIENT.x + 58}`}
+    ></path>
+    <text
+      class='pl-label pl-label--small pl-label--soft pl-label--middle'
+      x={CLIENT.x + CLIENT.w / 2}
+      y={CLIENT.y + CLIENT.h + 16}>client</text>
+  </g>
+
+  <!-- The caches, filled with what they keep; PHP runs WordPress. -->
+  {
+    (['node', 'wordpress'] as const).map((layer) => (
+      <g data-at={up(0.5, 0.9)}>
+        <rect
+          class='pl-thin'
+          x={CACHES[layer].x}
+          y={CACHES[layer].y}
+          width={CACHES[layer].w}
+          height={CACHES[layer].h}
+        />
+        {slotsOf(CACHES[layer]).map(({ x, y, w, h }) => (
+          <rect
+            class='pl-swatch sv-slot'
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            data-slot={layer}
+          />
+        ))}
+        <text
+          class='pl-label pl-label--small pl-label--soft'
+          x={CACHES[layer].x}
+          y={CACHES[layer].y + CACHES[layer].h + 12}
+        >
+          {layer === 'node' ? 'page cache' : 'object cache'}
+        </text>
+      </g>
+    ))
+  }
+  <path
+    class='pl-thin'
+    d={`M${PLACES.PHP.x + 70} ${PLACES.WordPress.y + PLACES.WordPress.h}V${PLACES.PHP.y}`}
+    data-at={up(0.6, 0.9)}></path>
+
+  <!-- The way a request goes, out on the upper lane and back on the lower. -->
+  {
+    lanes.map(({ points, at: when, back }) => (
+      <>
+        <path
+          class:list={['dg-edge', back ? 'pl-accent' : 'pl-line']}
+          d={poly(points)}
+          data-at={atOf(when)}
+        />
+        <path
+          class:list={['pl-solid', back && 'pl-solid--accent']}
+          d={headOf(points, 8)}
+          data-at={atOf([when[1] - 0.004, when[1]])}
+        />
+      </>
+    ))
+  }
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle dg-code'
+    x='350'
+    y='184'
+    data-at={atOf(crossing(GAPS[1], false))}>/wp-json</text>
+  <text
+    class='pl-label pl-label--small pl-label--soft pl-label--middle dg-code'
+    x='720'
+    y='184'
+    data-at={atOf(crossing(GAPS[2], false))}>sql</text>
+
+  <ServeChart />
+</Diagram>
