@@ -1,5 +1,14 @@
 # Changelog
 
+## [2026-12-14] - Launch fix
+
+### Fixed
+
+- The Content Security Policy blocked the Cloudflare Web Analytics beacon
+  that Cloudflare injects on the live domains, so Web Analytics could not
+  record visits and every page logged a console error;
+  `static.cloudflareinsights.com` is now an allowed script source
+
 ## [2026-12-13] - Launch hardening
 
 ### Added

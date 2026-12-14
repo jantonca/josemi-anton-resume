@@ -20,9 +20,15 @@ export default defineConfig({
   // attributes, so style-src-attr allows them; style-src repeats that for
   // browsers without the -elem/-attr directives (Safari before 15.4), which
   // would otherwise block every attribute. A meta CSP cannot set
-  // frame-ancestors, so public/_headers sends it.
+  // frame-ancestors, so public/_headers sends it. On the custom domains,
+  // Cloudflare Web Analytics injects its beacon from
+  // static.cloudflareinsights.com (a versioned path, so the host is allowed);
+  // the beacon reports to /cdn-cgi/rum on the same origin.
   security: {
     csp: {
+      scriptDirective: {
+        resources: ["'self'", 'https://static.cloudflareinsights.com'],
+      },
       directives: [
         "default-src 'none'",
         "img-src 'self' https://cdn.josemianton.com",
